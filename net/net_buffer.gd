@@ -35,6 +35,10 @@ func is_empty() -> bool:
 	return _times.is_empty()
 
 
+func latest() -> Array:
+	return _states[-1]
+
+
 ## [état avant, état après, proportion 0-1, durée entre les deux en secondes]
 func sample() -> Array:
 	var at := now() - _offset - DELAY

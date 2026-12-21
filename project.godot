@@ -18,6 +18,7 @@ window/stretch/mode="canvas_items"
 3d_physics/layer_1="decor"
 3d_physics/layer_2="objets"
 3d_physics/layer_3="joueurs"
+3d_physics/layer_4="objets legers"
 
 [physics]
 

@@ -3,356 +3,1694 @@
 [ext_resource type="Script" path="res://net/session.gd" id="e0"]
 [ext_resource type="Script" path="res://net/hud.gd" id="e1"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="e2"]
-[ext_resource type="Texture2D" path="res://assets/perso/texture_villageois.png" id="e3"]
-[ext_resource type="Texture2D" path="res://assets/perso/texture_forestier.png" id="e4"]
-[ext_resource type="PackedScene" path="res://props/buche.tscn" id="e5"]
-[ext_resource type="PackedScene" path="res://props/corde.tscn" id="e6"]
-[ext_resource type="PackedScene" path="res://props/marmite.tscn" id="e7"]
-[ext_resource type="PackedScene" path="res://props/lanterne.tscn" id="e8"]
-[ext_resource type="PackedScene" path="res://props/poule.tscn" id="e9"]
+[ext_resource type="Script" path="res://game/round.gd" id="e3"]
+[ext_resource type="Script" path="res://game/round_hud.gd" id="e4"]
+[ext_resource type="Texture2D" path="res://assets/perso/texture_villageois.png" id="e5"]
+[ext_resource type="Texture2D" path="res://assets/perso/texture_forestier.png" id="e6"]
+[ext_resource type="Texture2D" path="res://assets/perso/texture_marchand.png" id="e7"]
+[ext_resource type="PackedScene" path="res://props/buche.tscn" id="e8"]
+[ext_resource type="PackedScene" path="res://props/corde.tscn" id="e9"]
+[ext_resource type="PackedScene" path="res://props/marmite.tscn" id="e10"]
+[ext_resource type="PackedScene" path="res://props/lanterne.tscn" id="e11"]
+[ext_resource type="PackedScene" path="res://props/poule.tscn" id="e12"]
 
-[sub_resource type="Environment" id="s0"]
-background_mode = 1
-background_color = Color(0.1, 0.1, 0.12, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.85, 0.88, 1, 1)
-ambient_light_energy = 0.45
+[sub_resource type="ProceduralSkyMaterial" id="s0"]
+sky_top_color = Color(0.31, 0.5, 0.72, 1)
+sky_horizon_color = Color(0.8, 0.86, 0.88, 1)
+ground_horizon_color = Color(0.8, 0.86, 0.88, 1)
+ground_bottom_color = Color(0.35, 0.4, 0.35, 1)
+
+[sub_resource type="Sky" id="s1"]
+sky_material = SubResource("s0")
+
+[sub_resource type="Environment" id="s2"]
+background_mode = 2
+sky = SubResource("s1")
+ambient_light_source = 3
+ambient_light_energy = 0.7
 tonemap_mode = 2
 ssao_enabled = true
 
-[sub_resource type="BoxMesh" id="s1"]
-size = Vector3(15, 0.5, 11)
+[sub_resource type="BoxMesh" id="s3"]
+size = Vector3(44, 0.5, 44)
 
-[sub_resource type="StandardMaterial3D" id="s2"]
-albedo_color = Color(0.541, 0.478, 0.369, 1)
+[sub_resource type="StandardMaterial3D" id="s4"]
+albedo_color = Color(0.498, 0.604, 0.333, 1)
 roughness = 0.9
 
-[sub_resource type="BoxShape3D" id="s3"]
-size = Vector3(15, 0.5, 11)
+[sub_resource type="BoxShape3D" id="s5"]
+size = Vector3(44, 0.5, 44)
 
-[sub_resource type="BoxMesh" id="s4"]
-size = Vector3(15, 0.5, 11)
+[sub_resource type="BoxMesh" id="s6"]
+size = Vector3(3, 0.02, 36)
 
-[sub_resource type="StandardMaterial3D" id="s5"]
-albedo_color = Color(0.431, 0.384, 0.322, 1)
+[sub_resource type="StandardMaterial3D" id="s7"]
+albedo_color = Color(0.718, 0.624, 0.451, 1)
 roughness = 0.9
 
-[sub_resource type="BoxShape3D" id="s6"]
-size = Vector3(15, 0.5, 11)
+[sub_resource type="BoxMesh" id="s8"]
+size = Vector3(30, 0.02, 2.4)
 
-[sub_resource type="BoxMesh" id="s7"]
-size = Vector3(15, 4.5, 0.5)
+[sub_resource type="BoxMesh" id="s9"]
+size = Vector3(41, 3, 0.6)
 
-[sub_resource type="StandardMaterial3D" id="s8"]
-albedo_color = Color(0.725, 0.663, 0.549, 1)
+[sub_resource type="StandardMaterial3D" id="s10"]
+albedo_color = Color(0.604, 0.561, 0.502, 1)
 roughness = 0.9
-
-[sub_resource type="BoxShape3D" id="s9"]
-size = Vector3(15, 4.5, 0.5)
-
-[sub_resource type="BoxMesh" id="s10"]
-size = Vector3(15, 4.5, 0.5)
 
 [sub_resource type="BoxShape3D" id="s11"]
-size = Vector3(15, 4.5, 0.5)
+size = Vector3(41, 3, 0.6)
 
 [sub_resource type="BoxMesh" id="s12"]
-size = Vector3(0.5, 4.5, 10)
+size = Vector3(41, 3, 0.6)
 
-[sub_resource type="StandardMaterial3D" id="s13"]
-albedo_color = Color(0.659, 0.596, 0.486, 1)
+[sub_resource type="BoxShape3D" id="s13"]
+size = Vector3(41, 3, 0.6)
+
+[sub_resource type="BoxMesh" id="s14"]
+size = Vector3(0.6, 3, 41)
+
+[sub_resource type="BoxShape3D" id="s15"]
+size = Vector3(0.6, 3, 41)
+
+[sub_resource type="BoxMesh" id="s16"]
+size = Vector3(0.6, 3, 41)
+
+[sub_resource type="BoxShape3D" id="s17"]
+size = Vector3(0.6, 3, 41)
+
+[sub_resource type="BoxMesh" id="s18"]
+size = Vector3(1.15, 2.7, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="s19"]
+albedo_color = Color(0.710, 0.580, 0.408, 1)
 roughness = 0.9
 
-[sub_resource type="BoxShape3D" id="s14"]
-size = Vector3(0.5, 4.5, 10)
+[sub_resource type="BoxShape3D" id="s20"]
+size = Vector3(1.15, 2.7, 0.2)
 
-[sub_resource type="BoxMesh" id="s15"]
-size = Vector3(0.5, 4.5, 10)
-
-[sub_resource type="BoxShape3D" id="s16"]
-size = Vector3(0.5, 4.5, 10)
-
-[sub_resource type="BoxMesh" id="s17"]
-size = Vector3(2.6, 0.3, 5.2)
-
-[sub_resource type="StandardMaterial3D" id="s18"]
-albedo_color = Color(0.490, 0.541, 0.416, 1)
-roughness = 0.9
-
-[sub_resource type="BoxShape3D" id="s19"]
-size = Vector3(2.6, 0.3, 5.2)
-
-[sub_resource type="BoxMesh" id="s20"]
-size = Vector3(2.6, 1.72, 1.0)
-
-[sub_resource type="StandardMaterial3D" id="s21"]
-albedo_color = Color(0.424, 0.471, 0.357, 1)
-roughness = 0.9
+[sub_resource type="BoxMesh" id="s21"]
+size = Vector3(3.35, 2.7, 0.2)
 
 [sub_resource type="BoxShape3D" id="s22"]
-size = Vector3(2.6, 1.72, 1.0)
+size = Vector3(3.35, 2.7, 0.2)
 
 [sub_resource type="BoxMesh" id="s23"]
-size = Vector3(0.04, 0.01, 10)
+size = Vector3(1.5, 0.5500000000000003, 0.2)
 
 [sub_resource type="StandardMaterial3D" id="s24"]
-albedo_color = Color(0.455, 0.400, 0.302, 1)
+albedo_color = Color(0.369, 0.275, 0.188, 1)
 roughness = 0.9
 
-[sub_resource type="BoxMesh" id="s25"]
-size = Vector3(0.04, 0.01, 10)
+[sub_resource type="BoxShape3D" id="s25"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
 
 [sub_resource type="BoxMesh" id="s26"]
-size = Vector3(0.04, 0.01, 10)
+size = Vector3(3.35, 2.7, 0.2)
 
-[sub_resource type="BoxMesh" id="s27"]
-size = Vector3(0.04, 0.01, 10)
+[sub_resource type="BoxShape3D" id="s27"]
+size = Vector3(3.35, 2.7, 0.2)
 
 [sub_resource type="BoxMesh" id="s28"]
-size = Vector3(0.04, 0.01, 10)
+size = Vector3(1.15, 2.7, 0.2)
 
-[sub_resource type="BoxMesh" id="s29"]
-size = Vector3(0.04, 0.01, 10)
+[sub_resource type="BoxShape3D" id="s29"]
+size = Vector3(1.15, 2.7, 0.2)
 
 [sub_resource type="BoxMesh" id="s30"]
-size = Vector3(0.04, 0.01, 10)
+size = Vector3(1.5, 0.5500000000000003, 0.2)
 
-[sub_resource type="BoxMesh" id="s31"]
-size = Vector3(2.4, 0.1, 1.2)
+[sub_resource type="BoxShape3D" id="s31"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
 
-[sub_resource type="StandardMaterial3D" id="s32"]
-albedo_color = Color(0.580, 0.408, 0.235, 1)
-roughness = 0.9
+[sub_resource type="BoxMesh" id="s32"]
+size = Vector3(0.2, 2.7, 4.8)
 
 [sub_resource type="BoxShape3D" id="s33"]
-size = Vector3(2.4, 0.1, 1.2)
+size = Vector3(0.2, 2.7, 4.8)
 
 [sub_resource type="BoxMesh" id="s34"]
-size = Vector3(0.1, 0.75, 0.1)
+size = Vector3(0.2, 2.7, 4.8)
 
-[sub_resource type="StandardMaterial3D" id="s35"]
-albedo_color = Color(0.478, 0.322, 0.188, 1)
+[sub_resource type="BoxShape3D" id="s35"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxMesh" id="s36"]
+size = Vector3(6.8, 0.2, 5.5)
+
+[sub_resource type="StandardMaterial3D" id="s37"]
+albedo_color = Color(0.541, 0.294, 0.220, 1)
 roughness = 0.9
 
-[sub_resource type="BoxShape3D" id="s36"]
-size = Vector3(0.1, 0.75, 0.1)
-
-[sub_resource type="BoxMesh" id="s37"]
-size = Vector3(0.1, 0.75, 0.1)
-
 [sub_resource type="BoxShape3D" id="s38"]
-size = Vector3(0.1, 0.75, 0.1)
+size = Vector3(6.8, 0.2, 5.5)
 
 [sub_resource type="BoxMesh" id="s39"]
-size = Vector3(0.1, 0.75, 0.1)
+size = Vector3(1.1, 0.9, 1.1)
 
-[sub_resource type="BoxShape3D" id="s40"]
-size = Vector3(0.1, 0.75, 0.1)
+[sub_resource type="StandardMaterial3D" id="s40"]
+albedo_color = Color(0.627, 0.478, 0.290, 1)
+roughness = 0.9
 
-[sub_resource type="BoxMesh" id="s41"]
-size = Vector3(0.1, 0.75, 0.1)
+[sub_resource type="BoxShape3D" id="s41"]
+size = Vector3(1.1, 0.9, 1.1)
 
-[sub_resource type="BoxShape3D" id="s42"]
-size = Vector3(0.1, 0.75, 0.1)
+[sub_resource type="BoxMesh" id="s42"]
+size = Vector3(1.15, 2.7, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="s43"]
+albedo_color = Color(0.663, 0.541, 0.388, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s44"]
+size = Vector3(1.15, 2.7, 0.2)
+
+[sub_resource type="BoxMesh" id="s45"]
+size = Vector3(3.35, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="s46"]
+size = Vector3(3.35, 2.7, 0.2)
+
+[sub_resource type="BoxMesh" id="s47"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
+
+[sub_resource type="BoxShape3D" id="s48"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
+
+[sub_resource type="BoxMesh" id="s49"]
+size = Vector3(3.35, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="s50"]
+size = Vector3(3.35, 2.7, 0.2)
+
+[sub_resource type="BoxMesh" id="s51"]
+size = Vector3(1.15, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="s52"]
+size = Vector3(1.15, 2.7, 0.2)
+
+[sub_resource type="BoxMesh" id="s53"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
+
+[sub_resource type="BoxShape3D" id="s54"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
+
+[sub_resource type="BoxMesh" id="s55"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxShape3D" id="s56"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxMesh" id="s57"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxShape3D" id="s58"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxMesh" id="s59"]
+size = Vector3(6.8, 0.2, 5.5)
+
+[sub_resource type="BoxShape3D" id="s60"]
+size = Vector3(6.8, 0.2, 5.5)
+
+[sub_resource type="BoxMesh" id="s61"]
+size = Vector3(1.1, 0.9, 1.1)
+
+[sub_resource type="BoxShape3D" id="s62"]
+size = Vector3(1.1, 0.9, 1.1)
+
+[sub_resource type="BoxMesh" id="s63"]
+size = Vector3(1.15, 2.7, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="s64"]
+albedo_color = Color(0.741, 0.616, 0.447, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s65"]
+size = Vector3(1.15, 2.7, 0.2)
+
+[sub_resource type="BoxMesh" id="s66"]
+size = Vector3(3.35, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="s67"]
+size = Vector3(3.35, 2.7, 0.2)
+
+[sub_resource type="BoxMesh" id="s68"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
+
+[sub_resource type="BoxShape3D" id="s69"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
+
+[sub_resource type="BoxMesh" id="s70"]
+size = Vector3(3.35, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="s71"]
+size = Vector3(3.35, 2.7, 0.2)
+
+[sub_resource type="BoxMesh" id="s72"]
+size = Vector3(1.15, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="s73"]
+size = Vector3(1.15, 2.7, 0.2)
+
+[sub_resource type="BoxMesh" id="s74"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
+
+[sub_resource type="BoxShape3D" id="s75"]
+size = Vector3(1.5, 0.5500000000000003, 0.2)
+
+[sub_resource type="BoxMesh" id="s76"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxShape3D" id="s77"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxMesh" id="s78"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxShape3D" id="s79"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxMesh" id="s80"]
+size = Vector3(6.8, 0.2, 5.5)
+
+[sub_resource type="BoxShape3D" id="s81"]
+size = Vector3(6.8, 0.2, 5.5)
+
+[sub_resource type="BoxMesh" id="s82"]
+size = Vector3(1.1, 0.9, 1.1)
+
+[sub_resource type="BoxShape3D" id="s83"]
+size = Vector3(1.1, 0.9, 1.1)
+
+[sub_resource type="BoxShape3D" id="s84"]
+size = Vector3(9, 0.75, 0.12)
+
+[sub_resource type="BoxMesh" id="s85"]
+size = Vector3(9, 0.09, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="s86"]
+albedo_color = Color(0.541, 0.416, 0.259, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="s87"]
+size = Vector3(9, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s88"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="s89"]
+albedo_color = Color(0.455, 0.341, 0.184, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="s90"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s91"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s92"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s93"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s94"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s95"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxShape3D" id="s96"]
+size = Vector3(6, 0.75, 0.12)
+
+[sub_resource type="BoxMesh" id="s97"]
+size = Vector3(6, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s98"]
+size = Vector3(6, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s99"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s100"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s101"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s102"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s103"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxShape3D" id="s104"]
+size = Vector3(10, 0.75, 0.12)
+
+[sub_resource type="BoxMesh" id="s105"]
+size = Vector3(10, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s106"]
+size = Vector3(10, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s107"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s108"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s109"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s110"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s111"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s112"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s113"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxShape3D" id="s114"]
+size = Vector3(9, 0.75, 0.12)
+
+[sub_resource type="BoxMesh" id="s115"]
+size = Vector3(9, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s116"]
+size = Vector3(9, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s117"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s118"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s119"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s120"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s121"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s122"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s123"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxShape3D" id="s124"]
+size = Vector3(8, 0.75, 0.12)
+
+[sub_resource type="BoxMesh" id="s125"]
+size = Vector3(8, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s126"]
+size = Vector3(8, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s127"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s128"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s129"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s130"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s131"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s132"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxShape3D" id="s133"]
+size = Vector3(7, 0.75, 0.12)
+
+[sub_resource type="BoxMesh" id="s134"]
+size = Vector3(7, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s135"]
+size = Vector3(7, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s136"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s137"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s138"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s139"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s140"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxShape3D" id="s141"]
+size = Vector3(7, 0.75, 0.12)
+
+[sub_resource type="BoxMesh" id="s142"]
+size = Vector3(7, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s143"]
+size = Vector3(7, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s144"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s145"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s146"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s147"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s148"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxShape3D" id="s149"]
+size = Vector3(7, 0.75, 0.12)
+
+[sub_resource type="BoxMesh" id="s150"]
+size = Vector3(7, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s151"]
+size = Vector3(7, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s152"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s153"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s154"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s155"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s156"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxShape3D" id="s157"]
+size = Vector3(6, 0.75, 0.12)
+
+[sub_resource type="BoxMesh" id="s158"]
+size = Vector3(6, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s159"]
+size = Vector3(6, 0.09, 0.06)
+
+[sub_resource type="BoxMesh" id="s160"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s161"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s162"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s163"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s164"]
+size = Vector3(0.12, 0.8, 0.12)
+
+[sub_resource type="BoxMesh" id="s165"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="StandardMaterial3D" id="s166"]
+albedo_color = Color(0.827, 0.698, 0.341, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s167"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxMesh" id="s168"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxShape3D" id="s169"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxMesh" id="s170"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxShape3D" id="s171"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxMesh" id="s172"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxShape3D" id="s173"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxMesh" id="s174"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxShape3D" id="s175"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxMesh" id="s176"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxShape3D" id="s177"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxMesh" id="s178"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxShape3D" id="s179"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxMesh" id="s180"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="BoxShape3D" id="s181"]
+size = Vector3(2.4, 1.7, 1.3)
+
+[sub_resource type="CylinderMesh" id="s182"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="s183"]
+albedo_color = Color(0.478, 0.329, 0.204, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderShape3D" id="s184"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="CylinderMesh" id="s185"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s186"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="CylinderMesh" id="s187"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s188"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="CylinderMesh" id="s189"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s190"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="CylinderMesh" id="s191"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s192"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="CylinderMesh" id="s193"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s194"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="CylinderMesh" id="s195"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s196"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="CylinderMesh" id="s197"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s198"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="CylinderMesh" id="s199"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s200"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="CylinderMesh" id="s201"]
+top_radius = 0.42
+bottom_radius = 0.42
+height = 1.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s202"]
+radius = 0.42
+height = 1.2
+
+[sub_resource type="BoxMesh" id="s203"]
+size = Vector3(4, 1.9, 0.35)
+
+[sub_resource type="StandardMaterial3D" id="s204"]
+albedo_color = Color(0.639, 0.604, 0.549, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s205"]
+size = Vector3(4, 1.9, 0.35)
+
+[sub_resource type="BoxMesh" id="s206"]
+size = Vector3(4, 1.9, 0.35)
+
+[sub_resource type="BoxShape3D" id="s207"]
+size = Vector3(4, 1.9, 0.35)
+
+[sub_resource type="BoxMesh" id="s208"]
+size = Vector3(4, 1.9, 0.35)
+
+[sub_resource type="BoxShape3D" id="s209"]
+size = Vector3(4, 1.9, 0.35)
+
+[sub_resource type="BoxMesh" id="s210"]
+size = Vector3(4, 1.9, 0.35)
+
+[sub_resource type="BoxShape3D" id="s211"]
+size = Vector3(4, 1.9, 0.35)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("e0")
-host_skin = ExtResource("e3")
-guest_skin = ExtResource("e4")
 player_scene = ExtResource("e2")
 
 [node name="Ambiance" type="WorldEnvironment" parent="."]
-environment = SubResource("s0")
+environment = SubResource("s2")
 
-[node name="Lampe0" type="OmniLight3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.5, 4.0, 0)
-light_color = Color(1, 0.93, 0.82, 1)
-light_energy = 2.2
-omni_range = 13.0
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.81915, 0.42625, -0.38380, 0.00000, 0.66913, 0.74314, 0.57358, -0.60875, 0.54812, 0, 10, 0)
+light_color = Color(1, 0.94, 0.82, 1)
+light_energy = 1.25
 shadow_enabled = true
+directional_shadow_max_distance = 60.0
 
-[node name="Lampe1" type="OmniLight3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 3.5, 4.0, 0)
-light_color = Color(1, 0.93, 0.82, 1)
-light_energy = 2.2
-omni_range = 13.0
-shadow_enabled = true
+[node name="Cour" type="StaticBody3D" parent="."]
 
-[node name="Piece" type="StaticBody3D" parent="."]
-
-[node name="Sol" type="MeshInstance3D" parent="Piece"]
+[node name="Sol" type="MeshInstance3D" parent="Cour"]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, -0.25, 0)
-mesh = SubResource("s1")
-material_override = SubResource("s2")
+mesh = SubResource("s3")
+material_override = SubResource("s4")
 
-[node name="SolShape" type="CollisionShape3D" parent="Piece"]
+[node name="SolShape" type="CollisionShape3D" parent="Cour"]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, -0.25, 0)
-shape = SubResource("s3")
+shape = SubResource("s5")
 
-[node name="Plafond" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 4.75, 0)
-mesh = SubResource("s4")
-material_override = SubResource("s5")
+[node name="Chemin" type="MeshInstance3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.0, 0)
+mesh = SubResource("s6")
+material_override = SubResource("s7")
 
-[node name="PlafondShape" type="CollisionShape3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 4.75, 0)
-shape = SubResource("s6")
+[node name="Chemin2" type="MeshInstance3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.002, -1.5)
+mesh = SubResource("s8")
+material_override = SubResource("s7")
 
-[node name="Nord" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.25, -5.25)
-mesh = SubResource("s7")
-material_override = SubResource("s8")
+[node name="MurNord" type="MeshInstance3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 1.5, -20.3)
+mesh = SubResource("s9")
+material_override = SubResource("s10")
 
-[node name="NordShape" type="CollisionShape3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.25, -5.25)
-shape = SubResource("s9")
-
-[node name="Sud" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.25, 5.25)
-mesh = SubResource("s10")
-material_override = SubResource("s8")
-
-[node name="SudShape" type="CollisionShape3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.25, 5.25)
+[node name="MurNordShape" type="CollisionShape3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 1.5, -20.3)
 shape = SubResource("s11")
 
-[node name="Est" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 7.25, 2.25, 0)
+[node name="MurSud" type="MeshInstance3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 1.5, 20.3)
 mesh = SubResource("s12")
-material_override = SubResource("s13")
+material_override = SubResource("s10")
 
-[node name="EstShape" type="CollisionShape3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 7.25, 2.25, 0)
-shape = SubResource("s14")
+[node name="MurSudShape" type="CollisionShape3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 1.5, 20.3)
+shape = SubResource("s13")
 
-[node name="Ouest" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -7.25, 2.25, 0)
-mesh = SubResource("s15")
-material_override = SubResource("s13")
+[node name="MurEst" type="MeshInstance3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 20.3, 1.5, 0)
+mesh = SubResource("s14")
+material_override = SubResource("s10")
 
-[node name="OuestShape" type="CollisionShape3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -7.25, 2.25, 0)
-shape = SubResource("s16")
+[node name="MurEstShape" type="CollisionShape3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 20.3, 1.5, 0)
+shape = SubResource("s15")
 
-[node name="Pente" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 0.93969, -0.34202, 0.00000, 0.34202, 0.93969, 5.4, 0.72, -1.6)
-mesh = SubResource("s17")
-material_override = SubResource("s18")
+[node name="MurOuest" type="MeshInstance3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -20.3, 1.5, 0)
+mesh = SubResource("s16")
+material_override = SubResource("s10")
 
-[node name="PenteShape" type="CollisionShape3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 0.93969, -0.34202, 0.00000, 0.34202, 0.93969, 5.4, 0.72, -1.6)
-shape = SubResource("s19")
+[node name="MurOuestShape" type="CollisionShape3D" parent="Cour"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -20.3, 1.5, 0)
+shape = SubResource("s17")
 
-[node name="Palier" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 5.4, 0.86, -4.5)
-mesh = SubResource("s20")
-material_override = SubResource("s21")
+[node name="Cabane1" type="StaticBody3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -11, 0, -9)
 
-[node name="PalierShape" type="CollisionShape3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 5.4, 0.86, -4.5)
+[node name="GaucheA" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2.425, 1.35, -2.3)
+mesh = SubResource("s18")
+material_override = SubResource("s19")
+
+[node name="GaucheAShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2.425, 1.35, -2.3)
+shape = SubResource("s20")
+
+[node name="DroiteA" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.325, 1.35, -2.3)
+mesh = SubResource("s21")
+material_override = SubResource("s19")
+
+[node name="DroiteAShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.325, 1.35, -2.3)
 shape = SubResource("s22")
 
-[node name="Latte0" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -6, 0.003, 0)
+[node name="LinteauA" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.1, 2.425, -2.3)
 mesh = SubResource("s23")
 material_override = SubResource("s24")
 
-[node name="Latte2" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -4, 0.003, 0)
-mesh = SubResource("s25")
-material_override = SubResource("s24")
+[node name="LinteauAShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.1, 2.425, -2.3)
+shape = SubResource("s25")
 
-[node name="Latte4" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2, 0.003, 0)
+[node name="GaucheB" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.325, 1.35, 2.3)
 mesh = SubResource("s26")
-material_override = SubResource("s24")
+material_override = SubResource("s19")
 
-[node name="Latte6" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.003, 0)
-mesh = SubResource("s27")
-material_override = SubResource("s24")
+[node name="GaucheBShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.325, 1.35, 2.3)
+shape = SubResource("s27")
 
-[node name="Latte8" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2, 0.003, 0)
+[node name="DroiteB" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2.425, 1.35, 2.3)
 mesh = SubResource("s28")
-material_override = SubResource("s24")
+material_override = SubResource("s19")
 
-[node name="Latte10" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4, 0.003, 0)
-mesh = SubResource("s29")
-material_override = SubResource("s24")
+[node name="DroiteBShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2.425, 1.35, 2.3)
+shape = SubResource("s29")
 
-[node name="Latte12" type="MeshInstance3D" parent="Piece"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 6, 0.003, 0)
+[node name="LinteauB" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.1, 2.425, 2.3)
 mesh = SubResource("s30")
 material_override = SubResource("s24")
 
-[node name="Table" type="StaticBody3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3, 0, -2.5)
+[node name="LinteauBShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.1, 2.425, 2.3)
+shape = SubResource("s31")
 
-[node name="Plateau" type="MeshInstance3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.8, 0)
-mesh = SubResource("s31")
-material_override = SubResource("s32")
+[node name="CoteO" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.0, 1.35, 0)
+mesh = SubResource("s32")
+material_override = SubResource("s19")
 
-[node name="PlateauShape" type="CollisionShape3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.8, 0)
+[node name="CoteOShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.0, 1.35, 0)
 shape = SubResource("s33")
 
-[node name="Pied0" type="MeshInstance3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.05, 0.375, -0.45)
+[node name="CoteE" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 3.0, 1.35, 0)
 mesh = SubResource("s34")
-material_override = SubResource("s35")
+material_override = SubResource("s19")
 
-[node name="Pied0Shape" type="CollisionShape3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.05, 0.375, -0.45)
-shape = SubResource("s36")
+[node name="CoteEShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 3.0, 1.35, 0)
+shape = SubResource("s35")
 
-[node name="Pied1" type="MeshInstance3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.05, 0.375, -0.45)
-mesh = SubResource("s37")
-material_override = SubResource("s35")
+[node name="Toit" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.8000000000000003, 0)
+mesh = SubResource("s36")
+material_override = SubResource("s37")
 
-[node name="Pied1Shape" type="CollisionShape3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.05, 0.375, -0.45)
+[node name="ToitShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.8000000000000003, 0)
 shape = SubResource("s38")
 
-[node name="Pied2" type="MeshInstance3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.05, 0.375, 0.45)
+[node name="Caisse" type="MeshInstance3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.9, 0.45, -1.4)
 mesh = SubResource("s39")
-material_override = SubResource("s35")
+material_override = SubResource("s40")
 
-[node name="Pied2Shape" type="CollisionShape3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.05, 0.375, 0.45)
-shape = SubResource("s40")
+[node name="CaisseShape" type="CollisionShape3D" parent="Cabane1"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.9, 0.45, -1.4)
+shape = SubResource("s41")
 
-[node name="Pied3" type="MeshInstance3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.05, 0.375, 0.45)
-mesh = SubResource("s41")
-material_override = SubResource("s35")
+[node name="Cabane2" type="StaticBody3D" parent="."]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 12, 0, -7)
 
-[node name="Pied3Shape" type="CollisionShape3D" parent="Table"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.05, 0.375, 0.45)
-shape = SubResource("s42")
+[node name="GaucheA" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2.425, 1.35, -2.3)
+mesh = SubResource("s42")
+material_override = SubResource("s43")
+
+[node name="GaucheAShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2.425, 1.35, -2.3)
+shape = SubResource("s44")
+
+[node name="DroiteA" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.325, 1.35, -2.3)
+mesh = SubResource("s45")
+material_override = SubResource("s43")
+
+[node name="DroiteAShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.325, 1.35, -2.3)
+shape = SubResource("s46")
+
+[node name="LinteauA" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.1, 2.425, -2.3)
+mesh = SubResource("s47")
+material_override = SubResource("s24")
+
+[node name="LinteauAShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.1, 2.425, -2.3)
+shape = SubResource("s48")
+
+[node name="GaucheB" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.325, 1.35, 2.3)
+mesh = SubResource("s49")
+material_override = SubResource("s43")
+
+[node name="GaucheBShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.325, 1.35, 2.3)
+shape = SubResource("s50")
+
+[node name="DroiteB" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2.425, 1.35, 2.3)
+mesh = SubResource("s51")
+material_override = SubResource("s43")
+
+[node name="DroiteBShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2.425, 1.35, 2.3)
+shape = SubResource("s52")
+
+[node name="LinteauB" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.1, 2.425, 2.3)
+mesh = SubResource("s53")
+material_override = SubResource("s24")
+
+[node name="LinteauBShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.1, 2.425, 2.3)
+shape = SubResource("s54")
+
+[node name="CoteO" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.0, 1.35, 0)
+mesh = SubResource("s55")
+material_override = SubResource("s43")
+
+[node name="CoteOShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.0, 1.35, 0)
+shape = SubResource("s56")
+
+[node name="CoteE" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 3.0, 1.35, 0)
+mesh = SubResource("s57")
+material_override = SubResource("s43")
+
+[node name="CoteEShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 3.0, 1.35, 0)
+shape = SubResource("s58")
+
+[node name="Toit" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.8000000000000003, 0)
+mesh = SubResource("s59")
+material_override = SubResource("s37")
+
+[node name="ToitShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.8000000000000003, 0)
+shape = SubResource("s60")
+
+[node name="Caisse" type="MeshInstance3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.9, 0.45, -1.4)
+mesh = SubResource("s61")
+material_override = SubResource("s40")
+
+[node name="CaisseShape" type="CollisionShape3D" parent="Cabane2"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.9, 0.45, -1.4)
+shape = SubResource("s62")
+
+[node name="Cabane3" type="StaticBody3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -5, 0, 11)
+
+[node name="GaucheA" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2.425, 1.35, -2.3)
+mesh = SubResource("s63")
+material_override = SubResource("s64")
+
+[node name="GaucheAShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2.425, 1.35, -2.3)
+shape = SubResource("s65")
+
+[node name="DroiteA" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.325, 1.35, -2.3)
+mesh = SubResource("s66")
+material_override = SubResource("s64")
+
+[node name="DroiteAShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.325, 1.35, -2.3)
+shape = SubResource("s67")
+
+[node name="LinteauA" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.1, 2.425, -2.3)
+mesh = SubResource("s68")
+material_override = SubResource("s24")
+
+[node name="LinteauAShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.1, 2.425, -2.3)
+shape = SubResource("s69")
+
+[node name="GaucheB" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.325, 1.35, 2.3)
+mesh = SubResource("s70")
+material_override = SubResource("s64")
+
+[node name="GaucheBShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.325, 1.35, 2.3)
+shape = SubResource("s71")
+
+[node name="DroiteB" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2.425, 1.35, 2.3)
+mesh = SubResource("s72")
+material_override = SubResource("s64")
+
+[node name="DroiteBShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2.425, 1.35, 2.3)
+shape = SubResource("s73")
+
+[node name="LinteauB" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.1, 2.425, 2.3)
+mesh = SubResource("s74")
+material_override = SubResource("s24")
+
+[node name="LinteauBShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.1, 2.425, 2.3)
+shape = SubResource("s75")
+
+[node name="CoteO" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.0, 1.35, 0)
+mesh = SubResource("s76")
+material_override = SubResource("s64")
+
+[node name="CoteOShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.0, 1.35, 0)
+shape = SubResource("s77")
+
+[node name="CoteE" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 3.0, 1.35, 0)
+mesh = SubResource("s78")
+material_override = SubResource("s64")
+
+[node name="CoteEShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 3.0, 1.35, 0)
+shape = SubResource("s79")
+
+[node name="Toit" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.8000000000000003, 0)
+mesh = SubResource("s80")
+material_override = SubResource("s37")
+
+[node name="ToitShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.8000000000000003, 0)
+shape = SubResource("s81")
+
+[node name="Caisse" type="MeshInstance3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.9, 0.45, -1.4)
+mesh = SubResource("s82")
+material_override = SubResource("s40")
+
+[node name="CaisseShape" type="CollisionShape3D" parent="Cabane3"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.9, 0.45, -1.4)
+shape = SubResource("s83")
+
+[node name="Clotures" type="StaticBody3D" parent="."]
+
+[node name="C0" type="CollisionShape3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -13, 0.375, 0)
+shape = SubResource("s84")
+
+[node name="Lisse0_35" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -13, 0.35, 0)
+mesh = SubResource("s85")
+material_override = SubResource("s86")
+
+[node name="Lisse0_65" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -13, 0.65, 0)
+mesh = SubResource("s87")
+material_override = SubResource("s86")
+
+[node name="Poteau0_0" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -17.5, 0.4, 0.0)
+mesh = SubResource("s88")
+material_override = SubResource("s89")
+
+[node name="Poteau0_1" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -16.0, 0.4, 0.0)
+mesh = SubResource("s90")
+material_override = SubResource("s89")
+
+[node name="Poteau0_2" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -14.5, 0.4, 0.0)
+mesh = SubResource("s91")
+material_override = SubResource("s89")
+
+[node name="Poteau0_3" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -13.0, 0.4, 0.0)
+mesh = SubResource("s92")
+material_override = SubResource("s89")
+
+[node name="Poteau0_4" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -11.5, 0.4, 0.0)
+mesh = SubResource("s93")
+material_override = SubResource("s89")
+
+[node name="Poteau0_5" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -10.0, 0.4, 0.0)
+mesh = SubResource("s94")
+material_override = SubResource("s89")
+
+[node name="Poteau0_6" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -8.5, 0.4, 0.0)
+mesh = SubResource("s95")
+material_override = SubResource("s89")
+
+[node name="C1" type="CollisionShape3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, -8.5, 0.375, -3.5)
+shape = SubResource("s96")
+
+[node name="Lisse1_35" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, -8.5, 0.35, -3.5)
+mesh = SubResource("s97")
+material_override = SubResource("s86")
+
+[node name="Lisse1_65" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, -8.5, 0.65, -3.5)
+mesh = SubResource("s98")
+material_override = SubResource("s86")
+
+[node name="Poteau1_0" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -8.5, 0.4, -0.5)
+mesh = SubResource("s99")
+material_override = SubResource("s89")
+
+[node name="Poteau1_1" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -8.5, 0.4, -2.0)
+mesh = SubResource("s100")
+material_override = SubResource("s89")
+
+[node name="Poteau1_2" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -8.5, 0.4, -3.5)
+mesh = SubResource("s101")
+material_override = SubResource("s89")
+
+[node name="Poteau1_3" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -8.5, 0.4, -5.0)
+mesh = SubResource("s102")
+material_override = SubResource("s89")
+
+[node name="Poteau1_4" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -8.5, 0.4, -6.5)
+mesh = SubResource("s103")
+material_override = SubResource("s89")
+
+[node name="C2" type="CollisionShape3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 9, 0.375, 1.5)
+shape = SubResource("s104")
+
+[node name="Lisse2_35" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 9, 0.35, 1.5)
+mesh = SubResource("s105")
+material_override = SubResource("s86")
+
+[node name="Lisse2_65" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 9, 0.65, 1.5)
+mesh = SubResource("s106")
+material_override = SubResource("s86")
+
+[node name="Poteau2_0" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4.0, 0.4, 1.5)
+mesh = SubResource("s107")
+material_override = SubResource("s89")
+
+[node name="Poteau2_1" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 5.667, 0.4, 1.5)
+mesh = SubResource("s108")
+material_override = SubResource("s89")
+
+[node name="Poteau2_2" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 7.333, 0.4, 1.5)
+mesh = SubResource("s109")
+material_override = SubResource("s89")
+
+[node name="Poteau2_3" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 9.0, 0.4, 1.5)
+mesh = SubResource("s110")
+material_override = SubResource("s89")
+
+[node name="Poteau2_4" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 10.667, 0.4, 1.5)
+mesh = SubResource("s111")
+material_override = SubResource("s89")
+
+[node name="Poteau2_5" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 12.333, 0.4, 1.5)
+mesh = SubResource("s112")
+material_override = SubResource("s89")
+
+[node name="Poteau2_6" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 14.0, 0.4, 1.5)
+mesh = SubResource("s113")
+material_override = SubResource("s89")
+
+[node name="C3" type="CollisionShape3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 4.5, 0.375, -10)
+shape = SubResource("s114")
+
+[node name="Lisse3_35" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 4.5, 0.35, -10)
+mesh = SubResource("s115")
+material_override = SubResource("s86")
+
+[node name="Lisse3_65" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 4.5, 0.65, -10)
+mesh = SubResource("s116")
+material_override = SubResource("s86")
+
+[node name="Poteau3_0" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4.5, 0.4, -5.5)
+mesh = SubResource("s117")
+material_override = SubResource("s89")
+
+[node name="Poteau3_1" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4.5, 0.4, -7.0)
+mesh = SubResource("s118")
+material_override = SubResource("s89")
+
+[node name="Poteau3_2" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4.5, 0.4, -8.5)
+mesh = SubResource("s119")
+material_override = SubResource("s89")
+
+[node name="Poteau3_3" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4.5, 0.4, -10.0)
+mesh = SubResource("s120")
+material_override = SubResource("s89")
+
+[node name="Poteau3_4" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4.5, 0.4, -11.5)
+mesh = SubResource("s121")
+material_override = SubResource("s89")
+
+[node name="Poteau3_5" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4.5, 0.4, -13.0)
+mesh = SubResource("s122")
+material_override = SubResource("s89")
+
+[node name="Poteau3_6" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4.5, 0.4, -14.5)
+mesh = SubResource("s123")
+material_override = SubResource("s89")
+
+[node name="C4" type="CollisionShape3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 6, 0.375, 9)
+shape = SubResource("s124")
+
+[node name="Lisse4_35" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 6, 0.35, 9)
+mesh = SubResource("s125")
+material_override = SubResource("s86")
+
+[node name="Lisse4_65" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 6, 0.65, 9)
+mesh = SubResource("s126")
+material_override = SubResource("s86")
+
+[node name="Poteau4_0" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2.0, 0.4, 9.0)
+mesh = SubResource("s127")
+material_override = SubResource("s89")
+
+[node name="Poteau4_1" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 3.6, 0.4, 9.0)
+mesh = SubResource("s128")
+material_override = SubResource("s89")
+
+[node name="Poteau4_2" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 5.2, 0.4, 9.0)
+mesh = SubResource("s129")
+material_override = SubResource("s89")
+
+[node name="Poteau4_3" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 6.8, 0.4, 9.0)
+mesh = SubResource("s130")
+material_override = SubResource("s89")
+
+[node name="Poteau4_4" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 8.4, 0.4, 9.0)
+mesh = SubResource("s131")
+material_override = SubResource("s89")
+
+[node name="Poteau4_5" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 10.0, 0.4, 9.0)
+mesh = SubResource("s132")
+material_override = SubResource("s89")
+
+[node name="C5" type="CollisionShape3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 12, 0.375, 13)
+shape = SubResource("s133")
+
+[node name="Lisse5_35" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 12, 0.35, 13)
+mesh = SubResource("s134")
+material_override = SubResource("s86")
+
+[node name="Lisse5_65" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 12, 0.65, 13)
+mesh = SubResource("s135")
+material_override = SubResource("s86")
+
+[node name="Poteau5_0" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 12.0, 0.4, 16.5)
+mesh = SubResource("s136")
+material_override = SubResource("s89")
+
+[node name="Poteau5_1" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 12.0, 0.4, 14.75)
+mesh = SubResource("s137")
+material_override = SubResource("s89")
+
+[node name="Poteau5_2" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 12.0, 0.4, 13.0)
+mesh = SubResource("s138")
+material_override = SubResource("s89")
+
+[node name="Poteau5_3" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 12.0, 0.4, 11.25)
+mesh = SubResource("s139")
+material_override = SubResource("s89")
+
+[node name="Poteau5_4" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 12.0, 0.4, 9.5)
+mesh = SubResource("s140")
+material_override = SubResource("s89")
+
+[node name="C6" type="CollisionShape3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -13, 0.375, 6)
+shape = SubResource("s141")
+
+[node name="Lisse6_35" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -13, 0.35, 6)
+mesh = SubResource("s142")
+material_override = SubResource("s86")
+
+[node name="Lisse6_65" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -13, 0.65, 6)
+mesh = SubResource("s143")
+material_override = SubResource("s86")
+
+[node name="Poteau6_0" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -16.5, 0.4, 6.0)
+mesh = SubResource("s144")
+material_override = SubResource("s89")
+
+[node name="Poteau6_1" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -14.75, 0.4, 6.0)
+mesh = SubResource("s145")
+material_override = SubResource("s89")
+
+[node name="Poteau6_2" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -13.0, 0.4, 6.0)
+mesh = SubResource("s146")
+material_override = SubResource("s89")
+
+[node name="Poteau6_3" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -11.25, 0.4, 6.0)
+mesh = SubResource("s147")
+material_override = SubResource("s89")
+
+[node name="Poteau6_4" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -9.5, 0.4, 6.0)
+mesh = SubResource("s148")
+material_override = SubResource("s89")
+
+[node name="C7" type="CollisionShape3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3, 0.375, -13)
+shape = SubResource("s149")
+
+[node name="Lisse7_35" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3, 0.35, -13)
+mesh = SubResource("s150")
+material_override = SubResource("s86")
+
+[node name="Lisse7_65" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3, 0.65, -13)
+mesh = SubResource("s151")
+material_override = SubResource("s86")
+
+[node name="Poteau7_0" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -6.5, 0.4, -13.0)
+mesh = SubResource("s152")
+material_override = SubResource("s89")
+
+[node name="Poteau7_1" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -4.75, 0.4, -13.0)
+mesh = SubResource("s153")
+material_override = SubResource("s89")
+
+[node name="Poteau7_2" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.0, 0.4, -13.0)
+mesh = SubResource("s154")
+material_override = SubResource("s89")
+
+[node name="Poteau7_3" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.25, 0.4, -13.0)
+mesh = SubResource("s155")
+material_override = SubResource("s89")
+
+[node name="Poteau7_4" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.5, 0.4, -13.0)
+mesh = SubResource("s156")
+material_override = SubResource("s89")
+
+[node name="C8" type="CollisionShape3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 14.5, 0.375, 5.5)
+shape = SubResource("s157")
+
+[node name="Lisse8_35" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 14.5, 0.35, 5.5)
+mesh = SubResource("s158")
+material_override = SubResource("s86")
+
+[node name="Lisse8_65" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 14.5, 0.65, 5.5)
+mesh = SubResource("s159")
+material_override = SubResource("s86")
+
+[node name="Poteau8_0" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 14.5, 0.4, 8.5)
+mesh = SubResource("s160")
+material_override = SubResource("s89")
+
+[node name="Poteau8_1" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 14.5, 0.4, 7.0)
+mesh = SubResource("s161")
+material_override = SubResource("s89")
+
+[node name="Poteau8_2" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 14.5, 0.4, 5.5)
+mesh = SubResource("s162")
+material_override = SubResource("s89")
+
+[node name="Poteau8_3" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 14.5, 0.4, 4.0)
+mesh = SubResource("s163")
+material_override = SubResource("s89")
+
+[node name="Poteau8_4" type="MeshInstance3D" parent="Clotures"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 14.5, 0.4, 2.5)
+mesh = SubResource("s164")
+material_override = SubResource("s89")
+
+[node name="Cachettes" type="StaticBody3D" parent="."]
+
+[node name="Foin0" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(0.96593, 0.00000, 0.25882, 0.00000, 1.00000, 0.00000, -0.25882, 0.00000, 0.96593, -16.5, 0.85, 3)
+mesh = SubResource("s165")
+material_override = SubResource("s166")
+
+[node name="Foin0Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(0.96593, 0.00000, 0.25882, 0.00000, 1.00000, 0.00000, -0.25882, 0.00000, 0.96593, -16.5, 0.85, 3)
+shape = SubResource("s167")
+
+[node name="Foin1" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -15, 0.85, 14)
+mesh = SubResource("s168")
+material_override = SubResource("s166")
+
+[node name="Foin1Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -15, 0.85, 14)
+shape = SubResource("s169")
+
+[node name="Foin2" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(0.86603, 0.00000, 0.50000, 0.00000, 1.00000, 0.00000, -0.50000, 0.00000, 0.86603, 3, 0.85, -6)
+mesh = SubResource("s170")
+material_override = SubResource("s166")
+
+[node name="Foin2Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(0.86603, 0.00000, 0.50000, 0.00000, 1.00000, 0.00000, -0.50000, 0.00000, 0.86603, 3, 0.85, -6)
+shape = SubResource("s171")
+
+[node name="Foin3" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 16, 0.85, -14)
+mesh = SubResource("s172")
+material_override = SubResource("s166")
+
+[node name="Foin3Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 16, 0.85, -14)
+shape = SubResource("s173")
+
+[node name="Foin4" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(0.17365, 0.00000, 0.98481, 0.00000, 1.00000, 0.00000, -0.98481, 0.00000, 0.17365, 9.5, 0.85, 5)
+mesh = SubResource("s174")
+material_override = SubResource("s166")
+
+[node name="Foin4Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(0.17365, 0.00000, 0.98481, 0.00000, 1.00000, 0.00000, -0.98481, 0.00000, 0.17365, 9.5, 0.85, 5)
+shape = SubResource("s175")
+
+[node name="Foin5" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(0.98481, 0.00000, 0.17365, 0.00000, 1.00000, 0.00000, -0.17365, 0.00000, 0.98481, 2.5, 0.85, 14.5)
+mesh = SubResource("s176")
+material_override = SubResource("s166")
+
+[node name="Foin5Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(0.98481, 0.00000, 0.17365, 0.00000, 1.00000, 0.00000, -0.17365, 0.00000, 0.98481, 2.5, 0.85, 14.5)
+shape = SubResource("s177")
+
+[node name="Foin6" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(0.76604, 0.00000, 0.64279, 0.00000, 1.00000, 0.00000, -0.64279, 0.00000, 0.76604, 17, 0.85, 9)
+mesh = SubResource("s178")
+material_override = SubResource("s166")
+
+[node name="Foin6Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(0.76604, 0.00000, 0.64279, 0.00000, 1.00000, 0.00000, -0.64279, 0.00000, 0.76604, 17, 0.85, 9)
+shape = SubResource("s179")
+
+[node name="Foin7" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3, 0.85, -17)
+mesh = SubResource("s180")
+material_override = SubResource("s166")
+
+[node name="Foin7Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3, 0.85, -17)
+shape = SubResource("s181")
+
+[node name="Tonneau0" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -6, 0.6, -14)
+mesh = SubResource("s182")
+material_override = SubResource("s183")
+
+[node name="Tonneau0Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -6, 0.6, -14)
+shape = SubResource("s184")
+
+[node name="Tonneau1" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -5.2, 0.6, -14.6)
+mesh = SubResource("s185")
+material_override = SubResource("s183")
+
+[node name="Tonneau1Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -5.2, 0.6, -14.6)
+shape = SubResource("s186")
+
+[node name="Tonneau2" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -6.1, 0.6, -15.1)
+mesh = SubResource("s187")
+material_override = SubResource("s183")
+
+[node name="Tonneau2Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -6.1, 0.6, -15.1)
+shape = SubResource("s188")
+
+[node name="Tonneau3" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 16.5, 0.6, 1)
+mesh = SubResource("s189")
+material_override = SubResource("s183")
+
+[node name="Tonneau3Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 16.5, 0.6, 1)
+shape = SubResource("s190")
+
+[node name="Tonneau4" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 17.3, 0.6, 1.6)
+mesh = SubResource("s191")
+material_override = SubResource("s183")
+
+[node name="Tonneau4Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 17.3, 0.6, 1.6)
+shape = SubResource("s192")
+
+[node name="Tonneau5" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 8, 0.6, 17)
+mesh = SubResource("s193")
+material_override = SubResource("s183")
+
+[node name="Tonneau5Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 8, 0.6, 17)
+shape = SubResource("s194")
+
+[node name="Tonneau6" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 8.9, 0.6, 17.3)
+mesh = SubResource("s195")
+material_override = SubResource("s183")
+
+[node name="Tonneau6Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 8.9, 0.6, 17.3)
+shape = SubResource("s196")
+
+[node name="Tonneau7" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -17, 0.6, -15)
+mesh = SubResource("s197")
+material_override = SubResource("s183")
+
+[node name="Tonneau7Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -17, 0.6, -15)
+shape = SubResource("s198")
+
+[node name="Tonneau8" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -10, 0.6, 17.5)
+mesh = SubResource("s199")
+material_override = SubResource("s183")
+
+[node name="Tonneau8Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -10, 0.6, 17.5)
+shape = SubResource("s200")
+
+[node name="Tonneau9" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -10.9, 0.6, 17.2)
+mesh = SubResource("s201")
+material_override = SubResource("s183")
+
+[node name="Tonneau9Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -10.9, 0.6, 17.2)
+shape = SubResource("s202")
+
+[node name="Muret0" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 7, 0.95, -15)
+mesh = SubResource("s203")
+material_override = SubResource("s204")
+
+[node name="Muret0Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 7, 0.95, -15)
+shape = SubResource("s205")
+
+[node name="Muret1" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 9, 0.95, -13.1)
+mesh = SubResource("s206")
+material_override = SubResource("s204")
+
+[node name="Muret1Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, 9, 0.95, -13.1)
+shape = SubResource("s207")
+
+[node name="Muret2" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, -17, 0.95, 9)
+mesh = SubResource("s208")
+material_override = SubResource("s204")
+
+[node name="Muret2Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1.00000, 0.00000, 0.00000, -17, 0.95, 9)
+shape = SubResource("s209")
+
+[node name="Muret3" type="MeshInstance3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 13, 0.95, 16.5)
+mesh = SubResource("s210")
+material_override = SubResource("s204")
+
+[node name="Muret3Shape" type="CollisionShape3D" parent="Cachettes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 13, 0.95, 16.5)
+shape = SubResource("s211")
 
 [node name="Players" type="Node3D" parent="."]
 
 [node name="Props" type="Node3D" parent="."]
 
-[node name="Buche" parent="Props" instance=ExtResource("e5")]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1, 0.2, 0)
+[node name="Buche" parent="Props" instance=ExtResource("e8")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -7.5, 0.25, 4.6)
 
-[node name="Corde" parent="Props" instance=ExtResource("e6")]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.5, 0.1, 0.5)
+[node name="Corde" parent="Props" instance=ExtResource("e9")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -11, 0.1, -9)
 
-[node name="Marmite" parent="Props" instance=ExtResource("e7")]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2.6, 0.25, 2)
+[node name="Marmite" parent="Props" instance=ExtResource("e10")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 12, 0.3, -7)
 
-[node name="Lanterne" parent="Props" instance=ExtResource("e8")]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.5, 1.1, -2.5)
+[node name="Lanterne" parent="Props" instance=ExtResource("e11")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2, 0.3, 11)
 
-[node name="Poule" parent="Props" instance=ExtResource("e9")]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2.4, 1.15, -2.4)
+[node name="Poule" parent="Props" instance=ExtResource("e12")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1, 0.35, -3)
+
+[node name="Buche2" parent="Props" instance=ExtResource("e8")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 9, 0.25, 11)
+
+[node name="Marmite2" parent="Props" instance=ExtResource("e10")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -5, 0.3, 11)
 
 [node name="Hud" type="CanvasLayer" parent="."]
 script = ExtResource("e1")
+
+[node name="Round" type="Node" parent="."]
+script = ExtResource("e3")
+skins = Array[Texture2D]([ExtResource("e5"), ExtResource("e6"), ExtResource("e7")])
+
+[node name="RoundHud" type="CanvasLayer" parent="Round"]
+script = ExtResource("e4")

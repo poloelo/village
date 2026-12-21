@@ -31,6 +31,8 @@ var _last_velocity := Vector3.ZERO
 var _ignored: Player ## dernier porteur, pas encore heurté par l'objet
 var _ignored_until: float = 0.0
 # Anticipation côté invité
+var _grab_until: float = 0.0 ## pris ici, réponse de l'hôte attendue jusque-là
+var _layer: int = 2
 var _released: bool = false ## lâché ici, l'hôte ne l'a pas encore confirmé
 var _released_at: float = 0.0
 var _free_until: float = 0.0
@@ -42,6 +44,10 @@ var _lines: Array[MeshInstance3D] = []
 
 func _ready() -> void:
 	_start = global_transform
+	# Les légers ont leur propre couche : les joueurs les bousculent sans grimper dessus.
+	_layer = 2 if lourd else 8
+	collision_layer = _layer
+	collision_mask = 15
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	continuous_cd = true
 	contact_monitor = true
@@ -57,9 +63,16 @@ func reset() -> void:
 	end_b = null
 	freeze = false
 	buffer = NetBuffer.new()
-	_released = false
-	_free_until = 0.0
+	forget()
+	collision_layer = _layer
 	_teleport(_start)
+
+
+## Oublie toute anticipation locale.
+func forget() -> void:
+	_released = false
+	_grab_until = 0.0
+	_free_until = 0.0
 
 
 func _teleport(where: Transform3D) -> void:
@@ -139,7 +152,7 @@ func _carry_spin() -> Vector3:
 ## Tire les deux bouts l'un vers l'autre quand la corde est tendue.
 func _pull_rope() -> void:
 	freeze = is_linked()
-	collision_layer = 0 if is_linked() else 2
+	collision_layer = 0 if is_linked() else _layer
 	if end_a == null:
 		return
 	var other: Prop = end_b if end_b != null else self
@@ -173,7 +186,7 @@ func _on_hit(body: Node) -> void:
 	if player == null or not lourd or player == holder or session == null or not session.is_host():
 		return
 	if _last_velocity.length() > knock_speed * 0.7 and (_last_velocity - player.velocity).length() > knock_speed:
-		session.knock(player, (_last_velocity * Vector3(1, 0, 1)).normalized())
+		session.knock(player, holder == null, (_last_velocity * Vector3(1, 0, 1)).normalized())
 
 
 # --- Invité --------------------------------------------------------------
@@ -184,16 +197,43 @@ func receive(sent: float, at: Vector3, rotation_now: Quaternion, new_holder: Pla
 	end_a = a
 	end_b = b
 	if _released:
-		if (new_holder != null and new_holder.is_local) and NetBuffer.now() - _released_at < 1000.0:
+		var waited := NetBuffer.now() - _released_at
+		if (new_holder != null and new_holder.is_local and waited < 1000.0) or waited < session.ping_ms + 50.0:
 			return # l'hôte n'a pas encore reçu notre lâcher
 		_released = false
+	if _grab_until > 0.0:
+		if new_holder == null and NetBuffer.now() < _grab_until:
+			return # prise anticipée, pas encore confirmée
+		_grab_until = 0.0
 	set_holder(new_holder)
+
+
+## Prise anticipée : l'objet vient en main tout de suite ; l'hôte confirme ou refuse.
+func predict_grab(player: Player) -> void:
+	_grab_until = NetBuffer.now() + 1000.0
+	_released = false
+	_free_until = 0.0
+	set_holder(player)
+
+
+func cancel_grab() -> void:
+	if _grab_until > 0.0:
+		_grab_until = 0.0
+		set_holder(null)
+
+
+## Bousculade anticipée : l'objet roule tout de suite, puis rejoint l'état de l'hôte.
+func predict_push(direction: Vector3, speed: float, grip: float) -> void:
+	freeze = false
+	_free_until = NetBuffer.now() + session.ping_ms + NetBuffer.DELAY
+	pushed(direction, speed, grip)
 
 
 ## Lâcher ou lancer anticipé : l'objet part tout de suite à l'écran de l'invité.
 func predict_release(direction: Vector3, power: float) -> void:
 	var speed := throw_velocity(direction, power, holder)
 	_released = true
+	_grab_until = 0.0
 	_released_at = NetBuffer.now()
 	_free_until = _released_at + session.ping_ms + NetBuffer.DELAY
 	set_holder(null)

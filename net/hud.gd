@@ -5,7 +5,7 @@ extends CanvasLayer
 signal host_pressed(lag: float)
 signal join_pressed(address: String)
 
-const HELP := "ZQSD : marcher   Maj : courir   Espace : sauter   E : prendre / lâcher   Clic droit maintenu : lancer   F : corde   Échap : souris"
+const HELP := "ZQSD : marcher   Maj : courir   Espace : sauter   E : prendre / lâcher   Clic droit maintenu : lancer   F : corde ou capture   Échap : souris"
 
 var _menu := VBoxContainer.new()
 var _notice := Label.new()
@@ -80,7 +80,7 @@ func flash(text: String) -> void:
 
 func refresh(session: Session, held: Prop) -> void:
 	var role := "Hôte" if session.is_host() else "Invité, aller-retour %d ms" % session.ping_ms
-	_status.text = "%s   %d/2 joueurs   latence simulée %d ms\n%s" % [role, session.players.size(), session.lag_ms, HELP]
+	_status.text = "%s   %d/3 joueurs   latence simulée %d ms\n%s" % [role, session.players.size(), session.lag_ms, HELP]
 	_charge.visible = session.me.charge >= 0.0
 	_charge.value = session.me.charge
 	if Time.get_ticks_msec() < _flash_until:

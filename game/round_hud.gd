@@ -1,0 +1,119 @@
+class_name RoundHud
+extends CanvasLayer
+## Salon, chrono, points de vie, jauge de capture et fin de manche.
+
+signal start_pressed(wolf: int)
+signal replay_pressed
+
+var _top := Label.new()
+var _alert := Label.new()
+var _gauge := ProgressBar.new()
+var _panel := PanelContainer.new()
+var _title := Label.new()
+var _pick := OptionButton.new()
+var _start := Button.new()
+var _replay := Button.new()
+var _listed: Array[int] = []
+
+
+func _ready() -> void:
+	visible = false
+	for label: Label in [_top, _alert]:
+		label.add_theme_constant_override("outline_size", 8)
+		label.add_theme_color_override("font_outline_color", Color("1a1410"))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		add_child(label)
+	_top.add_theme_font_size_override("font_size", 24)
+	_top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 64)
+	_alert.add_theme_font_size_override("font_size", 22)
+	_alert.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 140)
+	_gauge.max_value = 1.0
+	_gauge.step = 0.01
+	_gauge.show_percentage = false
+	_gauge.custom_minimum_size = Vector2(320, 18)
+	_gauge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 180)
+	_gauge.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(_gauge)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(_panel)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = 340
+	_panel.add_child(column)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_title)
+	_pick.focus_mode = Control.FOCUS_NONE
+	column.add_child(_pick)
+	_start.text = "Lancer la manche"
+	_start.focus_mode = Control.FOCUS_NONE
+	_start.pressed.connect(func() -> void: start_pressed.emit(_pick.get_selected_id()))
+	column.add_child(_start)
+	_replay.text = "Rejouer"
+	_replay.focus_mode = Control.FOCUS_NONE
+	_replay.pressed.connect(replay_pressed.emit)
+	column.add_child(_replay)
+
+
+static func player_name(round_state: Round, id: int) -> String:
+	return "Joueur %d%s" % [round_state.order.find(id) + 1, " (hôte)" if id == 1 else ""]
+
+
+func refresh(state: Round) -> void:
+	visible = true
+	var host := state.session.is_host()
+	var me := state.session.me
+	var lobby := state.phase == Round.Phase.LOBBY
+	var over := state.phase == Round.Phase.OVER
+	_panel.visible = lobby or over
+	_pick.visible = lobby and host
+	_start.visible = lobby and host
+	_start.disabled = state.order.size() < 2
+	_replay.visible = over and host
+	_gauge.visible = state.capture > 0.0
+	_gauge.value = state.capture
+	if lobby:
+		_title.text = "%d joueur%s sur 3\n%s" % [state.order.size(), "s" if state.order.size() > 1 else "",
+			"Qui est le loup ?" if host else "L'hôte choisit le loup..."]
+		if _listed != state.order:
+			_list_players(state)
+	elif over:
+		_title.text = state.result + ("" if host else "\nL'hôte peut relancer.")
+	_top.text = "" if lobby else _scoreboard(state)
+	_alert.text = _advice(state, me) if state.phase == Round.Phase.PLAY else ""
+
+
+func _list_players(state: Round) -> void:
+	var before := _pick.get_selected_id()
+	_pick.clear()
+	for id: int in state.order:
+		_pick.add_item(player_name(state, id), id)
+	_pick.select(maxi(_pick.get_item_index(before), 0) if before > 0 else 0)
+	_listed = state.order.duplicate()
+
+
+func _scoreboard(state: Round) -> String:
+	var parts: Array[String] = []
+	for id: int in state.order:
+		if id == state.wolf:
+			parts.append("%s : LOUP" % player_name(state, id))
+		else:
+			parts.append("%s : %d PV" % [player_name(state, id), state.hp[id]] if state.hp[id] > 0 else "%s : éliminé" % player_name(state, id))
+	var seconds := ceili(state.time_left)
+	@warning_ignore("integer_division")
+	return "%d:%02d\n%s" % [seconds / 60, seconds % 60, "     ".join(parts)]
+
+
+func _advice(state: Round, me: Player) -> String:
+	if state.is_dead(me):
+		return "Éliminé. Tu observes la partie."
+	if state.is_wolf(me):
+		return "Assommé ! %.1f s" % state.stun_left if state.stun_left > 0.0 else "Tu es le loup : clic gauche pour frapper"
+	if state.capture > 0.0:
+		return "Capture en cours..."
+	if state.can_capture(me):
+		return "Maintenez F à deux, dont un avec la corde (%.1f s)" % state.stun_left
+	if state.stun_left > 0.0:
+		return "Le loup est assommé ! %.1f s" % state.stun_left
+	return ""

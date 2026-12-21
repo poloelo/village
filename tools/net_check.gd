@@ -386,9 +386,13 @@ func _guest() -> int:
 
 ## Demande à l'invité d'exécuter une fonction ci-dessus et attend sa réponse.
 func _ask(method: String, args: Array = []) -> Variant:
+	return await _ask_to(_guest(), method, args)
+
+
+func _ask_to(peer: int, method: String, args: Array = []) -> Variant:
 	_next += 1
 	var id := _next
-	_order.rpc_id(_guest(), id, method, args)
+	_order.rpc_id(peer, id, method, args)
 	while not _replies.has(id):
 		await get_tree().process_frame
 	return _replies[id]
