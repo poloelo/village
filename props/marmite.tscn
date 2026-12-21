@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://props/prop.gd" id="e0"]
+
+[sub_resource type="PhysicsMaterial" id="s0"]
+friction = 0.8
+bounce = 0.1
+
+[sub_resource type="CylinderMesh" id="s1"]
+top_radius = 0.32
+bottom_radius = 0.24
+height = 0.42
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="s2"]
+albedo_color = Color(0.231, 0.239, 0.259, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderShape3D" id="s3"]
+radius = 0.32
+height = 0.42
+
+[sub_resource type="CylinderMesh" id="s4"]
+top_radius = 0.28
+bottom_radius = 0.28
+height = 0.02
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="s5"]
+albedo_color = Color(0.647, 0.396, 0.165, 1)
+roughness = 0.9
+
+[sub_resource type="TorusMesh" id="s6"]
+inner_radius = 0.24
+outer_radius = 0.28
+rings = 16
+ring_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="s7"]
+albedo_color = Color(0.333, 0.345, 0.373, 1)
+roughness = 0.9
+
+[node name="Marmite" type="RigidBody3D"]
+collision_layer = 2
+collision_mask = 7
+mass = 14.0
+physics_material_override = SubResource("s0")
+angular_damp = 1.0
+script = ExtResource("e0")
+title = "la marmite"
+lourd = true
+bruyant = true
+attachable = true
+
+[node name="Cuve" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0, 0)
+mesh = SubResource("s1")
+material_override = SubResource("s2")
+
+[node name="CuveShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0, 0)
+shape = SubResource("s3")
+
+[node name="Soupe" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.21, 0)
+mesh = SubResource("s4")
+material_override = SubResource("s5")
+
+[node name="Anse" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 0.00000, -1.00000, 0.00000, 1.00000, 0.00000, 0, 0.22, 0)
+mesh = SubResource("s6")
+material_override = SubResource("s7")

@@ -1,0 +1,358 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://net/session.gd" id="e0"]
+[ext_resource type="Script" path="res://net/hud.gd" id="e1"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="e2"]
+[ext_resource type="Texture2D" path="res://assets/perso/texture_villageois.png" id="e3"]
+[ext_resource type="Texture2D" path="res://assets/perso/texture_forestier.png" id="e4"]
+[ext_resource type="PackedScene" path="res://props/buche.tscn" id="e5"]
+[ext_resource type="PackedScene" path="res://props/corde.tscn" id="e6"]
+[ext_resource type="PackedScene" path="res://props/marmite.tscn" id="e7"]
+[ext_resource type="PackedScene" path="res://props/lanterne.tscn" id="e8"]
+[ext_resource type="PackedScene" path="res://props/poule.tscn" id="e9"]
+
+[sub_resource type="Environment" id="s0"]
+background_mode = 1
+background_color = Color(0.1, 0.1, 0.12, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.88, 1, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="BoxMesh" id="s1"]
+size = Vector3(15, 0.5, 11)
+
+[sub_resource type="StandardMaterial3D" id="s2"]
+albedo_color = Color(0.541, 0.478, 0.369, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s3"]
+size = Vector3(15, 0.5, 11)
+
+[sub_resource type="BoxMesh" id="s4"]
+size = Vector3(15, 0.5, 11)
+
+[sub_resource type="StandardMaterial3D" id="s5"]
+albedo_color = Color(0.431, 0.384, 0.322, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s6"]
+size = Vector3(15, 0.5, 11)
+
+[sub_resource type="BoxMesh" id="s7"]
+size = Vector3(15, 4.5, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="s8"]
+albedo_color = Color(0.725, 0.663, 0.549, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s9"]
+size = Vector3(15, 4.5, 0.5)
+
+[sub_resource type="BoxMesh" id="s10"]
+size = Vector3(15, 4.5, 0.5)
+
+[sub_resource type="BoxShape3D" id="s11"]
+size = Vector3(15, 4.5, 0.5)
+
+[sub_resource type="BoxMesh" id="s12"]
+size = Vector3(0.5, 4.5, 10)
+
+[sub_resource type="StandardMaterial3D" id="s13"]
+albedo_color = Color(0.659, 0.596, 0.486, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s14"]
+size = Vector3(0.5, 4.5, 10)
+
+[sub_resource type="BoxMesh" id="s15"]
+size = Vector3(0.5, 4.5, 10)
+
+[sub_resource type="BoxShape3D" id="s16"]
+size = Vector3(0.5, 4.5, 10)
+
+[sub_resource type="BoxMesh" id="s17"]
+size = Vector3(2.6, 0.3, 5.2)
+
+[sub_resource type="StandardMaterial3D" id="s18"]
+albedo_color = Color(0.490, 0.541, 0.416, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s19"]
+size = Vector3(2.6, 0.3, 5.2)
+
+[sub_resource type="BoxMesh" id="s20"]
+size = Vector3(2.6, 1.72, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="s21"]
+albedo_color = Color(0.424, 0.471, 0.357, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s22"]
+size = Vector3(2.6, 1.72, 1.0)
+
+[sub_resource type="BoxMesh" id="s23"]
+size = Vector3(0.04, 0.01, 10)
+
+[sub_resource type="StandardMaterial3D" id="s24"]
+albedo_color = Color(0.455, 0.400, 0.302, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="s25"]
+size = Vector3(0.04, 0.01, 10)
+
+[sub_resource type="BoxMesh" id="s26"]
+size = Vector3(0.04, 0.01, 10)
+
+[sub_resource type="BoxMesh" id="s27"]
+size = Vector3(0.04, 0.01, 10)
+
+[sub_resource type="BoxMesh" id="s28"]
+size = Vector3(0.04, 0.01, 10)
+
+[sub_resource type="BoxMesh" id="s29"]
+size = Vector3(0.04, 0.01, 10)
+
+[sub_resource type="BoxMesh" id="s30"]
+size = Vector3(0.04, 0.01, 10)
+
+[sub_resource type="BoxMesh" id="s31"]
+size = Vector3(2.4, 0.1, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="s32"]
+albedo_color = Color(0.580, 0.408, 0.235, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s33"]
+size = Vector3(2.4, 0.1, 1.2)
+
+[sub_resource type="BoxMesh" id="s34"]
+size = Vector3(0.1, 0.75, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="s35"]
+albedo_color = Color(0.478, 0.322, 0.188, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s36"]
+size = Vector3(0.1, 0.75, 0.1)
+
+[sub_resource type="BoxMesh" id="s37"]
+size = Vector3(0.1, 0.75, 0.1)
+
+[sub_resource type="BoxShape3D" id="s38"]
+size = Vector3(0.1, 0.75, 0.1)
+
+[sub_resource type="BoxMesh" id="s39"]
+size = Vector3(0.1, 0.75, 0.1)
+
+[sub_resource type="BoxShape3D" id="s40"]
+size = Vector3(0.1, 0.75, 0.1)
+
+[sub_resource type="BoxMesh" id="s41"]
+size = Vector3(0.1, 0.75, 0.1)
+
+[sub_resource type="BoxShape3D" id="s42"]
+size = Vector3(0.1, 0.75, 0.1)
+
+[node name="Main" type="Node3D"]
+script = ExtResource("e0")
+host_skin = ExtResource("e3")
+guest_skin = ExtResource("e4")
+player_scene = ExtResource("e2")
+
+[node name="Ambiance" type="WorldEnvironment" parent="."]
+environment = SubResource("s0")
+
+[node name="Lampe0" type="OmniLight3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.5, 4.0, 0)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 2.2
+omni_range = 13.0
+shadow_enabled = true
+
+[node name="Lampe1" type="OmniLight3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 3.5, 4.0, 0)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 2.2
+omni_range = 13.0
+shadow_enabled = true
+
+[node name="Piece" type="StaticBody3D" parent="."]
+
+[node name="Sol" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, -0.25, 0)
+mesh = SubResource("s1")
+material_override = SubResource("s2")
+
+[node name="SolShape" type="CollisionShape3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, -0.25, 0)
+shape = SubResource("s3")
+
+[node name="Plafond" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 4.75, 0)
+mesh = SubResource("s4")
+material_override = SubResource("s5")
+
+[node name="PlafondShape" type="CollisionShape3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 4.75, 0)
+shape = SubResource("s6")
+
+[node name="Nord" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.25, -5.25)
+mesh = SubResource("s7")
+material_override = SubResource("s8")
+
+[node name="NordShape" type="CollisionShape3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.25, -5.25)
+shape = SubResource("s9")
+
+[node name="Sud" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.25, 5.25)
+mesh = SubResource("s10")
+material_override = SubResource("s8")
+
+[node name="SudShape" type="CollisionShape3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 2.25, 5.25)
+shape = SubResource("s11")
+
+[node name="Est" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 7.25, 2.25, 0)
+mesh = SubResource("s12")
+material_override = SubResource("s13")
+
+[node name="EstShape" type="CollisionShape3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 7.25, 2.25, 0)
+shape = SubResource("s14")
+
+[node name="Ouest" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -7.25, 2.25, 0)
+mesh = SubResource("s15")
+material_override = SubResource("s13")
+
+[node name="OuestShape" type="CollisionShape3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -7.25, 2.25, 0)
+shape = SubResource("s16")
+
+[node name="Pente" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 0.93969, -0.34202, 0.00000, 0.34202, 0.93969, 5.4, 0.72, -1.6)
+mesh = SubResource("s17")
+material_override = SubResource("s18")
+
+[node name="PenteShape" type="CollisionShape3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 0.93969, -0.34202, 0.00000, 0.34202, 0.93969, 5.4, 0.72, -1.6)
+shape = SubResource("s19")
+
+[node name="Palier" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 5.4, 0.86, -4.5)
+mesh = SubResource("s20")
+material_override = SubResource("s21")
+
+[node name="PalierShape" type="CollisionShape3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 5.4, 0.86, -4.5)
+shape = SubResource("s22")
+
+[node name="Latte0" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -6, 0.003, 0)
+mesh = SubResource("s23")
+material_override = SubResource("s24")
+
+[node name="Latte2" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -4, 0.003, 0)
+mesh = SubResource("s25")
+material_override = SubResource("s24")
+
+[node name="Latte4" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2, 0.003, 0)
+mesh = SubResource("s26")
+material_override = SubResource("s24")
+
+[node name="Latte6" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.003, 0)
+mesh = SubResource("s27")
+material_override = SubResource("s24")
+
+[node name="Latte8" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2, 0.003, 0)
+mesh = SubResource("s28")
+material_override = SubResource("s24")
+
+[node name="Latte10" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 4, 0.003, 0)
+mesh = SubResource("s29")
+material_override = SubResource("s24")
+
+[node name="Latte12" type="MeshInstance3D" parent="Piece"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 6, 0.003, 0)
+mesh = SubResource("s30")
+material_override = SubResource("s24")
+
+[node name="Table" type="StaticBody3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3, 0, -2.5)
+
+[node name="Plateau" type="MeshInstance3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.8, 0)
+mesh = SubResource("s31")
+material_override = SubResource("s32")
+
+[node name="PlateauShape" type="CollisionShape3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.8, 0)
+shape = SubResource("s33")
+
+[node name="Pied0" type="MeshInstance3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.05, 0.375, -0.45)
+mesh = SubResource("s34")
+material_override = SubResource("s35")
+
+[node name="Pied0Shape" type="CollisionShape3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.05, 0.375, -0.45)
+shape = SubResource("s36")
+
+[node name="Pied1" type="MeshInstance3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.05, 0.375, -0.45)
+mesh = SubResource("s37")
+material_override = SubResource("s35")
+
+[node name="Pied1Shape" type="CollisionShape3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.05, 0.375, -0.45)
+shape = SubResource("s38")
+
+[node name="Pied2" type="MeshInstance3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.05, 0.375, 0.45)
+mesh = SubResource("s39")
+material_override = SubResource("s35")
+
+[node name="Pied2Shape" type="CollisionShape3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.05, 0.375, 0.45)
+shape = SubResource("s40")
+
+[node name="Pied3" type="MeshInstance3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.05, 0.375, 0.45)
+mesh = SubResource("s41")
+material_override = SubResource("s35")
+
+[node name="Pied3Shape" type="CollisionShape3D" parent="Table"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1.05, 0.375, 0.45)
+shape = SubResource("s42")
+
+[node name="Players" type="Node3D" parent="."]
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Buche" parent="Props" instance=ExtResource("e5")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 1, 0.2, 0)
+
+[node name="Corde" parent="Props" instance=ExtResource("e6")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -1.5, 0.1, 0.5)
+
+[node name="Marmite" parent="Props" instance=ExtResource("e7")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 2.6, 0.25, 2)
+
+[node name="Lanterne" parent="Props" instance=ExtResource("e8")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -3.5, 1.1, -2.5)
+
+[node name="Poule" parent="Props" instance=ExtResource("e9")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, -2.4, 1.15, -2.4)
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("e1")

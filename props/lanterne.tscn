@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://props/prop.gd" id="e0"]
+
+[sub_resource type="PhysicsMaterial" id="s0"]
+friction = 0.8
+bounce = 0.1
+
+[sub_resource type="CylinderMesh" id="s1"]
+top_radius = 0.13
+bottom_radius = 0.15
+height = 0.06
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="s2"]
+albedo_color = Color(0.290, 0.227, 0.165, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderShape3D" id="s3"]
+radius = 0.15
+height = 0.06
+
+[sub_resource type="CylinderMesh" id="s4"]
+top_radius = 0.1
+bottom_radius = 0.1
+height = 0.26
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="s5"]
+albedo_color = Color(1.000, 0.800, 0.400, 1)
+roughness = 0.9
+emission_enabled = true
+emission = Color(1.000, 0.800, 0.400, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="CylinderShape3D" id="s6"]
+radius = 0.1
+height = 0.26
+
+[sub_resource type="CylinderMesh" id="s7"]
+top_radius = 0.04
+bottom_radius = 0.15
+height = 0.1
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="s8"]
+radius = 0.15
+height = 0.1
+
+[sub_resource type="TorusMesh" id="s9"]
+inner_radius = 0.05
+outer_radius = 0.07
+rings = 16
+ring_segments = 8
+
+[node name="Lanterne" type="RigidBody3D"]
+collision_layer = 2
+collision_mask = 7
+mass = 1.5
+physics_material_override = SubResource("s0")
+angular_damp = 1.0
+script = ExtResource("e0")
+title = "la lanterne"
+inflammable = true
+bruyant = true
+
+[node name="Socle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, -0.17, 0)
+mesh = SubResource("s1")
+material_override = SubResource("s2")
+
+[node name="SocleShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, -0.17, 0)
+shape = SubResource("s3")
+
+[node name="Verre" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0, 0)
+mesh = SubResource("s4")
+material_override = SubResource("s5")
+
+[node name="VerreShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0, 0)
+shape = SubResource("s6")
+
+[node name="Toit" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.18, 0)
+mesh = SubResource("s7")
+material_override = SubResource("s2")
+
+[node name="ToitShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0, 0.18, 0)
+shape = SubResource("s8")
+
+[node name="Anneau" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 0.00000, -1.00000, 0.00000, 1.00000, 0.00000, 0, 0.27, 0)
+mesh = SubResource("s9")
+material_override = SubResource("s2")
+
+[node name="Light" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.75, 0.4, 1)
+light_energy = 1.5
+omni_range = 5.0
