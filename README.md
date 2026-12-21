@@ -2,7 +2,15 @@
 
 Prototype séparé de « royaume ». But : savoir si une poursuite à trois en ligne est amusante.
 
-## Essayer seul, sur un PC
+## Test solo, avec des bots
+F5, puis choisir le niveau des bots et une situation : bac à sable, un loup me chasse, je suis le loup,
+capture, bots seuls. **F1** ouvre le panneau : réglages en direct, ralenti, figer les bots, remettre à zéro,
+enregistrer. « Enregistrer » écrit `reglages.tres`, relu à chaque lancement, en ligne aussi.
+
+Les bots n'ont que des moyens humains : ils voient devant eux et pas à travers les murs, réagissent en
+0,25 à 0,4 s, visent avec une erreur et passent par les mêmes contrôles que les joueurs.
+
+## Essayer en ligne, sur un seul PC
 Dans Godot : Débogage > Personnaliser les instances > 3 instances, puis F5.
 Une fenêtre clique « Héberger », les autres « Rejoindre » (adresse 127.0.0.1).
 L'hôte choisit le loup, puis « Lancer la manche ». On ne peut pas rejoindre pendant une manche.
@@ -13,7 +21,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 
 ## Règles
 - Loup : clic gauche pour frapper (1 PV). Il gagne s'il élimine les villageois.
-- Villageois : 3 PV. Un objet lourd (bûche, marmite) lancé sur le loup l'assomme 4 s.
+- Villageois : 3 PV. Un objet lourd (bûche, marmite) lancé sur le loup l'assomme 6 s.
 - Capture : les deux villageois maintiennent F 2 s près du loup assommé, dont un avec la corde en main.
 - Les villageois gagnent aussi s'il en reste un après 2 min 30.
 
@@ -22,13 +30,24 @@ ZQSD marcher, Maj courir, Espace sauter, E prendre ou lâcher, clic droit mainte
 F corde ou capture, Échap libère la souris.
 
 ## Réglages dans l'inspecteur
-- `main.tscn`, nœud Round : durée, PV, vitesse et attaque du loup, assommage, capture, départs.
-- `player/player.tscn` : marche, course, saut, ralentissement par un objet lourd.
+- `reglages.tres` (ou panneau F1) : marche, course, accélération, saut, lancer, vitesse du loup, assommage.
+  En ligne, ceux de l'hôte s'appliquent à tous.
+- `main.tscn`, nœud Round : durée, PV, attaque du loup, capture, départs.
+- `bots/facile.tres`, `bots/normal.tres` : réaction, visée, vue des bots.
 - `props/*.tscn` : lourd, attachable, masse, force de lancer. Les autres propriétés n'ont pas encore d'effet.
 
 ## Fonctionnement
+- `player/player.gd` obéit à un `Intent`, rempli par `keyboard.gd` ou par `bots/bot.gd`.
+- `simulated` = calculé sur cette machine ; `is_me` = ma caméra et mon écran.
+- `bots/` : `bot.gd` voit, se souvient et marche ; `wolf_mind.gd` et `villager_mind.gd` décident ;
+  `yard_map.gd` sait où l'on peut marcher et sauter.
+- `solo/` : les situations et le panneau F1.
 - `game/round.gd` : règles, décidées par l'hôte et diffusées à tous ; `game/round_hud.gd` : affichage.
-- `net/session.gd` : connexion, demandes des invités, latence simulée ; `net/net_buffer.gd` : affichage lissé.
+- `net/session.gd` : connexion, demandes, latence simulée ; `net/net_buffer.gd` : affichage lissé.
 - `props/prop.gd` : script unique des objets ; l'invité anticipe ce qu'il prend, porte, pousse ou lance.
-- `tools/round_check.gd` : test automatique à trois instances. `tools/net_check.gd` : ses outils ;
+
+## Tests automatiques (commandes en tête de chaque fichier)
+- `tools/bot_check.gd` : manches de bots en accéléré, avec le score.
+- `tools/solo_check.gd` : les cinq situations et le panneau.
+- `tools/round_check.gd` : trois instances en ligne. `tools/net_check.gd` : ses outils ;
   ses propres scénarios à deux visaient l'ancienne pièce.

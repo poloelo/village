@@ -13,7 +13,7 @@ var _b: int
 
 func _run() -> void:
 	_g = _s.game
-	while _s.players.size() < 3 or _s.players.values().any(func(p: Player) -> bool: return not p.is_local and p.buffer.is_empty()):
+	while _s.players.size() < 3 or _s.players.values().any(func(p: Player) -> bool: return not p.simulated and p.buffer.is_empty()):
 		await get_tree().process_frame
 	await _wait(1.5)
 	_lag = 0.35 + _s.lag_ms * 0.004
@@ -227,7 +227,7 @@ func _stun_and_capture() -> void:
 	var from := Time.get_ticks_msec()
 	while _g.stun_left > 0.0:
 		await get_tree().physics_frame
-	_expect("Réveil à l'heure", Time.get_ticks_msec() - from < 4000, true)
+	_expect("Réveil à l'heure", Time.get_ticks_msec() - from < 6000, true)
 	_expect("Protégé juste après : pas d'enchaînement", _g.try_stun(), false)
 	_g._protected = 0.0
 	# Capture sans corde, puis seul, puis interrompue, puis complète.
@@ -409,10 +409,7 @@ func wolf_down() -> bool:
 
 func strike(look: Vector3) -> bool:
 	_aim(look)
-	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
-	event.pressed = true
-	_s.me._mouse_button(event, true)
+	_s.me.intent.strike = true
 	return true
 
 
@@ -441,7 +438,7 @@ func hold_f(seconds: float) -> bool:
 
 
 func force_grab(id: int) -> bool:
-	_s._request("grab", id)
+	_s._request(_s.me, "grab", id)
 	return true
 
 

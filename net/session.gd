@@ -11,6 +11,7 @@ const REACH: float = 2.4 ## portée du bras, en mètres
 const SPAWNS: Array[Vector3] = [Vector3(-3, 0.1, 3), Vector3(-1, 0.1, 3), Vector3(1, 0.1, 3)]
 
 @export var player_scene: PackedScene
+@export var saved_settings: Settings
 
 var lag_ms: float = 0.0 ## latence simulée, par trajet
 var jitter_ms: float = 0.0
@@ -18,7 +19,8 @@ var ping_ms: float = 0.0
 var players: Dictionary[int, Player] = {}
 var props: Array[Prop] = []
 var me: Player
-var target: Prop ## objet visé par le joueur local
+var running: bool = false ## une partie est en cours sur cette machine
+var settings: Settings ## valeurs en vigueur ; `saved_settings` est le fichier
 
 var _outbox: Dictionary[int, Array] = {} ## par destinataire : [échéance, nœud, méthode, arguments]
 var _last_push: Dictionary[int, float] = {}
@@ -26,6 +28,7 @@ var _last_knock: Dictionary[int, float] = {}
 
 @onready var hud: Hud = $Hud
 @onready var game: Round = $Round
+@onready var solo: Solo = $Solo
 
 
 static func arg(key: String, fallback: String = "") -> String:
@@ -38,6 +41,7 @@ static func arg(key: String, fallback: String = "") -> String:
 
 
 func _ready() -> void:
+	settings = saved_settings.duplicate()
 	for node: Node in $Props.get_children():
 		var prop := node as Prop
 		prop.id = props.size()
@@ -45,17 +49,19 @@ func _ready() -> void:
 		props.append(prop)
 	multiplayer.peer_connected.connect(_add_player)
 	multiplayer.peer_disconnected.connect(_remove_player)
-	multiplayer.connected_to_server.connect(func() -> void: _add_player(multiplayer.get_unique_id()))
 	multiplayer.connection_failed.connect(leave.bind("Connexion impossible"))
 	multiplayer.server_disconnected.connect(leave.bind("L'hôte a quitté la partie"))
 	hud.host_pressed.connect(host)
 	hud.join_pressed.connect(join)
+	hud.solo_pressed.connect(solo.start)
 	if arg("host") != "":
 		host(float(arg("lag", "0")))
 	elif arg("join") != "":
 		join(arg("join"))
+	elif arg("solo") != "":
+		solo.start(int(arg("solo")) as Solo.Kind, int(arg("level", "1")))
 	if arg("check") != "":
-		var check: Node = load("res://tools/%s.gd" % ("round_check" if arg("part") == "manche" else "net_check")).new()
+		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check"}.get(arg("part"), "net_check")).new()
 		check.name = "Check"
 		add_child(check)
 
@@ -101,40 +107,60 @@ func set_open(open: bool) -> void:
 
 
 func leave(reason: String) -> void:
+	clear()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	settings.apply(saved_settings.values())
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.show_menu(reason)
+
+
+## Vide la cour et remet les objets en place.
+func clear() -> void:
+	running = false
 	for id: int in players.keys():
 		_remove_player(id)
-	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_outbox.clear()
+	_last_knock.clear()
 	game.reset()
 	for prop: Prop in props:
 		prop.reset()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	hud.show_menu(reason)
 
 
 func _add_player(id: int) -> void:
 	if players.has(id):
 		return
+	var mine := id == multiplayer.get_unique_id()
+	spawn(id, Keyboard.new() if mine else null)
+	if not mine and is_host():
+		_welcome.rpc_id(id, lag_ms, jitter_ms, settings.values())
+
+
+## Avec un clavier ou un bot, le personnage est simulé ici ; sans rien, il vient du réseau.
+func spawn(id: int, controller: Controller) -> Player:
 	var player: Player = player_scene.instantiate()
 	player.name = str(id)
 	player.peer = id
-	player.is_local = id == multiplayer.get_unique_id()
+	player.controller = controller
+	player.simulated = controller != null
+	player.is_me = controller is Keyboard
+	player.settings = settings
 	player.props = props
 	$Players.add_child(player)
 	player.place(SPAWNS[mini(players.size(), 2)])
 	players[id] = player
 	if is_host():
 		game.player_joined(id)
-	if player.is_local:
+	if player.simulated:
+		player.grab_pressed.connect(_on_grab.bind(player))
+		player.rope_pressed.connect(_on_rope.bind(player))
+		player.throw_released.connect(_on_throw.bind(player))
+		player.prop_pushed.connect(_on_push)
+		player.attack_pressed.connect(game.attack.bind(player))
+	if player.is_me:
 		me = player
-		me.grab_pressed.connect(_on_grab)
-		me.rope_pressed.connect(_on_rope)
-		me.throw_released.connect(_on_throw)
-		me.prop_pushed.connect(_on_push)
-		me.attack_pressed.connect(game.attack)
+		running = true
 		hud.show_game()
-	elif is_host():
-		_set_lag.rpc_id(id, lag_ms, jitter_ms)
+	return player
 
 
 func _remove_player(id: int) -> void:
@@ -148,11 +174,11 @@ func _remove_player(id: int) -> void:
 	players[id].queue_free()
 	players.erase(id)
 	_outbox.erase(id)
-	if me != null and is_host():
+	if running and is_host():
 		game.player_left(id)
 
 
-# --- Actions du joueur local ---------------------------------------------
+# --- Actions des joueurs simulés ici ---------------------------------------------
 
 func held_by(player: Player) -> Prop:
 	for prop: Prop in props:
@@ -181,32 +207,32 @@ func find_target(player: Player) -> Prop:
 	return best
 
 
-func _on_grab() -> void:
-	if held_by(me) != null:
-		_release(Vector3.ZERO, -1.0)
-	elif target != null and not me.is_wolf:
-		_request("grab", target.id)
-		if not is_host() and not target.is_linked():
-			target.predict_grab(me) # le geste part tout de suite
+func _on_grab(player: Player) -> void:
+	if held_by(player) != null:
+		_release(player, Vector3.ZERO, -1.0)
+	elif player.target != null and not player.is_wolf:
+		_request(player, "grab", player.target.id)
+		if not is_host() and not player.target.is_linked():
+			player.target.predict_grab(player) # le geste part tout de suite
 
 
-func _on_throw(direction: Vector3, power: float) -> void:
-	if held_by(me) != null:
-		me.play_throw()
-		_release(direction, power)
+func _on_throw(direction: Vector3, power: float, player: Player) -> void:
+	if held_by(player) != null:
+		player.play_throw()
+		_release(player, direction, power)
 
 
-func _release(direction: Vector3, power: float) -> void:
-	var prop := held_by(me)
-	_request("release", prop.id, direction, power)
+func _release(player: Player, direction: Vector3, power: float) -> void:
+	var prop := held_by(player)
+	_request(player, "release", prop.id, direction, power)
 	if not is_host():
 		prop.predict_release(direction, power)
 
 
-func _on_rope() -> void:
-	if me.is_wolf or game.can_capture(me):
+func _on_rope(player: Player) -> void:
+	if player.is_wolf or game.can_capture(player):
 		return # près du loup assommé, F sert à la capture
-	_request("rope", target.id if target != null else -1)
+	_request(player, "rope", player.target.id if player.target != null else -1)
 
 
 func _on_push(prop: Prop, direction: Vector3, speed: float) -> void:
@@ -219,9 +245,10 @@ func _on_push(prop: Prop, direction: Vector3, speed: float) -> void:
 			prop.predict_push(direction, speed, 0.6)
 
 
-func _request(action: String, id: int, direction := Vector3.ZERO, power: float = 0.0) -> void:
+## Chez l'hôte, bots compris, la demande est jugée tout de suite ; sinon elle lui est envoyée.
+func _request(player: Player, action: String, id: int, direction := Vector3.ZERO, power: float = 0.0) -> void:
 	if is_host():
-		_perform(me, action, id, direction, power)
+		_perform(player, action, id, direction, power)
 	else:
 		_post(1, &"_ask", [action, id, direction, power])
 
@@ -285,14 +312,14 @@ func knock(player: Player, thrown: bool, direction: Vector3) -> void:
 	if player.is_wolf and game.phase == Round.Phase.PLAY:
 		if not thrown or not game.try_stun():
 			return
-		seconds = game.stun_time
+		seconds = settings.stun_time
 	elif player.dead or now - _last_knock.get(player.peer, -INF) < 2500.0:
 		return
 	_last_knock[player.peer] = now
 	var held := held_by(player)
 	if held != null:
 		held.set_holder(null)
-	if player.is_local:
+	if player.simulated:
 		player.knock(direction, seconds)
 	else:
 		_post(player.peer, &"_knocked", [direction, seconds])
@@ -300,33 +327,37 @@ func knock(player: Player, thrown: bool, direction: Vector3) -> void:
 
 ## Annule la prise anticipée chez l'invité.
 func _refuse(player: Player, prop: Prop, text: String) -> void:
-	if not player.is_local:
+	if not player.simulated:
 		_post(player.peer, &"_grab_refused", [prop.id])
 	if text != "":
 		_tell(player, text)
 
 
 func _tell(player: Player, text: String) -> void:
-	if player.is_local:
+	if player.is_me:
 		hud.flash(text)
-	else:
+	elif not player.simulated:
 		_post(player.peer, &"_message", [text])
 
 
 # --- Boucle --------------------------------------------------------------
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	NetBuffer.advance(delta)
 	_flush_outbox()
-	if me == null:
+	if not running:
 		return
-	target = null if me.is_wolf or me.is_down() else find_target(me)
-	me.watched = _someone_to_watch()
-	var held := held_by(me)
-	me.carrying = held != null
-	me.loaded = held != null and (held.lourd or (held.est_corde and held.end_a != null and held.end_a.lourd) or _tows_heavy(held))
+	for player: Player in players.values():
+		if player.simulated:
+			var held := held_by(player)
+			player.target = null if player.is_wolf or player.is_down() else find_target(player)
+			player.carrying = held != null
+			player.loaded = held != null and (held.lourd or (held.est_corde and held.end_a != null and held.end_a.lourd) or _tows_heavy(held))
+	if me != null:
+		me.watched = _someone_to_watch()
 	if is_host():
 		_break_stuck_holds()
-	hud.refresh(self, held)
+	hud.refresh(self)
 	var frame := Engine.get_physics_frames()
 	if frame % SEND_EVERY == 0:
 		for id: int in multiplayer.get_peers():
@@ -403,10 +434,13 @@ func _send(id: int, node: Node, method: StringName, args: Array) -> void:
 		node.callv(&"rpc_id", [id, method] + args)
 
 
+## L'invité n'entre qu'ici : refusé en cours de manche, il peut se croire connecté.
 @rpc("authority", "reliable")
-func _set_lag(lag: float, jitter: float) -> void:
+func _welcome(lag: float, jitter: float, values: PackedFloat32Array) -> void:
 	lag_ms = lag
 	jitter_ms = jitter
+	settings.apply(values)
+	_add_player(multiplayer.get_unique_id())
 
 
 @rpc("any_peer", "unreliable_ordered", "call_remote", 1)

@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal start_pressed(wolf: int)
 signal replay_pressed
+signal quit_pressed
 
 var _top := Label.new()
 var _alert := Label.new()
@@ -13,6 +14,7 @@ var _title := Label.new()
 var _pick := OptionButton.new()
 var _start := Button.new()
 var _replay := Button.new()
+var _quit := Button.new()
 var _listed: Array[int] = []
 
 
@@ -54,9 +56,17 @@ func _ready() -> void:
 	_replay.focus_mode = Control.FOCUS_NONE
 	_replay.pressed.connect(replay_pressed.emit)
 	column.add_child(_replay)
+	_quit.text = "Retour au menu"
+	_quit.focus_mode = Control.FOCUS_NONE
+	_quit.pressed.connect(quit_pressed.emit)
+	column.add_child(_quit)
 
 
 static func player_name(round_state: Round, id: int) -> String:
+	if round_state.session.players.has(id) and round_state.session.players[id].controller is Bot:
+		return "Bot %d" % (round_state.order.find(id) + 1)
+	if round_state.session.solo.active:
+		return "Moi"
 	return "Joueur %d%s" % [round_state.order.find(id) + 1, " (hôte)" if id == 1 else ""]
 
 
@@ -71,6 +81,7 @@ func refresh(state: Round) -> void:
 	_start.visible = lobby and host
 	_start.disabled = state.order.size() < 2
 	_replay.visible = over and host
+	_quit.visible = over and state.session.solo.active
 	_gauge.visible = state.capture > 0.0
 	_gauge.value = state.capture
 	if lobby:
@@ -102,10 +113,13 @@ func _scoreboard(state: Round) -> String:
 			parts.append("%s : %d PV" % [player_name(state, id), state.hp[id]] if state.hp[id] > 0 else "%s : éliminé" % player_name(state, id))
 	var seconds := ceili(state.time_left)
 	@warning_ignore("integer_division")
-	return "%d:%02d\n%s" % [seconds / 60, seconds % 60, "     ".join(parts)]
+	var clock := "Bac à sable" if state.endless else "%d:%02d" % [seconds / 60, seconds % 60]
+	return "%s\n%s" % [clock, "     ".join(parts)]
 
 
 func _advice(state: Round, me: Player) -> String:
+	if me == null:
+		return "Le loup est assommé ! %.1f s" % state.stun_left if state.stun_left > 0.0 else ""
 	if state.is_dead(me):
 		return "Éliminé. Tu observes la partie."
 	if state.is_wolf(me):

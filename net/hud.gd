@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal host_pressed(lag: float)
 signal join_pressed(address: String)
+signal solo_pressed(kind: Solo.Kind, level: int)
 
 const HELP := "ZQSD : marcher   Maj : courir   Espace : sauter   E : prendre / lâcher   Clic droit maintenu : lancer   F : corde ou capture   Échap : souris"
 
@@ -22,6 +23,10 @@ func _ready() -> void:
 	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_menu.custom_minimum_size.x = 320
 	add_child(_menu)
+	_add_solo_menu()
+	var online := Label.new()
+	online.text = "En ligne"
+	_menu.add_child(online)
 	var lag := SpinBox.new()
 	lag.max_value = 500
 	lag.step = 10
@@ -61,6 +66,22 @@ func _ready() -> void:
 	add_child(_charge)
 
 
+func _add_solo_menu() -> void:
+	var title := Label.new()
+	title.text = "Test solo"
+	_menu.add_child(title)
+	var level := OptionButton.new()
+	for text: String in Solo.LEVELS:
+		level.add_item("Bots : " + text)
+	level.select(1)
+	_menu.add_child(level)
+	for kind: int in Solo.TITLES.size():
+		var button := Button.new()
+		button.text = Solo.TITLES[kind]
+		button.pressed.connect(func() -> void: solo_pressed.emit(kind, level.selected))
+		_menu.add_child(button)
+
+
 func show_menu(text: String) -> void:
 	_menu.visible = true
 	_notice.text = text
@@ -78,18 +99,26 @@ func flash(text: String) -> void:
 	_flash_until = Time.get_ticks_msec() + 1500
 
 
-func refresh(session: Session, held: Prop) -> void:
+func refresh(session: Session) -> void:
+	var me := session.me
 	var role := "Hôte" if session.is_host() else "Invité, aller-retour %d ms" % session.ping_ms
-	_status.text = "%s   %d/3 joueurs   latence simulée %d ms\n%s" % [role, session.players.size(), session.lag_ms, HELP]
-	_charge.visible = session.me.charge >= 0.0
-	_charge.value = session.me.charge
+	if session.solo.active:
+		_status.text = "%s   F1 : panneau de test\n%s" % [session.solo.title(), HELP if me != null else "Clic : changer de bot"]
+	else:
+		_status.text = "%s   %d/3 joueurs   latence simulée %d ms\n%s" % [role, session.players.size(), session.lag_ms, HELP]
+	_charge.visible = me != null and me.charge >= 0.0
+	if me == null:
+		_hint.text = ""
+		return
+	var held := session.held_by(me)
+	_charge.value = me.charge
 	if Time.get_ticks_msec() < _flash_until:
 		_hint.text = _flash_text
-	elif held != null and held.est_corde and session.target != null:
-		_hint.text = "F : attacher à %s" % session.target.title
+	elif held != null and held.est_corde and me.target != null:
+		_hint.text = "F : attacher à %s" % me.target.title
 	elif held != null:
 		_hint.text = held.title + (" (lourd)" if held.lourd else "")
-	elif session.target != null:
-		_hint.text = "E : prendre %s" % session.target.title
+	elif me.target != null:
+		_hint.text = "E : prendre %s" % me.target.title
 	else:
 		_hint.text = ""

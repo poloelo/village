@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BotProfile" format=3]
+
+[ext_resource type="Script" path="res://bots/bot_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+reaction_min = 0.25
+reaction_max = 0.32
+aim_error = 3.0
+turn_rate = 340.0
+strike_pause = 0.2
+dodges = true

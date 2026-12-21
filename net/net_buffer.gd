@@ -5,14 +5,20 @@ extends RefCounted
 
 const DELAY: float = 100.0 ## ms
 
+static var _clock: float = 0.0
+
 var _times: Array[float] = []
 var _states: Array[Array] = []
 var _offset: float = INF ## écart d'horloge estimé avec l'expéditeur, trajet compris
 
 
-## Horloge au pas physique, pour un échantillonnage régulier.
+## Temps de jeu en ms, avancé à chaque pas physique : juste aussi au ralenti.
 static func now() -> float:
-	return Engine.get_physics_frames() * 1000.0 / Engine.physics_ticks_per_second
+	return _clock
+
+
+static func advance(delta: float) -> void:
+	_clock += delta * 1000.0
 
 
 func push(sent: float, state: Array) -> void:

@@ -1,24 +1,19 @@
 class_name Player
 extends CharacterBody3D
 ## Personnage à la troisième personne, repris de « royaume ».
-## Local : piloté au clavier. Distant : rejoue les états reçus du réseau.
-## Touches physiques : ZQSD / WASD, Maj, Espace, E (prendre / lâcher), F (corde),
-## clic droit maintenu (lancer), clic gauche (frapper, pour le loup), molette, Échap.
+## Simulé ici : obéit à ses intentions (clavier ou bot). Sinon : rejoue les états du réseau.
 
 signal grab_pressed
 signal rope_pressed
 signal throw_released(direction: Vector3, power: float)
 signal attack_pressed(direction: Vector3)
+signal was_hurt(push: Vector3)
 signal prop_pushed(prop: Prop, direction: Vector3, speed: float)
 
 const ANIMS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"Attack"]
 
 @export_group("Déplacement")
-@export var walk_speed: float = 1.4 ## m/s
-@export var run_speed: float = 4.0
-@export var acceleration: float = 12.0
 @export var turn_speed: float = 10.0 ## vivacité du demi-tour
-@export var jump_height: float = 1.1 ## m
 @export_group("Objets")
 @export var charge_time: float = 1.2 ## secondes d'appui pour la force maximale
 @export var heavy_factor: float = 0.5 ## vitesse en portant ou tirant un objet lourd
@@ -31,9 +26,14 @@ const ANIMS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"Attack"]
 @export var camera_distance: float = 3.5
 @export var camera_min: float = 1.2
 @export var camera_max: float = 7.0
-@export var mouse_sensitivity: float = 0.0025
+
 var peer: int = 1
-var is_local: bool = false
+var simulated: bool = false ## calculé sur cette machine
+var is_me: bool = false ## ma caméra, mon écran
+var controller: Controller ## clavier ou bot, seulement si simulé ici
+var intent := Intent.new()
+var settings: Settings
+var target: Prop ## objet à portée de main, tenu à jour par la session
 var carrying: bool = false ## tenu à jour par la session
 var loaded: bool = false ## porte ou tire un objet lourd
 var is_wolf: bool = false ## rôle et état fixés par la manche
@@ -53,6 +53,8 @@ var _tint := Color.WHITE
 var _flash: float = 0.0
 var _hp: int = 0
 var _last_attack: float = -INF
+var _was_using: bool = false
+var _was_charging: bool = false
 var _air_time: float = 0.0
 var _attacking: bool = false
 var _down_left: float = 0.0
@@ -77,15 +79,35 @@ func _ready() -> void:
 	_paint = mesh.get_active_material(0).duplicate()
 	_paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	mesh.material_override = _paint
-	set_process_unhandled_input(is_local)
-	if is_local:
-		_camera.make_current()
+	intent.yaw = _arm.rotation.y
+	intent.pitch = _arm.rotation.x
+	if controller != null:
+		controller.player = self
+		add_child(controller)
+	if is_me:
+		show_view()
+
+
+## Passe l'écran à la caméra de ce personnage.
+func show_view() -> void:
+	_camera.make_current()
+
+
+func zoom(factor: float) -> void:
+	_zoom = clampf(_zoom * factor, camera_min, camera_max)
 
 
 func place(at: Vector3) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
+
+
+func face(toward: Vector3) -> void:
+	_model.rotation.y = atan2(toward.x, toward.z)
+	intent.look_along(toward * Vector3(1, 0, 1))
+	intent.pitch = -0.2
+	_arm.rotation = Vector3(intent.pitch, intent.yaw, 0)
 
 
 func dress(skin: Texture2D, tint: Color) -> void:
@@ -116,15 +138,16 @@ func revive() -> void:
 
 func hurt(push: Vector3) -> void:
 	velocity += push
+	was_hurt.emit(push)
 
 
 ## Dernière position connue, sans le retard d'affichage : sert aux décisions de l'hôte.
 func latest_position() -> Vector3:
-	return global_position if is_local or buffer.is_empty() else buffer.latest()[0]
+	return global_position if simulated or buffer.is_empty() else buffer.latest()[0]
 
 
 func latest_capturing() -> bool:
-	return capturing if is_local or buffer.is_empty() else buffer.latest()[7]
+	return capturing if simulated or buffer.is_empty() else buffer.latest()[7]
 
 
 ## Direction du regard du personnage (son avant est +Z).
@@ -168,72 +191,61 @@ func play_throw() -> void:
 
 # --- Commandes -----------------------------------------------------------
 
-func _unhandled_input(event: InputEvent) -> void:
-	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
-			KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-			KEY_E: if not is_down(): grab_pressed.emit()
-			KEY_F: if not is_down(): rope_pressed.emit()
-			KEY_SPACE:
-				if _air_time < 0.1 and not _attacking and not is_down():
-					velocity.y = sqrt(2.0 * get_gravity().length() * jump_height * (0.5 if loaded else 1.0))
-					_air_time = 1.0
-	elif event is InputEventMouseMotion and captured:
-		_arm.rotation.y = wrapf(_arm.rotation.y - event.relative.x * mouse_sensitivity, -PI, PI)
-		_arm.rotation.x = clampf(_arm.rotation.x - event.relative.y * mouse_sensitivity, -1.4, 0.9)
-	elif event is InputEventMouseButton:
-		_mouse_button(event, captured)
-
-
-func _mouse_button(event: InputEventMouseButton, captured: bool) -> void:
-	if event.button_index == MOUSE_BUTTON_RIGHT:
-		if event.pressed and carrying and not is_down():
+## Transforme les intentions en gestes ; les demandes partent vers la session.
+func _act() -> void:
+	_arm.rotation = Vector3(intent.pitch, intent.yaw, 0)
+	if is_down():
+		charge = -1.0
+	else:
+		if intent.jump and _air_time < 0.1 and not _attacking:
+			velocity.y = sqrt(2.0 * get_gravity().length() * settings.jump_height * (0.5 if loaded else 1.0))
+			_air_time = 1.0
+		if intent.grab:
+			grab_pressed.emit()
+		if intent.use and not _was_using:
+			rope_pressed.emit()
+		if intent.charge and not _was_charging and carrying:
 			charge = 0.0
-		elif not event.pressed and charge >= 0.0:
+		elif not intent.charge and charge >= 0.0:
 			throw_released.emit(aim(), charge)
 			charge = -1.0
-	elif event.pressed:
-		match event.button_index:
-			MOUSE_BUTTON_WHEEL_UP: _zoom = maxf(_zoom / 1.12, camera_min)
-			MOUSE_BUTTON_WHEEL_DOWN: _zoom = minf(_zoom * 1.12, camera_max)
-			MOUSE_BUTTON_LEFT:
-				if not captured:
-					Input.mouse_mode = Input.MOUSE_MODE_CAPTURED # premier clic : reprendre la souris
-				elif is_wolf and not is_down() and NetBuffer.now() - _last_attack >= attack_delay * 1000.0:
-					_last_attack = NetBuffer.now()
-					play_throw()
-					attack_pressed.emit(aim())
+		if intent.strike and is_wolf and NetBuffer.now() - _last_attack >= attack_delay * 1000.0:
+			_last_attack = NetBuffer.now()
+			play_throw()
+			attack_pressed.emit(aim())
+	_was_using = intent.use
+	_was_charging = intent.charge
+	intent.clear_pulses()
 
 
-## Direction voulue, relative à la caméra, à plat.
+## Direction voulue, à plat.
 func _wanted_direction() -> Vector3:
 	if is_down() or (_attacking and not is_wolf):
 		return Vector3.ZERO
-	var keys := Vector3(
-		int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)), 0,
-		int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W)))
-	return keys.normalized().rotated(Vector3.UP, _arm.rotation.y)
+	return (intent.direction * Vector3(1, 0, 1)).limit_length(1.0)
 
 
-# --- Joueur local --------------------------------------------------------
+# --- Personnage simulé ici -----------------------------------------------
 
 func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta * 2.5, 0.0)
 	_paint.albedo_color = _tint.lerp(Color(1.0, 0.1, 0.05), _flash)
-	if not is_local:
+	if not simulated:
 		_replay(delta)
 		return
+	if controller != null:
+		controller.think(intent, delta)
+	_act()
 	_down_left = maxf(_down_left - delta, 0.0)
 	_tilt = move_toward(_tilt, 1.0 if _down_left > 0.0 or dead else 0.0, delta * 4.0)
 	if charge >= 0.0:
 		charge = minf(charge + delta / charge_time, 1.0) if carrying else -1.0
 	var direction := _wanted_direction()
-	var speed := run_speed if Input.is_physical_key_pressed(KEY_SHIFT) else walk_speed
+	var speed := settings.run_speed if intent.run else settings.walk_speed
 	speed *= speed_factor * (attack_slow if is_wolf and _attacking else 1.0)
 	if loaded:
 		speed *= heavy_factor
-	var grip := acceleration * (0.25 if is_down() else 1.0)
+	var grip := settings.acceleration * (0.25 if is_down() else 1.0)
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(direction * speed, grip * delta)
 	velocity = Vector3(flat.x, velocity.y + get_gravity().y * delta, flat.z)
 	move_and_slide()

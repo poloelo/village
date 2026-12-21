@@ -1,0 +1,121 @@
+class_name TestPanel
+extends CanvasLayer
+## Panneau de test (F1), en solo seulement : réglages en direct, ralenti, bots figés.
+
+const SLOW: float = 0.25
+
+var _box := PanelContainer.new()
+var _sliders: Array[HSlider] = []
+var _slow := CheckButton.new()
+var _freeze := CheckButton.new()
+var _notice := Label.new()
+
+@onready var _solo: Solo = get_parent()
+@onready var _session: Session = _solo.get_parent()
+
+
+func _ready() -> void:
+	_box.visible = false
+	_box.position = Vector2(12, 120)
+	add_child(_box)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = 380
+	_box.add_child(column)
+	for setting: Array in Settings.SLIDERS:
+		_add_slider(column, setting)
+	_slow.text = "Ralenti x0,25"
+	_slow.toggled.connect(set_slow)
+	_freeze.text = "Figer les bots"
+	_freeze.toggled.connect(func(on: bool) -> void: Bot.frozen = on)
+	for toggle: CheckButton in [_slow, _freeze]:
+		toggle.focus_mode = Control.FOCUS_NONE
+		column.add_child(toggle)
+	_add_button(column, "Remettre à zéro (joueurs et objets)", func() -> void:
+		_solo.restart()
+		_show_mouse())
+	_add_button(column, "Enregistrer mes réglages", save)
+	_add_button(column, "Reprendre les réglages enregistrés", func() -> void:
+		_session.settings.apply(_session.saved_settings.values())
+		_read())
+	_add_button(column, "Retour au menu", _solo.quit)
+	column.add_child(_notice)
+
+
+func _add_slider(column: Control, setting: Array) -> void:
+	var line := HBoxContainer.new()
+	var label := Label.new()
+	label.text = setting[1]
+	label.custom_minimum_size.x = 180
+	var slider := HSlider.new()
+	slider.min_value = setting[2]
+	slider.max_value = setting[3]
+	slider.step = setting[4]
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.focus_mode = Control.FOCUS_NONE
+	var number := Label.new()
+	number.custom_minimum_size.x = 48
+	slider.value_changed.connect(func(value: float) -> void:
+		number.text = str(snappedf(value, 0.01))
+		_session.settings.set(setting[0], value))
+	for part: Control in [label, slider, number]:
+		line.add_child(part)
+	column.add_child(line)
+	_sliders.append(slider)
+
+
+func _add_button(column: Control, text: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(action)
+	column.add_child(button)
+
+
+func _process(_delta: float) -> void:
+	if not _solo.active and (_box.visible or _slow.button_pressed or _freeze.button_pressed): # partie quittée
+		_box.visible = false
+		_slow.button_pressed = false
+		_freeze.button_pressed = false
+
+
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F1 and _solo.active:
+		toggle()
+		get_viewport().set_input_as_handled()
+
+
+func toggle() -> void:
+	_box.visible = not _box.visible
+	_notice.text = ""
+	if _box.visible:
+		_read()
+		_show_mouse()
+	elif _session.me != null and _session.game.phase == Round.Phase.PLAY:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _show_mouse() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _read() -> void:
+	var values := _session.settings.values()
+	for k: int in _sliders.size():
+		_sliders[k].set_value_no_signal(values[k])
+		_sliders[k].value_changed.emit(_sliders[k].value)
+
+
+## Moins de pas par seconde plutôt que des pas plus courts : la physique reste la même.
+func set_slow(on: bool) -> void:
+	Engine.time_scale = SLOW if on else 1.0
+	Engine.physics_ticks_per_second = 15 if on else 60
+
+
+func save() -> void:
+	var file := _session.saved_settings
+	file.apply(_session.settings.values())
+	var error := ResourceSaver.save(file, file.resource_path)
+	_notice.text = "Enregistré dans %s" % file.resource_path.get_file() if error == OK \
+		else "Échec de l'enregistrement : %s" % error_string(error)

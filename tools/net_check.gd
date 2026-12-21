@@ -90,7 +90,7 @@ func _race() -> void:
 		wins[1 if mine == 1 else 2] += 1
 		refused += int(await _ask("was_refused"))
 		if mine == 1:
-			_s._on_grab()
+			_s._on_grab(_s.me)
 		else:
 			await _ask("press_grab")
 		await _wait(0.2 + _s.lag_ms * 0.003)
@@ -200,7 +200,7 @@ func _rope() -> void:
 	# L'hôte tire la bûche au loin : la marmite doit suivre.
 	_stand(Vector3(-1.2, 0.05, 2.2), Vector3(-1, 0, -0.6))
 	await _wait(0.3)
-	_s._request("grab", log_prop.id)
+	_s._request(_s.me, "grab", log_prop.id)
 	await _wait(0.5)
 	var pot_from := pot.global_position
 	_aim(Vector3.RIGHT)
@@ -219,9 +219,9 @@ func _rope() -> void:
 	print("Corde tirée : marmite déplacée de %.1f m, longueur max %.2f m (limite %.1f), hôte ralenti %s" % [
 		pot_from.distance_to(pot.global_position), longest, rope.longueur, _s.me.loaded])
 	if _s.held_by(_s.me) != null:
-		_s._on_grab()
+		_s._on_grab(_s.me)
 	await _wait(0.5)
-	_s._request("rope", pot.id)
+	_s._request(_s.me, "rope", pot.id)
 	await _wait(0.6 + _s.lag_ms * 0.003)
 	print("Corde détachée : %s, objet corde de retour au sol %s" % [not await _ask("linked", [rope.id]), not rope.freeze])
 
@@ -300,7 +300,7 @@ func press_grab() -> bool:
 
 
 func _request_as_me(action: String, id: int) -> bool:
-	_s._request(action, id)
+	_s._request(_s.me, action, id)
 	return true
 
 
@@ -333,7 +333,7 @@ func carry_and_throw() -> bool:
 func _throw_now() -> bool:
 	_tap(KEY_E)
 	await _wait(0.6 + _s.ping_ms * 0.001)
-	_s.me._arm.rotation.x = -0.12
+	_s.me.intent.pitch = -0.12
 	await _throw_charge(1.25)
 	return true
 
@@ -426,7 +426,8 @@ func _stand(at: Vector3, look: Vector3) -> void:
 
 
 func _aim(look: Vector3) -> void:
-	_s.me._arm.rotation = Vector3(-0.2, atan2(-look.x, -look.z), 0)
+	_s.me.intent.yaw = atan2(-look.x, -look.z)
+	_s.me.intent.pitch = -0.2
 
 
 func _grab_at(when: float) -> void:

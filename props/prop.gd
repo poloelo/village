@@ -75,6 +75,11 @@ func forget() -> void:
 	_free_until = 0.0
 
 
+func put(at: Vector3) -> void:
+	set_holder(null)
+	_teleport(Transform3D(Basis.IDENTITY, at))
+
+
 func _teleport(where: Transform3D) -> void:
 	global_transform = where
 	linear_velocity = Vector3.ZERO
@@ -90,7 +95,7 @@ func is_linked() -> bool:
 func throw_velocity(direction: Vector3, power: float, carrier: Player) -> Vector3:
 	if power < 0.0: # simplement lâché
 		return carrier.velocity
-	var speed := lerpf(throw_min, throw_max, clampf(power, 0.0, 1.0)) * (0.65 if lourd else 1.0)
+	var speed := lerpf(throw_min, throw_max, clampf(power, 0.0, 1.0)) * (0.65 if lourd else 1.0) * session.settings.throw_factor
 	return (direction + Vector3.UP * 0.25).normalized() * speed + carrier.velocity * 0.5
 
 
@@ -198,7 +203,7 @@ func receive(sent: float, at: Vector3, rotation_now: Quaternion, new_holder: Pla
 	end_b = b
 	if _released:
 		var waited := NetBuffer.now() - _released_at
-		if (new_holder != null and new_holder.is_local and waited < 1000.0) or waited < session.ping_ms + 50.0:
+		if (new_holder != null and new_holder.simulated and waited < 1000.0) or waited < session.ping_ms + 50.0:
 			return # l'hôte n'a pas encore reçu notre lâcher
 		_released = false
 	if _grab_until > 0.0:
@@ -242,7 +247,7 @@ func predict_release(direction: Vector3, power: float) -> void:
 
 
 func _display(delta: float) -> void:
-	if holder != null and holder.is_local:
+	if holder != null and holder.simulated:
 		freeze = true
 		_following = false
 		_last_velocity = _carry_velocity(_last_velocity)

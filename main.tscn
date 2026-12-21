@@ -13,6 +13,12 @@
 [ext_resource type="PackedScene" path="res://props/marmite.tscn" id="e10"]
 [ext_resource type="PackedScene" path="res://props/lanterne.tscn" id="e11"]
 [ext_resource type="PackedScene" path="res://props/poule.tscn" id="e12"]
+[ext_resource type="Script" path="res://solo/solo.gd" id="solo"]
+[ext_resource type="Script" path="res://solo/panel.gd" id="panel"]
+[ext_resource type="Resource" path="res://reglages.tres" id="reglages"]
+[ext_resource type="Resource" path="res://bots/facile.tres" id="facile"]
+[ext_resource type="Resource" path="res://bots/normal.tres" id="normal"]
+[ext_resource type="Script" path="res://bots/yard_map.gd" id="yard"]
 
 [sub_resource type="ProceduralSkyMaterial" id="s0"]
 sky_top_color = Color(0.31, 0.5, 0.72, 1)
@@ -725,6 +731,7 @@ size = Vector3(4, 1.9, 0.35)
 [node name="Main" type="Node3D"]
 script = ExtResource("e0")
 player_scene = ExtResource("e2")
+saved_settings = ExtResource("reglages")
 
 [node name="Ambiance" type="WorldEnvironment" parent="."]
 environment = SubResource("s2")
@@ -1694,3 +1701,14 @@ skins = Array[Texture2D]([ExtResource("e5"), ExtResource("e6"), ExtResource("e7"
 
 [node name="RoundHud" type="CanvasLayer" parent="Round"]
 script = ExtResource("e4")
+
+[node name="YardMap" type="Node3D" parent="."]
+script = ExtResource("yard")
+
+[node name="Solo" type="Node" parent="."]
+script = ExtResource("solo")
+levels = Array[Resource]([ExtResource("facile"), ExtResource("normal")])
+
+[node name="Panel" type="CanvasLayer" parent="Solo"]
+layer = 5
+script = ExtResource("panel")

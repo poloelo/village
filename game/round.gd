@@ -9,7 +9,6 @@ enum Phase { LOBBY, PLAY, OVER }
 @export var duration: float = 150.0 ## s
 @export var villager_hp: int = 3
 @export_group("Loup")
-@export var wolf_speed: float = 1.15 ## multiplie la marche et la course
 @export var wolf_tint: Color = Color(1.0, 0.32, 0.28)
 @export var attack_damage: int = 1
 @export var attack_reach: float = 1.8 ## m
@@ -18,7 +17,6 @@ enum Phase { LOBBY, PLAY, OVER }
 @export var attack_slow: float = 0.55 ## vitesse du loup pendant le geste
 @export var hurt_push: float = 4.0 ## m/s, élan donné au villageois touché
 @export_group("Assommer")
-@export var stun_time: float = 4.0
 @export var stun_protection: float = 2.0 ## s après le réveil
 @export_group("Capture")
 @export var capture_time: float = 2.0
@@ -39,6 +37,8 @@ var wolf: int = 0 ## identifiant réseau du loup, 0 au salon
 var order: Array[int] = [] ## joueurs par ordre d'arrivée
 var hp: Dictionary[int, int] = {}
 
+var endless: bool = false ## bac à sable : ni chrono ni fin
+
 var session: Session
 
 var _shown_number: int = 0
@@ -53,11 +53,17 @@ var _history: Dictionary[int, Array] = {} ## [instant, position] récents, chez 
 func _ready() -> void:
 	session = get_parent()
 	_hud.start_pressed.connect(start)
-	_hud.replay_pressed.connect(back_to_lobby)
+	_hud.replay_pressed.connect(func() -> void:
+		if session.solo.active:
+			session.solo.restart()
+		else:
+			back_to_lobby())
+	_hud.quit_pressed.connect(func() -> void: session.solo.quit())
 
 
 func reset() -> void:
 	phase = Phase.LOBBY
+	endless = false
 	number = 0
 	_shown_number = 0
 	_shown_phase = -1
@@ -136,12 +142,15 @@ func _finish(text: String) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if session.me == null:
+	if not session.running:
 		return
 	if phase == Phase.PLAY:
-		time_left = maxf(time_left - delta, 0.0)
+		if not endless:
+			time_left = maxf(time_left - delta, 0.0)
 		stun_left = maxf(stun_left - delta, 0.0)
-	session.me.capturing = can_capture(session.me) and Input.is_physical_key_pressed(KEY_F)
+	for player: Player in session.players.values():
+		if player.simulated:
+			player.capturing = can_capture(player) and player.intent.use
 	if session.is_host():
 		if phase == Phase.PLAY:
 			_record()
@@ -192,18 +201,18 @@ func can_capture(player: Player) -> bool:
 func try_stun() -> bool:
 	if phase != Phase.PLAY or stun_left > 0.0 or _protected > 0.0:
 		return false
-	stun_left = stun_time
-	_protected = stun_time + stun_protection
+	stun_left = session.settings.stun_time
+	_protected = stun_left + stun_protection
 	_broadcast()
 	return true
 
 
 # --- Coups ---------------------------------------------------------------
 
-## Le joueur local, loup, vient de frapper.
-func attack(aim: Vector3) -> void:
+## Un loup simulé ici vient de frapper.
+func attack(aim: Vector3, attacker: Player) -> void:
 	if session.is_host():
-		_strike(session.me, aim, 0.0)
+		_strike(attacker, aim, 0.0)
 	else:
 		session.post(self, 1, &"_ask_strike", [aim, session.ping_ms])
 
@@ -228,7 +237,9 @@ func _strike(attacker: Player, aim: Vector3, ping: float) -> void:
 	for id: int in order:
 		if id == wolf or hp[id] <= 0:
 			continue
-		var to := _position_at(id, now - ping - NetBuffer.DELAY) - from
+		# Entre deux personnages simulés ici, rien n'est vu en retard.
+		var late := 0.0 if attacker.simulated and session.players[id].simulated else ping + NetBuffer.DELAY
+		var to := _position_at(id, now - late) - from
 		var flat := to * Vector3(1, 0, 1)
 		var in_front := flat.length() < 0.5 or rad_to_deg(flat.angle_to(ahead)) <= attack_half_angle
 		if flat.length() < nearest and absf(to.y) < 1.3 and in_front and not _wall_between(from, from + to):
@@ -238,7 +249,7 @@ func _strike(attacker: Player, aim: Vector3, ping: float) -> void:
 		return
 	hp[victim.peer] = maxi(hp[victim.peer] - attack_damage, 0)
 	var push := ((_position_at(victim.peer, now) - from) * Vector3(1, 0, 1)).normalized() * hurt_push
-	if victim.is_local:
+	if victim.simulated:
 		victim.hurt(push)
 	else:
 		session.post(self, victim.peer, &"_hurt", [push])
@@ -309,7 +320,7 @@ func _sync(new_phase: int, new_number: int, left: float, text: String, progress:
 
 ## Met les personnages et l'écran en accord avec l'état.
 func _apply() -> void:
-	if session.me == null:
+	if not session.running:
 		return
 	var fresh := number != _shown_number
 	if fresh:
@@ -322,14 +333,17 @@ func _apply() -> void:
 			continue
 		player.dress(skins[k % skins.size()], wolf_tint if is_wolf(player) else Color.WHITE)
 		player.is_wolf = is_wolf(player)
-		player.speed_factor = wolf_speed if player.is_wolf else 1.0
+		player.speed_factor = session.settings.wolf_speed if player.is_wolf else 1.0
 		player.attack_slow = attack_slow
 		player.attack_delay = attack_delay
 		player.set_hp(hp[order[k]], fresh)
 		player.set_dead(is_dead(player))
 	if fresh and number > 0:
-		session.me.revive()
-		session.me.place(_start_of(session.me.peer))
+		for player: Player in session.players.values():
+			if player.simulated:
+				player.revive()
+				player.place(_start_of(player.peer))
+				player.face(-player.global_position) # vers le centre de la cour
 	if phase != _shown_phase:
 		_shown_phase = phase
 		if Session.arg("check") == "":
