@@ -16,6 +16,8 @@ var kind: Kind
 var level: int = 1
 var viewed: int = 0 ## bot suivi par le spectateur
 
+var _course: Course
+
 @onready var _session: Session = get_parent()
 @onready var _yard: YardMap = $"../YardMap"
 
@@ -34,6 +36,7 @@ func start(new_kind: Kind, new_level: int) -> void:
 ## Remet tout le monde et tous les objets en place. Les réglages en cours sont gardés.
 func restart() -> void:
 	_session.clear()
+	_show_course(kind == Kind.SANDBOX)
 	active = true
 	_session.running = true
 	_session.hud.show_game()
@@ -64,7 +67,21 @@ func restart() -> void:
 
 func quit() -> void:
 	active = false
+	_show_course(false)
 	_session.leave("")
+
+
+## Le parcours, derrière le mur sud, n'existe que dans le bac à sable.
+func _show_course(on: bool) -> void:
+	if on and _course == null:
+		_course = Course.new()
+		_session.add_child(_course)
+	elif not on and _course != null:
+		_course.queue_free()
+		_course = null
+	_session.get_node("Cour/MurSud").visible = not on
+	for path: String in ["Cour/MurSudShape", "Enceinte/Sud"]:
+		(_session.get_node(path) as CollisionShape3D).disabled = on
 
 
 func _add_me() -> void:

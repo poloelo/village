@@ -28,16 +28,16 @@ func decide() -> void:
 	b.look_at_point(spot + Vector3.UP * 1.2)
 	if not b.is_fresh(prey):
 		b.go_to(prey.at + heading, true)
-		if distance < 1.0:
+		if distance < 1.0 and not b.is_other_level(prey.at):
 			prey.time -= 10.0 # arrivé, plus personne : il devine la suite
 		return
 	var ahead := spot + prey.velocity * Vector3(1, 0, 1) * clampf(distance / 8.0, 0.0, 0.6)
 	if b.profile.dodges and distance > 4.0 and distance < 9.0 and _is_armed(prey):
 		var forward := (spot - b.player.global_position).normalized()
 		ahead = b.player.global_position + forward * 2.0 + forward.cross(Vector3.UP) * 1.6 * signf(sin(b.now * 5.0))
-	if distance > 0.9:
+	if distance > 0.9 or b.is_other_level(spot):
 		b.go_to(ahead, true)
-	if distance < b.session.game.attack_reach * _reach_guess and b.off_target(spot) < 30.0 and b.now >= _next_strike:
+	if distance < b.session.game.attack_reach * _reach_guess and not b.is_other_level(spot) and b.off_target(spot) < 30.0 and b.now >= _next_strike:
 		b.player.intent.strike = true
 		_next_strike = b.now + b.session.game.attack_delay + randf() * b.profile.strike_pause
 		_reach_guess = clampf(randfn(0.95, 0.08), 0.7, 1.1) # il juge mal la distance

@@ -61,7 +61,7 @@ func _ready() -> void:
 	elif arg("solo") != "":
 		solo.start(int(arg("solo")) as Solo.Kind, int(arg("level", "1")))
 	if arg("check") != "":
-		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check"}.get(arg("part"), "net_check")).new()
+		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check", "mouvements": "move_check"}.get(arg("part"), "net_check")).new()
 		check.name = "Check"
 		add_child(check)
 
@@ -348,11 +348,11 @@ func _physics_process(delta: float) -> void:
 	if not running:
 		return
 	for player: Player in players.values():
+		var held := held_by(player)
 		if player.simulated:
-			var held := held_by(player)
 			player.target = null if player.is_wolf or player.is_down() else find_target(player)
-			player.carrying = held != null
-			player.loaded = held != null and (held.lourd or (held.est_corde and held.end_a != null and held.end_a.lourd) or _tows_heavy(held))
+		player.carrying = held != null
+		player.loaded = held != null and (held.lourd or (held.est_corde and held.end_a != null and held.end_a.lourd) or _tows_heavy(held))
 	if me != null:
 		me.watched = _someone_to_watch()
 	if is_host():

@@ -24,12 +24,15 @@ func _run() -> void:
 	print("=== %d ms par trajet, loup : %s" % [_s.lag_ms, "l'hôte" if _wolf == 1 else "un invité"])
 	await _start_round()
 	# --scenes=coups,capture,fins : pour lancer les parties en parallèle sur des ports différents.
-	var scenes := Session.arg("scenes", "mains,cour1,cour2,cour3,coups,capture,fins")
+	var scenes := Session.arg("scenes", "mains,cour1,cour2,cour3,agile,coups,capture,fins")
 	if scenes.contains("mains"):
 		await _hands()
 	for k: int in 3:
 		if scenes.contains("cour%d" % (k + 1)):
 			await _yard(_g.order[k])
+	if scenes.contains("agile"):
+		for id: int in _g.order:
+			await _agile(id)
 	if scenes.contains("coups"):
 		await _hits()
 		await _chase()
@@ -145,11 +148,32 @@ func _yard(id: int) -> void:
 		await _wait(0.2)
 		await _on(id, "cross_fence", [jump])
 		var at: Vector3 = await _on(id, "where")
-		_expect("Clôture, %s %s : franchie" % [who, "en sautant" if jump else "sans sauter"], at.z < 1.2, jump)
+		_expect("Clôture, %s %s : franchie" % [who, "en sautant" if jump else "en courant dessus"], at.z < 1.2, true)
 	var crossed := 0
 	for cabin: String in ["Cabane1", "Cabane2", "Cabane3"]:
 		crossed += int(await _on(id, "cross_cabin", [cabin]))
 	_expect("Cabanes traversées par le %s" % who, crossed, 3)
+
+
+## Un joueur franchit une clôture, monte sur un toit et en saute ; les autres doivent voir les mêmes gestes.
+func _agile(id: int) -> void:
+	var who := ("loup" if id == _wolf else "villageois") + (" hôte" if id == 1 else " invité")
+	for k: int in _g.order.size():
+		if _g.order[k] != id:
+			await _on(_g.order[k], "stand", [Vector3(-14 + k * 2.0, 0.05, 18), Vector3.FORWARD])
+	for test: Array in [["clôture", "vault_now", ["Vault"], 0.0], ["glissade", "slide_now", ["Slide"], 0.0],
+			["toit", "climb_now", ["Hang", "ClimbUp"], 2.9], ["saut du toit", "leap_now", ["Roll"], 0.0]]:
+		for other: int in _g.order:
+			await _on(other, "watch_player", [id])
+		await _on(id, test[1])
+		await _wait(_lag + 0.3)
+		var good := true
+		var story: Array = []
+		for other: int in _g.order:
+			var seen: Array = await _on(other, "player_watched")
+			story.append(seen)
+			good = good and test[2].all(func(clip: String) -> bool: return seen[0].has(clip)) and absf(seen[1] - test[3]) < 0.1 and seen[2] < 0.35
+		_expect("%s, %s : mêmes gestes et même place sur les 3 écrans%s" % [test[0], who, "" if good else " " + str(story)], good, true)
 
 
 func _hits() -> void:
@@ -393,6 +417,62 @@ func cross_cabin(cabin: String) -> bool:
 		if frames >= 240:
 			return false
 	return true
+
+
+var _seen_states: Array = []
+var _seen_player: Player
+var _seen_step: float = 0.0 ## plus grand déplacement en un pas : une saccade à l'écran
+var _seen_at: Vector3
+
+
+func watch_player(id: int) -> bool:
+	_seen_player = _s.players[id]
+	_seen_states = []
+	_seen_step = -1.0
+	return true
+
+
+func player_watched() -> Array:
+	var y := _seen_player.global_position.y
+	_seen_player = null
+	return [_seen_states, y, _seen_step]
+
+
+func _physics_process(_delta: float) -> void:
+	if _seen_player == null:
+		return
+	var state := String(_seen_player.anim.state)
+	if not _seen_states.has(state):
+		_seen_states.append(state)
+	var at := _seen_player.global_position
+	# Mesuré dès qu'il bouge : avant, le test vient de le téléporter.
+	if _seen_step >= 0.0:
+		_seen_step = maxf(_seen_step, at.distance_to(_seen_at))
+	elif not state.ends_with("Idle") and _seen_states.has("Idle" if not _seen_player.is_wolf else "WolfIdle"):
+		_seen_step = 0.0
+	_seen_at = at
+
+
+func _go(from: Vector3, look: Vector3, seconds: float, key: Key = KEY_NONE, after: float = 0.0) -> bool:
+	if from != Vector3.ZERO:
+		_stand(from, look)
+		await _wait(0.4)
+	_key(KEY_SHIFT, true)
+	_key(KEY_W, true)
+	await _wait(after)
+	if key != KEY_NONE:
+		_tap(key)
+	await _wait(seconds - after)
+	_key(KEY_W, false)
+	_key(KEY_SHIFT, false)
+	await _wait(0.5)
+	return true
+
+
+func vault_now() -> bool: return await _go(Vector3(9, 0.05, 3.6), Vector3.FORWARD, 0.9)
+func slide_now() -> bool: return await _go(Vector3(0, 0.05, 17), Vector3.FORWARD, 1.5, KEY_CTRL, 0.7)
+func climb_now() -> bool: return await _go(Vector3(-11, 0.05, -4.8), Vector3.FORWARD, 2.7 if _s.me.is_wolf else 1.9, KEY_SPACE, 0.2)
+func leap_now() -> bool: return await _go(Vector3(-11, 2.95, -9), Vector3.BACK, 2.0)
 
 
 func hp_seen() -> Dictionary:

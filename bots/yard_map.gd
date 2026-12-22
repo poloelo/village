@@ -1,12 +1,15 @@
 class_name YardMap
 extends Node3D
-## Ce qu'un joueur sait de la cour : où l'on peut marcher, et où l'on peut sauter.
+## Ce qu'un joueur sait de la cour : où l'on peut marcher, sauter, grimper et redescendre.
 ## Calculé une seule fois, à la première partie avec des bots.
 
 const WALK: int = 1
 const JUMP: int = 2 ## liens par-dessus les clôtures
+const CLIMB: int = 4 ## liens du sol vers un toit
+const DROP: int = 8 ## liens d'un toit vers le sol
+const ROOF: float = 1.5 ## m, au-delà on est en hauteur
 
-var points: PackedVector3Array = [] ## lieux à fouiller, au sol
+var points: PackedVector3Array = [] ## lieux à fouiller ou où fuir, au sol et sur les toits
 var is_ready: bool = false
 
 var _map: RID
@@ -38,6 +41,7 @@ func prepare() -> void:
 	NavigationServer3D.region_set_navigation_mesh(region, mesh)
 	_made = [region]
 	_link_fences()
+	var roofs := _link_roofs()
 	# La carte se met à jour en tâche de fond : on attend qu'elle réponde.
 	var middle := Vector3(0, 0, 8)
 	for frame: int in 300:
@@ -49,6 +53,7 @@ func prepare() -> void:
 			var at := NavigationServer3D.map_get_closest_point(_map, Vector3(x, 0, z))
 			if at.y < 0.4 and at.distance_to(Vector3(x, 0, z)) < 1.5:
 				points.append(at * Vector3(1, 0, 1))
+	points.append_array(roofs)
 	is_ready = true
 
 
@@ -69,18 +74,71 @@ func _link_fences() -> void:
 		var count := int(length / 1.2)
 		for k: int in count:
 			var along := (k + 0.5) / count * length - length * 0.5
-			var link := NavigationServer3D.link_create()
-			NavigationServer3D.link_set_map(link, _map)
-			NavigationServer3D.link_set_bidirectional(link, true)
-			NavigationServer3D.link_set_navigation_layers(link, JUMP)
-			NavigationServer3D.link_set_enter_cost(link, 1.0)
-			NavigationServer3D.link_set_start_position(link, shape.global_transform * Vector3(along, -0.375, -0.7))
-			NavigationServer3D.link_set_end_position(link, shape.global_transform * Vector3(along, -0.375, 0.7))
-			_made.append(link)
+			var foot: float = (shape.shape as BoxShape3D).size.y * -0.5
+			_link(shape.global_transform * Vector3(along, foot, -1.0), shape.global_transform * Vector3(along, foot, 1.0), JUMP, 0.5, true)
 
 
-func path(from: Vector3, to: Vector3, can_jump: bool) -> PackedVector3Array:
-	return NavigationServer3D.map_get_path(_map, from, to, true, WALK | JUMP if can_jump else WALK)
+func _link(from: Vector3, to: Vector3, layer: int, cost: float, both_ways: bool) -> void:
+	var link := NavigationServer3D.link_create()
+	NavigationServer3D.link_set_map(link, _map)
+	NavigationServer3D.link_set_bidirectional(link, both_ways)
+	NavigationServer3D.link_set_navigation_layers(link, layer)
+	NavigationServer3D.link_set_enter_cost(link, cost)
+	NavigationServer3D.link_set_start_position(link, from)
+	NavigationServer3D.link_set_end_position(link, to)
+	_made.append(link)
+
+
+## Tout autour de chaque toit, un endroit où grimper et où sauter, si le pied est dégagé.
+## Renvoie le milieu des toits.
+func _link_roofs() -> PackedVector3Array:
+	var middles := PackedVector3Array()
+	for node: Node in get_parent().get_children():
+		var roof := node.get_node_or_null("ToitShape") as CollisionShape3D
+		if roof == null:
+			continue
+		var half: Vector3 = (roof.shape as BoxShape3D).size * 0.5
+		middles.append(roof.global_transform * Vector3(0, half.y, 0))
+		for side: int in 4:
+			var out := Vector3.RIGHT.rotated(Vector3.UP, side * PI * 0.5)
+			var along := out.cross(Vector3.UP).abs()
+			var edge := absf(out.dot(half))
+			var width := along.dot(half) - 0.6
+			for k: int in 4:
+				var beside := along * lerpf(-width, width, k / 3.0)
+				var foot := roof.global_transform * (out * (edge + 0.7) + beside)
+				foot.y = 0.0
+				if _is_clear(foot):
+					var top := roof.global_transform * (out * (edge - 0.75) + beside + Vector3.UP * half.y)
+					_link(foot, top, CLIMB, 5.0, false)
+					_link(top, foot, DROP, 0.5, false)
+	return middles
+
+
+func _is_clear(at: Vector3) -> bool:
+	var body := CylinderShape3D.new()
+	body.radius = 0.5
+	body.height = 1.6
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.transform.origin = at + Vector3.UP
+	query.collision_mask = 1
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+## Les mains prises par un objet lourd, on ne franchit rien, mais on peut toujours descendre.
+func path(from: Vector3, to: Vector3, agile: bool) -> PackedVector3Array:
+	return NavigationServer3D.map_get_path(_map, from, to, true, WALK | DROP | JUMP | CLIMB if agile else WALK | DROP)
+
+
+func nearest_roof(at: Vector3) -> Vector3:
+	var best := at
+	var nearest := INF
+	for spot: Vector3 in points:
+		if spot.y > ROOF and spot.distance_to(at) < nearest:
+			nearest = spot.distance_to(at)
+			best = spot
+	return best
 
 
 ## Rien du décor entre les deux points.

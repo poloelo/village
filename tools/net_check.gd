@@ -147,7 +147,7 @@ func _knocks() -> void:
 			await _ask("picture", ["chute"])
 			fell = await _ask("fell")
 			print("Bûche sur l'invité : tombé %s, tenait la poule %s, l'a lâchée %s, vu couché chez l'hôte %s" % [fell, held_before,
-				_s.held_by(_s.players[_guest()]) == null, _s.players[_guest()]._tilt > 0.5])
+				_s.held_by(_s.players[_guest()]) == null, _s.players[_guest()].is_down()])
 		else:
 			watch_fall()
 			await _ask("_throw_now")

@@ -13,6 +13,7 @@ var use: bool = false ## F maintenu
 var jump: bool = false
 var grab: bool = false
 var strike: bool = false
+var slide: bool = false ## glisser ; suspendu à un rebord : lâcher
 
 
 func stop() -> void:
@@ -27,6 +28,7 @@ func clear_pulses() -> void:
 	jump = false
 	grab = false
 	strike = false
+	slide = false
 
 
 ## Vecteur visé.

@@ -25,12 +25,24 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - Capture : les deux villageois maintiennent F 2 s près du loup assommé, dont un avec la corde en main.
 - Les villageois gagnent aussi s'il en reste un après 2 min 30.
 
+## Se déplacer
+- Clôture : elle se franchit toute seule en courant dessus.
+- Glissade : Ctrl en courant.
+- Escalade : sauter en avançant contre un mur (1,2 s au plus). Au rebord, continuer d'avancer pour se hisser,
+  reculer ou Ctrl pour lâcher. Les toits qui dépassent s'attrapent aussi.
+- Saut mural : Espace contre un mur en l'air, une fois par mur avant de retoucher le sol.
+- Grosse chute : roulade si l'on avance, réception appuyée sinon.
+- Un objet lourd empêche tout cela, sauf la roulade. Le loup court plus vite, grimpe deux fois moins vite
+  et n'a pas le saut mural. Le mur d'enceinte ne se grimpe pas.
+- Bac à sable : le parcours est derrière le mur sud, ouvert dans cette situation seulement.
+
 ## Commandes
-ZQSD marcher, Maj courir, Espace sauter, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
+ZQSD marcher, Maj courir, Espace sauter, Ctrl glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
 F corde ou capture, Échap libère la souris.
 
 ## Réglages dans l'inspecteur
-- `reglages.tres` (ou panneau F1) : marche, course, accélération, saut, lancer, vitesse du loup, assommage.
+- `reglages.tres` (ou panneau F1) : marche, course, accélération, saut, lancer, vitesse du loup, assommage,
+  freinage, glissade, escalade, saut mural, grosse chute.
   En ligne, ceux de l'hôte s'appliquent à tous.
 - `main.tscn`, nœud Round : durée, PV, attaque du loup, capture, départs.
 - `bots/facile.tres`, `bots/normal.tres` : réaction, visée, vue des bots.
@@ -38,10 +50,12 @@ F corde ou capture, Échap libère la souris.
 
 ## Fonctionnement
 - `player/player.gd` obéit à un `Intent`, rempli par `keyboard.gd` ou par `bots/bot.gd`.
+- `player/moves.gd` : clôture, glissade, escalade, saut mural, réception ; `player/player_anim.gd` : l'AnimationTree.
+  Vitesses et durées des clips : `assets/perso/ANIMATIONS.md`.
 - `simulated` = calculé sur cette machine ; `is_me` = ma caméra et mon écran.
 - `bots/` : `bot.gd` voit, se souvient et marche ; `wolf_mind.gd` et `villager_mind.gd` décident ;
-  `yard_map.gd` sait où l'on peut marcher et sauter.
-- `solo/` : les situations et le panneau F1.
+  `yard_map.gd` sait où l'on peut marcher, sauter, grimper et redescendre.
+- `solo/` : les situations, le panneau F1 et le parcours (`course.gd`).
 - `game/round.gd` : règles, décidées par l'hôte et diffusées à tous ; `game/round_hud.gd` : affichage.
 - `net/session.gd` : connexion, demandes, latence simulée ; `net/net_buffer.gd` : affichage lissé.
 - `props/prop.gd` : script unique des objets ; l'invité anticipe ce qu'il prend, porte, pousse ou lance.
@@ -49,5 +63,6 @@ F corde ou capture, Échap libère la souris.
 ## Tests automatiques (commandes en tête de chaque fichier)
 - `tools/bot_check.gd` : manches de bots en accéléré, avec le score.
 - `tools/solo_check.gd` : les cinq situations et le panneau.
+- `tools/move_check.gd` : chaque mouvement, les toits, et 5 minutes de touches au hasard.
 - `tools/round_check.gd` : trois instances en ligne. `tools/net_check.gd` : ses outils ;
   ses propres scénarios à deux visaient l'ancienne pièce.

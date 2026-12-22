@@ -21,8 +21,12 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = 380
 	_box.add_child(column)
+	var sliders := GridContainer.new()
+	sliders.columns = 2
+	sliders.add_theme_constant_override(&"h_separation", 24)
+	column.add_child(sliders)
 	for setting: Array in Settings.SLIDERS:
-		_add_slider(column, setting)
+		_add_slider(sliders, setting)
 	_slow.text = "Ralenti x0,25"
 	_slow.toggled.connect(set_slow)
 	_freeze.text = "Figer les bots"
@@ -43,6 +47,7 @@ func _ready() -> void:
 
 func _add_slider(column: Control, setting: Array) -> void:
 	var line := HBoxContainer.new()
+	line.custom_minimum_size.x = 380
 	var label := Label.new()
 	label.text = setting[1]
 	label.custom_minimum_size.x = 180

@@ -160,6 +160,15 @@ func flat_distance(at: Vector3) -> float:
 	return ((at - player.global_position) * Vector3(1, 0, 1)).length()
 
 
+## Il faudrait grimper ou descendre pour l'atteindre.
+func is_other_level(at: Vector3) -> bool:
+	return absf(at.y - player.global_position.y) > 1.3
+
+
+func is_high() -> bool:
+	return player.global_position.y > YardMap.ROOF
+
+
 # --- Chercher ------------------------------------------------------------
 
 ## Va voir l'endroit qu'il n'a pas vu depuis le plus longtemps, plutôt parmi les proches.
@@ -196,6 +205,12 @@ func go_to(goal: Vector3, run: bool) -> void:
 func _walk(intent: Intent) -> void:
 	intent.direction = Vector3.ZERO
 	intent.run = _run
+	if player.moves.is_guided() or player.moves.kind == Moves.Kind.CLIMB:
+		intent.direction = player.moves.heading() # il finit ce qu'il a commencé
+		_mark_time = now
+		_mark = player.global_position
+		_path_time = -INF
+		return
 	if not _moving or player.is_down():
 		_mark_time = now
 		_mark = player.global_position
@@ -207,7 +222,7 @@ func _walk(intent: Intent) -> void:
 		_path_time = now
 		_path_jumps = can_jump
 		_step = 0
-	while _step < _path.size() and flat_distance(_path[_step]) < 0.3:
+	while _step < _path.size() and flat_distance(_path[_step]) < 0.3 and absf(_path[_step].y - player.global_position.y) < 0.8:
 		_step += 1
 	if _step >= _path.size():
 		_mark_time = now
@@ -217,17 +232,24 @@ func _walk(intent: Intent) -> void:
 	if now < _dodge_until:
 		direction = _dodge
 	intent.direction = direction
-	if player.is_on_floor() and _low_obstacle(direction, to.length()):
-		intent.jump = true
+	if _path[_step].y - player.global_position.y > 1.0: # le prochain point est sur un toit
+		intent.jump = player.is_on_floor() and to.length() < 1.7
+	elif player.is_on_floor():
+		_cross_low_obstacle(intent, direction, to.length())
 	_check_stuck(intent, direction)
 
 
-## Quelque chose qui se saute, juste devant.
-func _low_obstacle(direction: Vector3, limit: float) -> bool:
+## Quelque chose de bas, juste devant : une clôture se franchit en courant, le reste se saute.
+func _cross_low_obstacle(intent: Intent, direction: Vector3, limit: float) -> void:
 	var reach := minf((player.velocity * Vector3(1, 0, 1)).length() * 0.22 + 0.4, limit + 0.3)
 	var hit := _ray(0.2, direction * reach)
-	return not hit.is_empty() and hit.collider != ignored_prop \
-		and _ray(0.5 if player.loaded else 0.95, direction * (reach + 0.2)).is_empty()
+	if hit.is_empty() or hit.collider == ignored_prop:
+		return
+	if hit.collider is StaticBody3D and not player.loaded and _ray(1.15, direction * (reach + 0.2)).is_empty():
+		intent.run = true
+		intent.jump = not _ray(0.9, direction * (reach + 0.2)).is_empty() and hit.collider.name != &"Clotures"
+	elif _ray(0.5 if player.loaded else 0.95, direction * (reach + 0.2)).is_empty():
+		intent.jump = true
 
 
 func _ray(height: float, along: Vector3) -> Dictionary:
@@ -243,7 +265,7 @@ func _ray(height: float, along: Vector3) -> Dictionary:
 func _check_stuck(intent: Intent, direction: Vector3) -> void:
 	if now - _mark_time < 0.9:
 		return
-	if flat_distance(_mark) < 0.35:
+	if player.global_position.distance_to(_mark) < 0.35:
 		stuck_count += 1
 		_fails += 1
 		_dodge = direction.rotated(Vector3.UP, randf_range(1.2, 2.2) * (1.0 if randf() < 0.5 else -1.0))

@@ -39,6 +39,9 @@ func decide() -> void:
 		return
 	var danger := wolf != null and b.now - wolf.time < 4.0 and not stunned
 	var distance := b.flat_distance(wolf.guess(b.now)) if danger else INF
+	if danger and b.is_high() and wolf.at.y < 0.6:
+		_stay_high(wolf) # il est en bas : le toit protège tant qu'il ne grimpe pas
+		return
 	if danger and held != null and held.lourd and distance < 10.0:
 		_aim(held, wolf)
 	elif danger and distance < _safe_distance(wolf) and (held == null or not held.lourd):
@@ -52,6 +55,18 @@ func decide() -> void:
 
 
 # --- Fuir ----------------------------------------------------------------
+
+## Sur un toit, le loup en bas : il s'écarte du bord où le loup va grimper et le surveille.
+func _stay_high(wolf: Bot.Sight) -> void:
+	var me := b.player.global_position
+	var away := (me - wolf.at) * Vector3(1, 0, 1)
+	var spot := b.yard.nearest_roof(me)
+	spot += away.normalized() * 1.2
+	if b.flat_distance(spot) > 0.6:
+		b.go_to(spot, false)
+	b.look_at_point(wolf.guess(b.now) + Vector3.UP)
+	_flee_goal = Vector3.INF
+
 
 ## Un loup occupé ailleurs laisse le temps de s'équiper.
 func _safe_distance(wolf: Bot.Sight) -> float:
@@ -70,12 +85,17 @@ func _flee(wolf: Bot.Sight) -> void:
 		var chosen := me
 		for spot: Vector3 in b.yard.points:
 			var mine := b.flat_distance(spot)
-			if mine < 4.0 or mine > 24.0:
+			var is_roof := spot.y > YardMap.ROOF
+			if mine < (1.5 if is_roof and not b.is_high() else 4.0) or mine > 24.0:
 				continue
+			if is_roof and (b.player.loaded or b.is_high() or threat.distance_to(me) < 4.0):
+				continue # pas le temps de grimper, ou les mains prises
 			var score := threat.distance_to(spot) - mine * 0.6 + randf() * 2.0
 			score -= maxf((spot - me).normalized().dot((threat - me).normalized()), 0.0) * 22.0
 			if not b.yard.clear(threat + Bot.EYE, spot + Vector3.UP):
 				score += 6.0 # hors de vue du loup
+			if is_roof:
+				score += 5.0 # le loup y grimpe lentement
 			if spot == _flee_goal:
 				score += 3.0
 			if score > best:
@@ -167,7 +187,7 @@ func _aim(held: Prop, wolf: Bot.Sight) -> void:
 	var spot := wolf.guess(b.now)
 	var distance := b.flat_distance(spot)
 	intent.charge = intent.charge or (fresh and distance < 9.0)
-	var from := b.player.global_position + Vector3.UP * 1.3
+	var from := b.player.global_position + Vector3.UP * 1.6 # l'objet part de l'épaule
 	var flat := (spot - from) * Vector3(1, 0, 1)
 	var best := INF
 	var good := 0.0
@@ -175,7 +195,7 @@ func _aim(held: Prop, wolf: Bot.Sight) -> void:
 	for k: int in 20: # l'arc qui passe à hauteur de poitrine, senti par l'habitude
 		var pitch := -0.35 + k * 0.05
 		var speed := held.throw_velocity(flat.normalized() * cos(pitch) + Vector3.UP * sin(pitch), maxf(b.player.charge, 0.0), b.player)
-		var time := maxf(flat.length() - 0.8, 0.1) / maxf((speed * Vector3(1, 0, 1)).length(), 0.1)
+		var time := maxf(flat.length() - 0.3, 0.1) / maxf((speed * Vector3(1, 0, 1)).length(), 0.1)
 		var miss := absf(from.y + speed.y * time - 4.9 * time * time - 1.0)
 		if miss < best:
 			best = miss

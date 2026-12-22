@@ -11,6 +11,11 @@ var _stun: float = 0.0
 var _capture: float = 0.0
 var _places: Dictionary[int, Array] = {} ## [repère, pas physiques sans avancer]
 var _worst: float = 0.0
+var _up: Dictionary[int, int] = {} ## montées sur un toit, par joueur
+var _high: Dictionary[int, bool] = {}
+var _downs: int = 0
+var _inside: int = 0 ## pas physiques de suite dans le décor
+var _worst_inside: int = 0
 var _last_held: Dictionary[int, Prop] = {}
 
 
@@ -33,6 +38,10 @@ func _run() -> void:
 		_capture = 0.0
 		_worst = 0.0
 		_places.clear()
+		_up.clear()
+		_high.clear()
+		_downs = 0
+		_worst_inside = 0
 		for player: Player in _s.players.values():
 			player.throw_released.connect(_on_throw.bind(player))
 		var frames := 0
@@ -43,15 +52,20 @@ func _run() -> void:
 			if Session.arg("journal") != "" and frames % 60 == 0:
 				_log(frames)
 		var stuck := 0
+		var rescues := 0
 		for player: Player in _s.players.values():
 			stuck += (player.controller as Bot).stuck_count
-		print("manche %s | %3.0f s | %s | coups %d, lancers %d, assommages %d, jauge max %.0f %% | pas de côté %d, plus long blocage %.1f s" % [
+			rescues += player.moves.rescues
+		var wolf_up: int = _up.get(_s.game.wolf, 0)
+		print("manche %s | %3.0f s | %s | coups %d, lancers %d, assommages %d, jauge max %.0f %% | pas de côté %d, plus long blocage %.1f s | toits : villageois %d montées, loup %d, descentes %d | dans le décor %.2f s, secours %d" % [
 			"finie" if _s.game.phase == Round.Phase.OVER else "BLOQUÉE", frames / 60.0, _s.game.result,
-			_hits, _throws, _stuns, _capture * 100.0, stuck, _worst])
+			_hits, _throws, _stuns, _capture * 100.0, stuck, _worst,
+			_up.values().reduce(func(a: int, b: int) -> int: return a + b, 0) - wolf_up, wolf_up, _downs, _worst_inside / 60.0, rescues])
 	get_tree().quit()
 
 
 func _measure() -> void:
+	_worst_inside = maxi(_worst_inside, _inside)
 	var game := _s.game
 	var hp := 0
 	for id: int in game.order:
@@ -62,7 +76,18 @@ func _measure() -> void:
 	_capture = maxf(_capture, game.capture)
 	_hp = hp
 	_stun = game.stun_left
+	var inside := false
 	for player: Player in _s.players.values():
+		if not player.moves.is_guided() and not player.moves.is_free(player.global_position + Vector3.UP * 0.05, 1, 0.08):
+			inside = true
+		if player.is_on_floor():
+			var high := player.global_position.y > 2.5
+			if high != _high.get(player.peer, false):
+				_high[player.peer] = high
+				if high:
+					_up[player.peer] = _up.get(player.peer, 0) + 1
+				else:
+					_downs += 1
 		if _s.held_by(player) != null:
 			_last_held[player.peer] = _s.held_by(player)
 		var wants := player.intent.direction != Vector3.ZERO and not player.is_down()
@@ -73,6 +98,7 @@ func _measure() -> void:
 		else:
 			place[1] += 1
 			_worst = maxf(_worst, place[1] / 60.0)
+	_inside = _inside + 1 if inside else 0
 
 
 ## --journal : une ligne par seconde, pour comprendre ce que font les bots.

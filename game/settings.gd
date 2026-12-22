@@ -12,6 +12,14 @@ const SLIDERS: Array[Array] = [
 	[&"throw_factor", "Force de lancer (x)", 0.3, 2.5, 0.05],
 	[&"wolf_speed", "Vitesse du loup (x)", 0.7, 1.8, 0.01],
 	[&"stun_time", "Assommage (s)", 1.0, 12.0, 0.5],
+	[&"braking", "Freinage (m/s²)", 2.0, 60.0, 1.0],
+	[&"slide_time", "Glissade (s)", 0.2, 2.0, 0.05],
+	[&"climb_speed", "Escalade (m/s)", 0.5, 4.0, 0.1],
+	[&"climb_time", "Escalade max (s)", 0.2, 4.0, 0.1],
+	[&"wolf_climb", "Loup qui grimpe (x)", 0.2, 1.5, 0.05],
+	[&"wall_jump_height", "Saut mural, haut (m)", 0.3, 2.5, 0.05],
+	[&"wall_jump_push", "Saut mural, élan (m/s)", 1.0, 8.0, 0.1],
+	[&"big_fall", "Grosse chute dès (m)", 0.8, 6.0, 0.1],
 ]
 
 @export var walk_speed: float = 1.4
@@ -21,6 +29,14 @@ const SLIDERS: Array[Array] = [
 @export var throw_factor: float = 1.0 ## multiplie la force de lancer de chaque objet
 @export var wolf_speed: float = 1.15 ## multiplie la marche et la course du loup
 @export var stun_time: float = 6.0
+@export var braking: float = 14.0 ## plus fort que l'accélération
+@export var slide_time: float = 0.7
+@export var climb_speed: float = 1.8
+@export var climb_time: float = 1.2 ## durée d'escalade avant de retoucher le sol
+@export var wolf_climb: float = 0.5 ## vitesse du loup sur les murs et les rebords
+@export var wall_jump_height: float = 1.1
+@export var wall_jump_push: float = 4.0
+@export var big_fall: float = 2.2 ## roulade ou réception appuyée à partir de cette hauteur
 
 
 func values() -> PackedFloat32Array:

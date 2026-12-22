@@ -10,7 +10,9 @@ signal attack_pressed(direction: Vector3)
 signal was_hurt(push: Vector3)
 signal prop_pushed(prop: Prop, direction: Vector3, speed: float)
 
-const ANIMS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"Attack"]
+const KNOCK_TIME: float = 0.62 ## s, durée de KnockBack
+const GET_UP_TIME: float = 0.98 ## s, durée de GetUp, comprise dans le temps au sol
+const STRIKE_TIME: float = 0.35 ## s pendant lesquelles frapper ralentit le loup
 
 @export_group("Déplacement")
 @export var turn_speed: float = 10.0 ## vivacité du demi-tour
@@ -18,10 +20,6 @@ const ANIMS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"Attack"]
 @export var charge_time: float = 1.2 ## secondes d'appui pour la force maximale
 @export var heavy_factor: float = 0.5 ## vitesse en portant ou tirant un objet lourd
 @export var down_time: float = 1.6 ## secondes au sol après un choc
-@export_group("Animations")
-@export var walk_anim_speed: float = 1.4
-@export var run_anim_speed: float = 4.0
-@export var blend_time: float = 0.2
 @export_group("Caméra")
 @export var camera_distance: float = 3.5
 @export var camera_min: float = 1.2
@@ -46,6 +44,9 @@ var watched: Player ## joueur observé une fois éliminé
 var props: Array[Prop] = []
 var charge: float = -1.0 ## 0-1 pendant l'appui, -1 sinon
 var buffer := NetBuffer.new()
+var moves: Moves ## mouvements agiles, seulement si simulé ici
+var anim: PlayerAnim
+var ground_speed: float = 0.0 ## m/s réellement parcourus à plat
 
 var _zoom: float
 var _paint: StandardMaterial3D
@@ -56,25 +57,24 @@ var _last_attack: float = -INF
 var _was_using: bool = false
 var _was_charging: bool = false
 var _air_time: float = 0.0
-var _attacking: bool = false
+var _strike_left: float = 0.0
 var _down_left: float = 0.0
-var _tilt: float = 0.0 ## 0 debout, 1 allongé
+var _down_for: float = 0.0 ## s depuis le choc
+var _had_prop: bool = false
+var _throws: int = 0 ## gestes faits : un nombre qui change relance le geste chez les autres
+var _strikes: int = 0
 
 @onready var _model: Node3D = $Model
 @onready var _arm: SpringArm3D = $Arm
 @onready var _camera: Camera3D = $Arm/Camera
-@onready var _anim: AnimationPlayer = $Model.find_children("*", "AnimationPlayer")[0]
 
 
 func _ready() -> void:
 	_zoom = camera_distance
 	_arm.spring_length = _zoom
 	_arm.add_excluded_object(get_rid())
-	_anim.playback_default_blend_time = blend_time
-	_anim.animation_finished.connect(func(done: StringName) -> void:
-		if done == &"Attack":
-			_attacking = false)
-	_anim.play(&"Idle")
+	anim = PlayerAnim.make(_model)
+	moves = Moves.new(self)
 	var mesh: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
 	_paint = mesh.get_active_material(0).duplicate()
 	_paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
@@ -100,6 +100,7 @@ func zoom(factor: float) -> void:
 func place(at: Vector3) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
+	moves.reset()
 	reset_physics_interpolation()
 
 
@@ -119,10 +120,15 @@ func dress(skin: Texture2D, tint: Color) -> void:
 func set_hp(points: int, fresh: bool) -> void:
 	if points < _hp and not fresh:
 		_flash = 1.0
+		if points > 0:
+			anim.act(&"Hit")
 	_hp = points
 
 
 func set_dead(value: bool) -> void:
+	if value and not dead and simulated:
+		moves.cancel()
+		_down_for = 0.0
 	dead = value
 	collision_layer = 0 if dead else 4
 	if dead:
@@ -131,13 +137,12 @@ func set_dead(value: bool) -> void:
 
 func revive() -> void:
 	_down_left = 0.0
-	_tilt = 0.0
-	_attacking = false
+	_strike_left = 0.0
 	charge = -1.0
 
 
 func hurt(push: Vector3) -> void:
-	velocity += push
+	moves.shoved(push)
 	was_hurt.emit(push)
 
 
@@ -164,29 +169,42 @@ func aim() -> Vector3:
 	return Vector3.FORWARD.rotated(Vector3.RIGHT, _arm.rotation.x).rotated(Vector3.UP, _arm.rotation.y)
 
 
-## Point devant la poitrine où l'objet porté est attiré ; monte et descend avec la visée.
+## Où l'objet porté est attiré : entre les deux mains, ou dans le dos si elles sont prises.
 func hold_point() -> Vector3:
-	return global_position + facing() * 0.85 + Vector3.UP * (1.15 + clampf(aim().y, -0.6, 0.8) * 0.9)
+	if PlayerAnim.HANDS_BUSY.has(anim.state):
+		return global_position - facing() * 0.35 + Vector3.UP * 1.1
+	return anim.hands()
+
+
+func turn_to(toward: Vector3) -> void:
+	_model.rotation.y = atan2(toward.x, toward.z)
 
 
 func is_down() -> bool:
-	return dead or _down_left > 0.0 or _tilt > 0.5
+	return dead or (_down_left > 0.0 if simulated else anim.is_on_ground())
 
 
 ## Renversé par un objet lourd qui arrive dans cette direction.
 func knock(direction: Vector3, seconds: float = 0.0) -> void:
 	_down_left = maxf(_down_left, seconds if seconds > 0.0 else down_time)
-	_attacking = false
+	_down_for = 0.0
+	_strike_left = 0.0
 	charge = -1.0
+	moves.cancel()
+	anim.stop_act()
 	velocity = direction * 2.5 + Vector3.UP * 1.5
 	_model.rotation.y = atan2(-direction.x, -direction.z) # tombe en arrière
 
 
-## Geste de lancer : l'attaque, accélérée.
 func play_throw() -> void:
-	_attacking = true
-	_anim.play(&"Attack")
-	_anim.speed_scale = 1.8
+	_throws += 1
+	anim.act(&"Throw")
+
+
+func _play_strike() -> void:
+	_strikes += 1
+	_strike_left = STRIKE_TIME
+	anim.act(&"WolfAttack")
 
 
 # --- Commandes -----------------------------------------------------------
@@ -197,9 +215,8 @@ func _act() -> void:
 	if is_down():
 		charge = -1.0
 	else:
-		if intent.jump and _air_time < 0.1 and not _attacking:
-			velocity.y = sqrt(2.0 * get_gravity().length() * settings.jump_height * (0.5 if loaded else 1.0))
-			_air_time = 1.0
+		if intent.jump:
+			moves.press_jump()
 		if intent.grab:
 			grab_pressed.emit()
 		if intent.use and not _was_using:
@@ -211,16 +228,15 @@ func _act() -> void:
 			charge = -1.0
 		if intent.strike and is_wolf and NetBuffer.now() - _last_attack >= attack_delay * 1000.0:
 			_last_attack = NetBuffer.now()
-			play_throw()
+			_play_strike()
 			attack_pressed.emit(aim())
 	_was_using = intent.use
 	_was_charging = intent.charge
-	intent.clear_pulses()
 
 
 ## Direction voulue, à plat.
 func _wanted_direction() -> Vector3:
-	if is_down() or (_attacking and not is_wolf):
+	if is_down():
 		return Vector3.ZERO
 	return (intent.direction * Vector3(1, 0, 1)).limit_length(1.0)
 
@@ -237,30 +253,56 @@ func _physics_process(delta: float) -> void:
 		controller.think(intent, delta)
 	_act()
 	_down_left = maxf(_down_left - delta, 0.0)
-	_tilt = move_toward(_tilt, 1.0 if _down_left > 0.0 or dead else 0.0, delta * 4.0)
+	_down_for += delta
+	_strike_left = maxf(_strike_left - delta, 0.0)
 	if charge >= 0.0:
 		charge = minf(charge + delta / charge_time, 1.0) if carrying else -1.0
 	var direction := _wanted_direction()
+	var before := global_position
+	if is_down():
+		moves.rest()
+		_walk(direction, delta)
+	elif not moves.tick(direction, delta):
+		_walk(direction, delta)
+	ground_speed = ((global_position - before) * Vector3(1, 0, 1)).length() / delta
+	moves.check_inside(delta)
+	_air_time = 0.0 if is_on_floor() else _air_time + delta
+	_face(direction, delta)
+	intent.clear_pulses()
+	_animate(delta)
+	_arm.global_position = (watched if dead and is_instance_valid(watched) else self).global_position + Vector3.UP * 1.5
+	_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
+
+
+## Marche, course et chute libre. Il freine plus fort qu'il n'accélère.
+func _walk(direction: Vector3, delta: float) -> void:
 	var speed := settings.run_speed if intent.run else settings.walk_speed
-	speed *= speed_factor * (attack_slow if is_wolf and _attacking else 1.0)
+	speed *= speed_factor * (attack_slow if is_wolf and _strike_left > 0.0 else 1.0)
 	if loaded:
 		speed *= heavy_factor
-	var grip := settings.acceleration * (0.25 if is_down() else 1.0)
-	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(direction * speed, grip * delta)
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	var brakes := is_on_floor() and (direction == Vector3.ZERO or flat.dot(direction) < 0.0 or flat.length() > speed + 0.1)
+	var grip := settings.braking if brakes else settings.acceleration
+	grip *= 0.25 if is_down() else maxf(moves.control, 0.0)
+	flat = flat.move_toward(direction * speed, grip * delta)
 	velocity = Vector3(flat.x, velocity.y + get_gravity().y * delta, flat.z)
 	move_and_slide()
 	_push_light_props(direction * speed)
 	_push_props(direction * speed) # la vitesse voulue : la réelle est déjà freinée par le choc
-	_air_time = 0.0 if is_on_floor() else _air_time + delta
+
+
+func _face(direction: Vector3, delta: float) -> void:
 	var look := direction
-	if charge >= 0.0 or (is_wolf and _attacking):
+	var quick := turn_speed
+	if moves.kind != Moves.Kind.FREE:
+		look = moves.heading()
+		quick = turn_speed * 2.0
+	elif moves.pose == &"WallJump":
+		return
+	elif charge >= 0.0 or (is_wolf and _strike_left > 0.0):
 		look = aim() * Vector3(1, 0, 1) # on se tourne vers la cible en armant
 	if look != Vector3.ZERO:
-		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(look.x, look.z), 1.0 - exp(-turn_speed * delta))
-	_animate()
-	_lie_down()
-	_arm.global_position = (watched if dead and is_instance_valid(watched) else self).global_position + Vector3.UP * 1.5
-	_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
+		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(look.x, look.z), 1.0 - exp(-quick * delta))
 
 
 ## Un personnage bute contre les objets : on transmet la poussée à l'hôte.
@@ -288,35 +330,55 @@ func _push_light_props(wanted: Vector3) -> void:
 			prop_pushed.emit(prop, (flat.normalized() + wanted.normalized()).normalized(), wanted.length())
 
 
-func _lie_down() -> void:
-	_model.rotation.x = -_tilt * PI * 0.5
-	_model.position.y = _tilt * 0.15
-
-
 ## La cadence suit la vitesse réelle : les pieds restent plantés.
-func _animate() -> void:
-	if _attacking:
-		return
-	var real := (get_real_velocity() * Vector3(1, 0, 1)).length()
-	if _air_time > 0.12 or real < 0.15 or is_down():
-		_anim.play(&"Idle")
-		_anim.speed_scale = 1.0
-	elif real > (walk_anim_speed + run_anim_speed) * 0.45:
-		_anim.play(&"Run")
-		_anim.speed_scale = real / run_anim_speed
-	else:
-		_anim.play(&"Walk")
-		_anim.speed_scale = real / walk_anim_speed
+func _animate(delta: float) -> void:
+	var state := _choose_state(ground_speed)
+	var pace := 1.0
+	if PlayerAnim.GAITS.has(state):
+		pace = ground_speed
+	elif state == moves.clip():
+		pace = moves.clip_pace()
+	anim.show_state(state, pace, delta)
+	_dress_arms(delta)
+
+
+func _choose_state(speed: float) -> StringName:
+	if is_down():
+		if _down_for < KNOCK_TIME:
+			return &"KnockBack"
+		return &"Down" if dead or _down_left > GET_UP_TIME else &"GetUp"
+	if moves.clip() != &"":
+		return moves.clip()
+	if _air_time > 0.12:
+		return &"Fall"
+	if capturing and speed < 0.3:
+		return &"Capture"
+	var still := speed < 0.15
+	if is_wolf:
+		return &"WolfIdle" if still else &"WolfMove"
+	if loaded:
+		return &"HeavyIdle" if still else &"HeavyMove"
+	if carrying:
+		return &"CarryIdle" if still else &"CarryMove"
+	return &"Idle" if still else &"Move"
+
+
+## Bras et prise : déduits de la même façon sur tous les écrans.
+func _dress_arms(delta: float) -> void:
+	if carrying and not _had_prop:
+		anim.act(&"PickUp")
+	_had_prop = carrying
+	anim.show_hold(carrying, loaded, charge >= 0.0, delta)
 
 
 # --- Réseau --------------------------------------------------------------
 
 func net_state() -> Array:
-	return [global_position, _model.rotation.y, _arm.rotation.y, _arm.rotation.x, _tilt,
-		maxi(ANIMS.find(StringName(_anim.current_animation)), 0), _anim.speed_scale, capturing]
+	return [global_position, _model.rotation.y, _arm.rotation.y, _arm.rotation.x, PlayerAnim.STATES.find(anim.state),
+		anim.elapsed, anim.pace, capturing, charge, _throws, _strikes]
 
 
-func _replay(_delta: float) -> void:
+func _replay(delta: float) -> void:
 	if buffer.is_empty():
 		return
 	var part := buffer.sample()
@@ -327,7 +389,14 @@ func _replay(_delta: float) -> void:
 	global_position = (a[0] as Vector3).lerp(b[0], w)
 	_model.rotation.y = lerp_angle(a[1], b[1], w)
 	_arm.rotation = Vector3(lerpf(a[3], b[3], w), lerp_angle(a[2], b[2], w), 0)
-	_tilt = lerpf(a[4], b[4], w)
-	_lie_down()
-	_anim.play(ANIMS[clampi(a[5], 0, ANIMS.size() - 1)])
-	_anim.speed_scale = a[6]
+	var state := PlayerAnim.STATES[clampi(a[4], 0, PlayerAnim.STATES.size() - 1)]
+	var pace := lerpf(a[6], b[6], w) if a[4] == b[4] else float(a[6])
+	anim.show_state(state, pace, delta, float(a[5]) + w * float(part[3]))
+	charge = a[8]
+	if a[9] != _throws:
+		_throws = a[9]
+		anim.act(&"Throw")
+	if a[10] != _strikes:
+		_strikes = a[10]
+		anim.act(&"WolfAttack")
+	_dress_arms(delta)

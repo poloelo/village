@@ -1,6 +1,6 @@
 class_name Keyboard
 extends Controller
-## Clavier et souris. Touches physiques : ZQSD / WASD, Maj, Espace, E (prendre / lâcher),
+## Clavier et souris. Touches physiques : ZQSD / WASD, Maj, Espace, Ctrl (glisser), E (prendre / lâcher),
 ## F (corde ou capture), clic droit maintenu (lancer), clic gauche (frapper), molette, Échap.
 
 @export var mouse_sensitivity: float = 0.0025
@@ -33,6 +33,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_E: intent.grab = true
 			KEY_F: _use_tap = true
 			KEY_SPACE: intent.jump = true
+			KEY_CTRL: intent.slide = true
 	elif event is InputEventMouseMotion and captured:
 		intent.yaw = wrapf(intent.yaw - event.relative.x * mouse_sensitivity, -PI, PI)
 		intent.pitch = clampf(intent.pitch - event.relative.y * mouse_sensitivity, -1.4, 0.9)
