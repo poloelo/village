@@ -21,6 +21,15 @@ const SLIDERS: Array[Array] = [
 	[&"wall_jump_push", "Saut mural, élan (m/s)", 1.0, 8.0, 0.1],
 	[&"big_fall", "Grosse chute dès (m)", 0.8, 6.0, 0.1],
 ]
+## Section « Mouvement secondaire » : ressorts de la tête et des mains.
+const SPRINGS: Array[Array] = [
+	[&"head_stiffness", "Tête : raideur", 0.0, 30.0, 0.5],
+	[&"hand_stiffness", "Mains : raideur", 0.0, 30.0, 0.5],
+	[&"head_drag", "Tête : frottement", 0.0, 1.0, 0.01],
+	[&"hand_drag", "Mains : frottement", 0.0, 1.0, 0.01],
+	[&"head_gravity", "Tête : gravité", 0.0, 10.0, 0.1],
+	[&"hand_gravity", "Mains : gravité", 0.0, 10.0, 0.1],
+]
 
 @export var walk_speed: float = 1.4
 @export var run_speed: float = 4.0
@@ -37,16 +46,28 @@ const SLIDERS: Array[Array] = [
 @export var wall_jump_height: float = 1.1
 @export var wall_jump_push: float = 4.0
 @export var big_fall: float = 2.2 ## roulade ou réception appuyée à partir de cette hauteur
+@export_group("Mouvement secondaire")
+@export var secondary_motion: bool = true
+@export var head_stiffness: float = 8.0
+@export var head_drag: float = 0.3
+@export var head_gravity: float = 0.2
+@export var hand_stiffness: float = 14.0
+@export var hand_drag: float = 0.3
+@export var hand_gravity: float = 0.2
 
 
 func values() -> PackedFloat32Array:
 	var list := PackedFloat32Array()
-	for slider: Array in SLIDERS:
+	for slider: Array in SLIDERS + SPRINGS:
 		list.append(get(slider[0]))
+	list.append(float(secondary_motion))
 	return list
 
 
 func apply(list: PackedFloat32Array) -> void:
-	for k: int in mini(list.size(), SLIDERS.size()):
+	var sliders := SLIDERS + SPRINGS
+	for k: int in mini(list.size(), sliders.size()):
 		if is_finite(list[k]):
-			set(SLIDERS[k][0], clampf(snappedf(list[k], 0.001), SLIDERS[k][2], SLIDERS[k][3]))
+			set(sliders[k][0], clampf(snappedf(list[k], 0.001), sliders[k][2], sliders[k][3]))
+	if list.size() > sliders.size():
+		secondary_motion = list[sliders.size()] > 0.5

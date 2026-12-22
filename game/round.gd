@@ -36,6 +36,7 @@ var stun_left: float = 0.0
 var wolf: int = 0 ## identifiant réseau du loup, 0 au salon
 var order: Array[int] = [] ## joueurs par ordre d'arrivée
 var hp: Dictionary[int, int] = {}
+var bodies: Dictionary[int, int] = {} ## corps de chacun, tiré par l'hôte, gardé toute la partie
 
 var endless: bool = false ## bac à sable : ni chrono ni fin
 
@@ -89,10 +90,13 @@ func is_dead(player: Player) -> bool:
 func player_joined(id: int) -> void:
 	order.append(id)
 	hp[id] = villager_hp
+	if not bodies.has(id):
+		bodies[id] = randi() % Player.BODIES.size()
 
 
 func player_left(id: int) -> void:
 	order.erase(id)
+	bodies.erase(id)
 	hp.erase(id)
 	_history.erase(id)
 	if phase == Phase.PLAY:
@@ -293,9 +297,11 @@ func _wall_between(a: Vector3, b: Vector3) -> bool:
 
 func _broadcast() -> void:
 	var points := PackedInt32Array()
+	var worn := PackedInt32Array()
 	for id: int in order:
 		points.append(hp[id])
-	var state := [phase, number, time_left, result, capture, stun_left, wolf, PackedInt32Array(order), points]
+		worn.append(bodies[id])
+	var state := [phase, number, time_left, result, capture, stun_left, wolf, PackedInt32Array(order), points, worn]
 	for id: int in multiplayer.get_peers():
 		session.post(self, id, &"_sync", state)
 	_apply()
@@ -303,7 +309,7 @@ func _broadcast() -> void:
 
 @rpc("authority", "unreliable_ordered", "call_remote", 3)
 func _sync(new_phase: int, new_number: int, left: float, text: String, progress: float, stun: float,
-		wolf_peer: int, peers: PackedInt32Array, points: PackedInt32Array) -> void:
+		wolf_peer: int, peers: PackedInt32Array, points: PackedInt32Array, worn: PackedInt32Array) -> void:
 	phase = new_phase as Phase
 	number = new_number
 	time_left = left
@@ -313,8 +319,10 @@ func _sync(new_phase: int, new_number: int, left: float, text: String, progress:
 	wolf = wolf_peer
 	order.assign(peers)
 	hp.clear()
+	bodies.clear()
 	for k: int in peers.size():
 		hp[peers[k]] = points[k]
+		bodies[peers[k]] = clampi(worn[k], 0, Player.BODIES.size() - 1)
 	_apply()
 
 
@@ -331,7 +339,8 @@ func _apply() -> void:
 		var player: Player = session.players.get(order[k])
 		if player == null:
 			continue
-		player.dress(skins[k % skins.size()], wolf_tint if is_wolf(player) else Color.WHITE)
+		player.set_body(Player.WOLF_BODY if is_wolf(player) else bodies[order[k]])
+		player.dress(skins[k % skins.size()] if is_wolf(player) else null, wolf_tint if is_wolf(player) else Color.WHITE)
 		player.is_wolf = is_wolf(player)
 		player.speed_factor = session.settings.wolf_speed if player.is_wolf else 1.0
 		player.attack_slow = attack_slow

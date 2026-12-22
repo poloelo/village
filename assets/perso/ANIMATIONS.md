@@ -1,23 +1,52 @@
-# perso.glb : 38 animations
+# Personnages : 4 modèles, même squelette de 20 os
 
-Même modèle, même squelette, mêmes textures. Remplace res://assets/perso/perso.glb.
-Animations sur place, avant vers +Z, 1 unité = 1 m. Les boucles sont réglées à l'import (noms sans « -loop » dans Godot).
-
-## Vitesse du sol pour laquelle les pieds ne glissent pas
-| Clip | m/s | Durée du cycle |
+| Fichier | Pour | Animations |
 |---|---|---|
-| Walk, CarryWalk | 1,4 | 1,00 s |
-| Run, CarryRun | 4,0 | 0,62 s |
-| HeavyWalk | 1,6 | 0,86 s |
-| CrouchWalk | 1,3 | 0,96 s |
-| WolfWalk | 1,6 | 1,05 s |
-| WolfRun | 4,6 | 0,60 s |
+| perso_meshy.glb | joueurs et bots, corps 0 | 51 |
+| perso_jeune.glb | joueurs et bots, corps 1 | 51 |
+| perso_rond.glb | joueurs et bots, corps 2 | 51 |
+| perso.glb | le loup seulement, avec texture_*.png | 38 |
 
-Cadence = vitesse réelle / vitesse du tableau. Tous ces cycles commencent sur l'appui du pied gauche :
-on peut mélanger marche et course à la même phase (BlendSpace1D synchronisé).
+Animations sur place, avant vers +Z, 1 unité = 1 m. Les boucles sont réglées à l'import (noms sans « -loop » dans Godot).
+Textures des trois corps : linéaires avec mipmaps. Celle du loup reste au plus proche.
+
+## Vitesse du sol, mesurée au chargement
+`player/gait_cycles.gd` mesure le recul des pieds posés ; rien n'est à régler ici. Mesures actuelles, en m/s :
+
+| Clip | perso_meshy | perso_jeune | perso_rond | perso |
+|---|---|---|---|---|
+| Walk | 1,57 | 1,51 | 1,00 | 1,39 |
+| Run | 3,21 | 2,26 | 2,06 | 3,77 |
+| MocapDash | 4,24 | 4,09 | 3,77 | - |
+| MocapWalkBack | 1,19 | 1,11 | 1,00 | - |
+| MocapWalkLeft | 1,30 | 1,17 | 1,14 | - |
+| MocapWalkRight | 1,16 | 1,08 | 1,00 | - |
+| CarryWalk | 1,38 | 1,34 | 1,36 | 1,37 |
+| CarryRun | 3,66 | 3,75 | 3,75 | 3,76 |
+| HeavyWalk | 1,59 | 1,55 | 1,59 | 1,59 |
+| WolfWalk | 1,58 | 1,54 | 1,56 | 1,53 |
+| WolfRun | 4,39 | 4,46 | 4,39 | 4,44 |
+
+Chaque clip est recopié en un cycle d'une seconde, pied gauche posé à 0 et pied droit à 0,5 : tous se mélangent sur
+le même pied. Cadence = vitesse réelle / foulée du mélange. Le Run de perso_meshy contient plusieurs foulées :
+une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cycles`.
+
+## Qui joue quand
+- Vers l'avant : Walk jusqu'à 1,5 m/s, Run vers 2,7, MocapDash dès 3,8 (`PlayerAnim.GAITS`).
+- En armant un lancer, le corps regarde la cible et les jambes suivent le déplacement. MocapWalkLeft et
+  MocapWalkRight sont des marches vers l'avant, bassin tourné de 80° : le buste compense. Les biais sont fabriqués à partir
+  de ces clips, de Walk et de MocapWalkBack. Au-delà de 109°, le bassin passe de l'autre côté et le perso recule.
+- Un pied posé ne bouge plus : la jambe se plie pour rattraper l'écart (`player/body_motion.gd`).
+- Dans les fichiers, mais pas encore utilisées : MocapRunTired, MocapWalkNormal, MocapWalkTired, MocapWalkOld,
+  MocapWalkProud, MocapWalkSad, MocapWalkGiant, MocapWalkHappy, MocapWalkNotConfident, CrouchIdle, CrouchWalk.
+
+## Mouvement secondaire
+SpringBoneSimulator3D sur Neck -> Head et LowerArm -> Hand, après l'AnimationTree. Réglable au panneau F1. Les ressorts ne
+sentent que les changements de vitesse. Ajout maximal : 22° pour la tête, 28° pour une main. Ceux des mains s'effacent
+quand elles portent, visent ou grimpent. Capsule de collision sur le torse, à l'épaisseur du corps.
 
 ## Boucles
-Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, ThrowReady, LassoSpin, Pull, Tied, Capture, Down
+Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, ThrowReady, LassoSpin, Pull, Tied, Capture, Down, et toutes les Mocap*
 
 ## Une seule fois (durée, moment utile)
 | Clip | Durée | À savoir |

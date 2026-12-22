@@ -213,9 +213,14 @@ func _panel() -> void:
 	_s.saved_settings = real.duplicate()
 	_s.saved_settings.resource_path = "res://reglages_essai.tres"
 	_s.settings.run_speed = 5.5
+	panel._sliders[Settings.SLIDERS.size()].value = 12.0
+	panel._springs.button_pressed = false
+	await _wait(0.1)
 	_press(panel, "Enregistrer mes réglages")
 	var read: Settings = ResourceLoader.load("res://reglages_essai.tres", "", ResourceLoader.CACHE_MODE_IGNORE)
 	_expect("Fichier relu : course", read.run_speed, 5.5)
+	_expect("Fichier relu : raideur de la tête, case des ressorts", [read.head_stiffness, read.secondary_motion], [12.0, false])
+	_expect("Case décochée : ressorts coupés", _s.me.anim.motion.on, false)
 	_expect("Message affiché", panel._notice.text, "Enregistré dans reglages_essai.tres")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("res://reglages_essai.tres"))
 	_s.saved_settings = real

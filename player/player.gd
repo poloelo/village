@@ -12,6 +12,10 @@ signal prop_pushed(prop: Prop, direction: Vector3, speed: float)
 
 const KNOCK_TIME: float = 0.62 ## s, durée de KnockBack
 const GET_UP_TIME: float = 0.98 ## s, durée de GetUp, comprise dans le temps au sol
+const WOLF_BODY: int = -1
+const BODIES: Array[PackedScene] = [preload("res://assets/perso/perso_meshy.glb"),
+	preload("res://assets/perso/perso_jeune.glb"), preload("res://assets/perso/perso_rond.glb")]
+const WOLF: PackedScene = preload("res://assets/perso/perso.glb")
 const STRIKE_TIME: float = 0.35 ## s pendant lesquelles frapper ralentit le loup
 
 @export_group("Déplacement")
@@ -42,6 +46,7 @@ var attack_delay: float = 1.0
 var capturing: bool = false ## maintient F près du loup assommé
 var watched: Player ## joueur observé une fois éliminé
 var props: Array[Prop] = []
+var body: int = 0 ## numéro dans BODIES, ou WOLF_BODY ; fixé par la manche
 var charge: float = -1.0 ## 0-1 pendant l'appui, -1 sinon
 var buffer := NetBuffer.new()
 var moves: Moves ## mouvements agiles, seulement si simulé ici
@@ -73,12 +78,8 @@ func _ready() -> void:
 	_zoom = camera_distance
 	_arm.spring_length = _zoom
 	_arm.add_excluded_object(get_rid())
-	anim = PlayerAnim.make(_model)
+	_wear()
 	moves = Moves.new(self)
-	var mesh: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
-	_paint = mesh.get_active_material(0).duplicate()
-	_paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	mesh.material_override = _paint
 	intent.yaw = _arm.rotation.y
 	intent.pitch = _arm.rotation.x
 	if controller != null:
@@ -86,6 +87,32 @@ func _ready() -> void:
 		add_child(controller)
 	if is_me:
 		show_view()
+
+
+## Prépare le modèle en place : animations, peinture, ressorts.
+func _wear() -> void:
+	anim = PlayerAnim.make(_model)
+	var mesh: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
+	_paint = mesh.get_active_material(0).duplicate()
+	_paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS if body == WOLF_BODY \
+		else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mesh.material_override = _paint
+
+
+func set_body(number: int) -> void:
+	if number == body:
+		return
+	body = number
+	var fresh: Node3D = (WOLF if body == WOLF_BODY else BODIES[body]).instantiate()
+	fresh.transform = _model.transform
+	var place_in_tree := _model.get_index()
+	remove_child(_model)
+	_model.queue_free()
+	fresh.name = "Model"
+	_model = fresh
+	add_child(fresh)
+	move_child(fresh, place_in_tree)
+	_wear()
 
 
 ## Passe l'écran à la caméra de ce personnage.
@@ -101,6 +128,7 @@ func place(at: Vector3) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
 	moves.reset()
+	anim.motion.restart()
 	reset_physics_interpolation()
 
 
@@ -111,8 +139,10 @@ func face(toward: Vector3) -> void:
 	_arm.rotation = Vector3(intent.pitch, intent.yaw, 0)
 
 
+## Sans `skin`, le corps garde sa propre texture.
 func dress(skin: Texture2D, tint: Color) -> void:
-	_paint.albedo_texture = skin
+	if skin != null:
+		_paint.albedo_texture = skin
 	_tint = tint
 
 
@@ -246,6 +276,7 @@ func _wanted_direction() -> Vector3:
 func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta * 2.5, 0.0)
 	_paint.albedo_color = _tint.lerp(Color(1.0, 0.1, 0.05), _flash)
+	anim.motion.tune(settings)
 	if not simulated:
 		_replay(delta)
 		return
@@ -264,11 +295,13 @@ func _physics_process(delta: float) -> void:
 		_walk(direction, delta)
 	elif not moves.tick(direction, delta):
 		_walk(direction, delta)
-	ground_speed = ((global_position - before) * Vector3(1, 0, 1)).length() / delta
+	var travel := (global_position - before) * Vector3(1, 0, 1) / delta
+	ground_speed = travel.length()
 	moves.check_inside(delta)
 	_air_time = 0.0 if is_on_floor() else _air_time + delta
 	_face(direction, delta)
 	intent.clear_pulses()
+	_turn_steps(travel, delta)
 	_animate(delta)
 	_arm.global_position = (watched if dead and is_instance_valid(watched) else self).global_position + Vector3.UP * 1.5
 	_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
@@ -342,6 +375,14 @@ func _animate(delta: float) -> void:
 	_dress_arms(delta)
 
 
+## En armant un lancer, le corps regarde la cible : les jambes vont alors de côté ou à reculons.
+func _turn_steps(travel: Vector3, delta: float) -> void:
+	var angle := 0.0
+	if charge >= 0.0 and not is_wolf:
+		angle = facing().signed_angle_to(travel, Vector3.UP) if travel.length() > 0.15 else anim.heading
+	anim.heading = rotate_toward(anim.heading, angle, delta * 14.0)
+
+
 func _choose_state(speed: float) -> StringName:
 	if is_down():
 		if _down_for < KNOCK_TIME:
@@ -389,10 +430,11 @@ func _replay(delta: float) -> void:
 	global_position = (a[0] as Vector3).lerp(b[0], w)
 	_model.rotation.y = lerp_angle(a[1], b[1], w)
 	_arm.rotation = Vector3(lerpf(a[3], b[3], w), lerp_angle(a[2], b[2], w), 0)
+	charge = a[8]
+	_turn_steps(velocity * Vector3(1, 0, 1), delta)
 	var state := PlayerAnim.STATES[clampi(a[4], 0, PlayerAnim.STATES.size() - 1)]
 	var pace := lerpf(a[6], b[6], w) if a[4] == b[4] else float(a[6])
 	anim.show_state(state, pace, delta, float(a[5]) + w * float(part[3]))
-	charge = a[8]
 	if a[9] != _throws:
 		_throws = a[9]
 		anim.act(&"Throw")

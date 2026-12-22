@@ -61,7 +61,7 @@ func _ready() -> void:
 	elif arg("solo") != "":
 		solo.start(int(arg("solo")) as Solo.Kind, int(arg("level", "1")))
 	if arg("check") != "":
-		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check", "mouvements": "move_check"}.get(arg("part"), "net_check")).new()
+		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check", "mouvements": "move_check", "ressenti": "feel_check", "corps": "body_check"}.get(arg("part"), "net_check")).new()
 		check.name = "Check"
 		add_child(check)
 
@@ -108,6 +108,7 @@ func set_open(open: bool) -> void:
 
 func leave(reason: String) -> void:
 	clear()
+	game.bodies.clear()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	settings.apply(saved_settings.values())
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
