@@ -8,6 +8,7 @@ var _box := PanelContainer.new()
 var _sliders: Array[HSlider] = []
 var _slow := CheckButton.new()
 var _freeze := CheckButton.new()
+var _springs := CheckBox.new()
 var _notice := Label.new()
 
 @onready var _solo: Solo = get_parent()
@@ -16,17 +17,21 @@ var _notice := Label.new()
 
 func _ready() -> void:
 	_box.visible = false
-	_box.position = Vector2(12, 120)
+	_box.position = Vector2(12, 100)
 	add_child(_box)
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = 380
 	_box.add_child(column)
-	var sliders := GridContainer.new()
-	sliders.columns = 2
-	sliders.add_theme_constant_override(&"h_separation", 24)
-	column.add_child(sliders)
-	for setting: Array in Settings.SLIDERS:
-		_add_slider(sliders, setting)
+	_add_grid(column, Settings.SLIDERS)
+	var title := Label.new()
+	title.text = "Mouvement secondaire"
+	column.add_child(title)
+	_springs.text = "Ressorts de la tête et des mains"
+	_springs.focus_mode = Control.FOCUS_NONE
+	_springs.toggled.connect(func(on: bool) -> void: _session.settings.secondary_motion = on)
+	column.add_child(_springs)
+	_add_grid(column, Settings.SPRINGS)
+	column.add_child(HSeparator.new())
 	_slow.text = "Ralenti x0,25"
 	_slow.toggled.connect(set_slow)
 	_freeze.text = "Figer les bots"
@@ -43,6 +48,15 @@ func _ready() -> void:
 		_read())
 	_add_button(column, "Retour au menu", _solo.quit)
 	column.add_child(_notice)
+
+
+func _add_grid(column: Control, settings: Array[Array]) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 24)
+	column.add_child(grid)
+	for setting: Array in settings:
+		_add_slider(grid, setting)
 
 
 func _add_slider(column: Control, setting: Array) -> void:
@@ -110,6 +124,7 @@ func _read() -> void:
 	for k: int in _sliders.size():
 		_sliders[k].set_value_no_signal(values[k])
 		_sliders[k].value_changed.emit(_sliders[k].value)
+	_springs.button_pressed = _session.settings.secondary_motion
 
 
 ## Moins de pas par seconde plutôt que des pas plus courts : la physique reste la même.

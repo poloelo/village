@@ -2,23 +2,33 @@ class_name PlayerAnim
 extends AnimationTree
 ## Toutes les animations du personnage. On lui donne un état et une allure ; il fond les gestes
 ## entre eux. Trois étages : le corps entier, les bras qui portent, puis un geste bref par-dessus.
-## Vitesses et durées des clips : assets/perso/ANIMATIONS.md
+## Mesure des pas : GaitCycles. Pieds posés et ressorts : BodyMotion. Clips : assets/perso/ANIMATIONS.md
 
 ## États du corps, envoyés sur le réseau par leur numéro.
 const STATES: Array[StringName] = [&"Idle", &"CarryIdle", &"HeavyIdle", &"WolfIdle",
 	&"Move", &"CarryMove", &"HeavyMove", &"WolfMove",
 	&"Jump", &"Fall", &"Land", &"Roll", &"RunStop", &"Slide", &"WallJump", &"Climb", &"Hang", &"ClimbUp", &"Vault",
 	&"KnockBack", &"Down", &"GetUp", &"Capture"]
-## Cycles de marche et de course : [clip, vitesse du sol en m/s, durée en s]
+## Cycles de marche et de course : [clip, vitesse du jeu en m/s à laquelle on le voit seul].
+## La vitesse du sol de chaque clip est mesurée par GaitCycles, elle ne se règle pas ici.
 const GAITS: Dictionary[StringName, Array] = {
-	&"Move": [[&"Walk", 1.4, 1.0], [&"Run", 4.0, 0.62]],
-	&"CarryMove": [[&"CarryWalk", 1.4, 1.0], [&"CarryRun", 4.0, 0.62]],
-	&"HeavyMove": [[&"HeavyWalk", 1.6, 0.86]],
-	&"WolfMove": [[&"WolfWalk", 1.6, 1.05], [&"WolfRun", 4.6, 0.6]],
+	&"Move": [[&"Walk", 1.5], [&"Run", 2.7], [&"MocapDash", 3.8]],
+	&"CarryMove": [[&"CarryWalk", 1.4], [&"CarryRun", 4.0]],
+	&"HeavyMove": [[&"HeavyWalk", 1.6]],
+	&"WolfMove": [[&"WolfWalk", 1.6], [&"WolfRun", 4.6]],
 }
+## Pas de côté et en arrière, quand le corps ne regarde pas où il va.
+## [clip, direction en degrés vers la gauche]. Deux familles qui ne se mélangent qu'un instant : bassin tourné
+## vers le déplacement, ou à l'opposé en reculant ; entre les deux, les jambes s'annuleraient.
+const FACING: Array[Array] = [[&"DroiteArriere", -110.0], [&"MocapWalkRight", -90.0], [&"AvantDroite", -45.0], [&"avant", 0.0],
+	[&"AvantGauche", 45.0], [&"MocapWalkLeft", 90.0], [&"GaucheArriere", 110.0]]
+const BACKING: Array[Array] = [[&"ReculDroiteToute", -105.0], [&"ReculDroite", -135.0], [&"MocapWalkBack", -180.0],
+	[&"ReculGauche", -225.0], [&"ReculGaucheToute", -255.0]]
 const ON_GROUND: Array[StringName] = [&"KnockBack", &"Down", &"GetUp"]
 ## Les mains sont prises : l'objet léger passe dans le dos.
 const HANDS_BUSY: Array[StringName] = [&"Roll", &"Slide", &"WallJump", &"Climb", &"Hang", &"ClimbUp", &"Vault"]
+## Les mains ne tiennent et ne touchent rien : leurs ressorts peuvent jouer.
+const LOOSE: Array[StringName] = [&"Idle", &"WolfIdle", &"Jump", &"Fall", &"Land", &"RunStop"]
 const HOLDS: Array[StringName] = [&"CarryIdle", &"HeavyIdle", &"ThrowReady"]
 ## Gestes brefs : [clip, début]. Le jeu agit dès l'appui, le geste commence donc juste avant son moment utile.
 const ACTIONS: Array[Array] = [[&"PickUp", 0.05], [&"Throw", 0.1], [&"WolfAttack", 0.1], [&"Hit", 0.0]]
@@ -31,6 +41,9 @@ const QUICK: Array[StringName] = [&"Jump", &"Roll", &"WallJump", &"ClimbUp", &"V
 var state: StringName = &"Idle"
 var elapsed: float = 0.0 ## s depuis le début de l'état
 var pace: float = 1.0 ## m/s pour les cycles de marche, cadence pour le reste
+var heading: float = 0.0 ## angle entre le regard et le déplacement, en radians, positif à gauche
+var motion: BodyMotion
+var cycles: GaitCycles
 
 var _player: AnimationPlayer
 var _skeleton: Skeleton3D
@@ -40,6 +53,8 @@ var _body := AnimationNodeTransition.new()
 var _arms := AnimationNodeBlend2.new()
 var _act := AnimationNodeOneShot.new()
 var _hold: float = 0.0
+var _backing: bool = false
+var _back: float = 0.0 ## 0 : bassin vers le déplacement, 1 : à reculons
 var _held: StringName = &""
 
 
@@ -51,6 +66,10 @@ static func make(model: Node3D) -> PlayerAnim:
 	made._skeleton = model.find_children("*", "Skeleton3D")[0]
 	made._left = made._skeleton.find_bone("LeftHand")
 	made._right = made._skeleton.find_bone("RightHand")
+	made.cycles = GaitCycles.of(model)
+	if not made._player.has_animation_library(GaitCycles.LIBRARY):
+		made._player.add_animation_library(GaitCycles.LIBRARY, made.cycles.library)
+	made.motion = BodyMotion.make(model, made.cycles)
 	made.tree_root = made._build()
 	model.add_child(made)
 	made.anim_player = made.get_path_to(made._player)
@@ -65,7 +84,7 @@ func _build() -> AnimationNodeBlendTree:
 	for k: int in STATES.size():
 		var title := STATES[k]
 		_body.set_input_name(k, title)
-		tree.add_node(title, _gait(GAITS[title]) if GAITS.has(title) else _clip(title))
+		tree.add_node(title, _gait(title) if GAITS.has(title) else _clip(title))
 		tree.connect_node(&"corps", k, title)
 		if GAITS.has(title):
 			_body.set_input_reset(k, false) # on ne change pas de pied en prenant un objet
@@ -112,30 +131,96 @@ func _clip(title: StringName, from: float = 0.0) -> AnimationNodeAnimation:
 	return node
 
 
-## Tous les cycles sont ramenés à 1 s : marche et course se mélangent toujours sur le même pied.
-func _gait(cycles: Array) -> AnimationNodeBlendSpace1D:
+## Clips de cette allure présents dans ce modèle ; le loup n'a ni sprint ni pas de côté.
+func _known(list: Array) -> Array:
+	return list.filter(func(cycle: Array) -> bool: return cycles.stride.has(cycle[0]))
+
+
+func _has_around() -> bool:
+	return cycles.stride.has(BACKING[0][0]) and cycles.stride.has(FACING[0][0])
+
+
+## Tous les cycles durent 1 s et partent du pied gauche : ils se mélangent toujours sur le même pied.
+func _gait(gait: StringName) -> AnimationRootNode:
+	var ahead := AnimationNodeBlendSpace1D.new()
+	ahead.min_space = 0.0
+	ahead.max_space = 10.0
+	ahead.sync = true
+	for cycle: Array in _known(GAITS[gait]):
+		ahead.add_blend_point(_cycle(cycle[0]), cycle[1], -1, cycle[0])
+	if not _has_around():
+		return ahead
+	var both := AnimationNodeBlendTree.new()
+	var mix := AnimationNodeBlend2.new()
+	mix.sync = true
+	both.add_node(&"melange", mix)
+	both.add_node(&"face", _family(FACING, ahead))
+	both.add_node(&"recul", _family(BACKING, null))
+	both.connect_node(&"melange", 0, &"face")
+	both.connect_node(&"melange", 1, &"recul")
+	both.connect_node(&"output", 0, &"melange")
+	return both
+
+
+func _family(list: Array[Array], ahead: AnimationRootNode) -> AnimationNodeBlendSpace1D:
 	var space := AnimationNodeBlendSpace1D.new()
-	space.min_space = 0.0
-	space.max_space = 10.0
+	space.min_space = -260.0
+	space.max_space = 260.0
 	space.sync = true
-	for cycle: Array in cycles:
-		var node := _clip(cycle[0])
-		node.use_custom_timeline = true
-		node.stretch_time_scale = true
-		node.timeline_length = 1.0
-		node.loop_mode = Animation.LOOP_LINEAR
-		space.add_blend_point(node, cycle[1], -1, cycle[0])
+	for point: Array in list:
+		space.add_blend_point(ahead if point[0] == &"avant" else _cycle(point[0]), point[1], -1, point[0])
 	return space
 
 
-## Pas par seconde pour que les pieds ne glissent pas à cette vitesse.
-static func cadence(gait: StringName, speed: float) -> float:
-	var slow: Array = GAITS[gait][0]
-	var fast: Array = GAITS[gait][-1]
-	var stride: float = slow[1] * slow[2]
-	if slow != fast:
-		stride = lerpf(stride, fast[1] * fast[2], clampf(inverse_lerp(slow[1], fast[1], speed), 0.0, 1.0))
-	return speed / stride
+func _cycle(title: StringName) -> AnimationNodeAnimation:
+	return _clip("%s/%s" % [GaitCycles.LIBRARY, title])
+
+
+## Mètres parcourus par cycle vers l'avant à cette vitesse.
+func _stride_ahead(gait: StringName, speed: float) -> float:
+	var list := _known(GAITS[gait])
+	var stride: float = cycles.stride[list[0][0]]
+	for k: int in range(1, list.size()):
+		stride = lerpf(stride, cycles.stride[list[k][0]], clampf(inverse_lerp(list[k - 1][1], list[k][1], speed), 0.0, 1.0))
+	return stride
+
+
+## Cadence (cycles par seconde) et mélange pour que les pieds reculent juste à cette vitesse.
+func _set_gait(speed: float, delta: float) -> void:
+	var ahead := _stride_ahead(state, speed)
+	if not _has_around():
+		set("parameters/%s/blend_position" % state, speed)
+		set("parameters/allure/scale", speed / ahead)
+		return
+	var turn := rad_to_deg(heading)
+	if absf(turn) > 109.0:
+		_backing = true
+	elif absf(turn) < 106.0:
+		_backing = false
+	_back = move_toward(_back, 1.0 if _backing else 0.0, delta * 7.0)
+	set("parameters/%s/face/avant/blend_position" % state, speed)
+	var face := _between(FACING, clampf(turn, -110.0, 110.0), ahead)
+	var back := _between(BACKING, clampf(turn if turn < 0.0 else turn - 360.0, -255.0, -105.0), ahead)
+	set("parameters/%s/face/blend_position" % state, face.x)
+	set("parameters/%s/recul/blend_position" % state, back.x)
+	set("parameters/%s/melange/blend_amount" % state, _back)
+	set("parameters/allure/scale", speed * lerpf(face.y, back.y, _back))
+
+
+## Entre deux directions voisines, la part de chaque clip compense sa foulée : ensemble, ils vont
+## exactement dans la direction voulue. Renvoie [position du mélange, cycles par mètre].
+func _between(list: Array[Array], turn: float, ahead: float) -> Vector2:
+	for k: int in list.size() - 1:
+		var from: float = list[k][1]
+		var to: float = list[k + 1][1]
+		if turn < minf(from, to) or turn > maxf(from, to):
+			continue
+		var width := deg_to_rad(absf(to - from))
+		var inside := deg_to_rad(absf(turn - from))
+		var a := sin(width - inside) / sin(width) / (ahead if list[k][0] == &"avant" else cycles.stride[list[k][0]])
+		var b := sin(inside) / sin(width) / (ahead if list[k + 1][0] == &"avant" else cycles.stride[list[k + 1][0]])
+		return Vector2(lerpf(from, to, b / (a + b)), a + b)
+	return Vector2(0.0, 1.0 / ahead)
 
 
 ## `since` : temps déjà passé dans l'état chez celui qui l'envoie ; -1 s'il est décidé ici.
@@ -154,8 +239,7 @@ func show_state(new_state: StringName, new_pace: float, delta: float, since: flo
 		elapsed = since
 	pace = new_pace
 	if GAITS.has(state):
-		set("parameters/%s/blend_position" % state, pace)
-		set("parameters/allure/scale", cadence(state, pace))
+		_set_gait(pace, delta)
 	else:
 		set("parameters/allure/scale", pace)
 
@@ -170,8 +254,10 @@ func show_hold(carrying: bool, heavy: bool, charging: bool, delta: float) -> voi
 	if wanted != &"" and wanted != _held:
 		_held = wanted
 		set("parameters/prise/transition_request", String(wanted))
+	motion.hands_free = wanted == &"" and (GAITS.has(state) or LOOSE.has(state))
 	_hold = move_toward(_hold, 1.0 if wanted != &"" else 0.0, delta * 9.0)
 	set("parameters/bras/blend_amount", _hold)
+	motion.untwist = _hold
 
 
 ## En marchant, seul le haut du corps fait le geste.
