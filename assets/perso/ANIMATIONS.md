@@ -37,13 +37,15 @@ une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cy
   de ces clips, de Walk et de MocapWalkBack. Au-delà de 109°, le bassin passe de l'autre côté et le perso recule.
 - Un pied posé ne bouge plus : la jambe se plie pour rattraper l'écart (`player/body_motion.gd`).
 - Dans les fichiers, mais pas encore utilisées : MocapRunTired, MocapWalkNormal, MocapWalkTired, MocapWalkOld,
-  MocapWalkProud, MocapWalkSad, MocapWalkGiant, MocapWalkHappy, MocapWalkNotConfident, CrouchIdle, CrouchWalk.
+  MocapWalkProud, MocapWalkSad, MocapWalkGiant, MocapWalkHappy, MocapWalkNotConfident, CrouchWalk, Climb (remplacé par ClimbWall).
+- Accroupi : CrouchIdle à l'arrêt, CrouchedWalk (Mixamo) en marchant, foulée de 1,24 m.
 
 ## Gestes Mixamo
-`mixamo_*.res` : 17 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
+`mixamo_*.res` : 18 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
 Joués sur place par `Player.start_work()`, liste dans `PlayerAnim.WORKS` ; bouger ou agir les arrête. À essayer en solo :
 F1 > « Jouer un geste… ». Pour les refaire depuis un nouveau GLB :
 `godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb --clip=JogForward-loop@60:CHEMIN/Jogging_miroir_60fps.fbx --clip="SitTalking-loop:CHEMIN/Sitting Talking.fbx" --clip="CrouchedWalk-loop:CHEMIN/Crouched Walking.fbx"`
+`--garder` ne touche pas aux autres clips et n'ajoute que ceux de `--clip`. Les fichiers de départ sont dans `Bureau/projet village`.
 `--clip` ajoute ou remplace un clip (Trot vient de la version retouchée dans Cascadeur, à 60 images par seconde).
 Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis discuter, Attente, Trot et Course bouclent ; S'asseoir enchaîne sur Assis.
 
@@ -60,6 +62,17 @@ Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis 
 - Demi-tour en courant (`Moves.pivoting`) : il freine face à sa course avec RunStop, puis se retourne vite. Pas pour le loup, ni en
   visant ou en portant lourd. Réglages : `PIVOT_FROM`, `PIVOT_END`, `PIVOT_TIME`, `PIVOT_GRIP` dans `player/moves.gd`.
 - Mesure : `--headless --fixed-fps 60 --path . -- --part=marche --check=DOSSIER [--corps=0]`.
+
+## Jambes droites et trot
+- `GaitCycles.STRAIGHT` : écart des chevilles et ouverture des pieds, pour Walk et JogForward ; la hanche prend la moitié de la rotation.
+- `GaitCycles.BOUNCE` : le trot est joué 1,7 fois plus vite que l'original, donc son rebond est réduit de moitié et le bassin lissé.
+  Sans cela tout le corps tremble. `LANDING` : le pied prend la vitesse du sol avant de se poser.
+
+## Escalade
+- ClimbWall (Mixamo « Climbing Up Wall ») boucle en 2 s, prises à 0,5 m/s. `WallGrips.prepare` le rapproche du mur et note les prises.
+- En jeu, un membre qui tient ne bouge plus ; chaque nouvelle prise est décalée au hasard (`HANDS`, `FEET`).
+- Rebord (`PoseFixes`) : `GRIPS` tourne les mains doigts vers le haut ; `LEDGE_*` relève le bassin et le dos, pour que la cuisse
+  ne colle pas à la poitrine.
 
 ## Mouvement secondaire
 SpringBoneSimulator3D sur Neck -> Head et LowerArm -> Hand, après l'AnimationTree. Réglable au panneau F1. Les ressorts ne

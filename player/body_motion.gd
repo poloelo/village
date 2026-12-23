@@ -32,7 +32,7 @@ const GAZE_LAG: float = 0.12 ## s, retard du regard sur la visée
 ## Virages : le pied en l'air se pose déjà tourné vers là où le corps sera au milieu de l'appui.
 const STANCE: float = 0.3 ## part du cycle entre la pose du pied et le milieu de son appui
 const MAX_LEAD: float = 35.0 ## degrés d'avance au plus
-const APART: float = 0.14 ## m, écart de côté gardé entre les chevilles en tournant : les jambes ne se croisent pas
+const APART: float = 0.19 ## m, écart de côté gardé entre les chevilles en tournant : les jambes ne se croisent pas
 const MAX_YAW: float = 42.0 ## degrés entre un pied posé et l'animation ; au-delà il pivote
 ## Petits pas sur place, quand le corps tourne ou vient de s'arrêter.
 const STEP_AT: float = 12.0 ## degrés d'écart qui font lever le pied pendant qu'il tourne
@@ -49,6 +49,8 @@ var left: float = 0.0
 var right: float = 0.0
 var left_shift := Vector3.ZERO
 var right_shift := Vector3.ZERO
+var grips := Vector4.ZERO ## mains puis pieds qui tiennent le mur, rempli par le clip d'escalade
+var grip: WallGrips
 var twist: float = 0.0 ## angle du bassin dans les pas de côté
 
 var still: bool = false ## immobile, debout : les pieds ne bougent que par petits pas
@@ -122,6 +124,8 @@ func _build(torso: float) -> void:
 		_sides.append(_skeleton.get_bone_global_rest(_legs[-1][2]).basis.inverse() * Vector3.RIGHT)
 	_skeleton.add_child(PoseStep.make("Fondu", _settle))
 	_skeleton.add_child(PoseStep.make("Pieds", _place_feet))
+	grip = WallGrips.new(_skeleton)
+	_skeleton.add_child(PoseStep.make("Prises", func(delta: float) -> void: grip.apply(_skeleton, grips, delta)))
 	_center.top_level = true
 	_center.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_center)

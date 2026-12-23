@@ -1,6 +1,6 @@
 class_name Keyboard
 extends Controller
-## Clavier et souris. Touches physiques : ZQSD / WASD, Maj, Espace, Ctrl (glisser), E (prendre / lâcher),
+## Clavier et souris. Touches physiques : ZQSD / WASD, Maj, Espace, Ctrl (glisser en courant, sinon s'accroupir), E (prendre / lâcher),
 ## F (corde ou capture), clic droit maintenu (lancer), clic gauche (frapper), molette, Échap.
 
 @export var mouse_sensitivity: float = 0.0025
@@ -18,6 +18,7 @@ func think(intent: Intent, _delta: float) -> void:
 	intent.direction = keys.normalized().rotated(Vector3.UP, intent.yaw)
 	intent.run = Input.is_physical_key_pressed(KEY_SHIFT)
 	intent.use = _use_tap or Input.is_physical_key_pressed(KEY_F)
+	intent.crouch = Input.is_physical_key_pressed(KEY_CTRL)
 	_charging = _charging and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	intent.charge = _charge_tap or _charging
 	_use_tap = false

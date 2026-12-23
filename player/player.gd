@@ -13,6 +13,7 @@ signal prop_pushed(prop: Prop, direction: Vector3, speed: float)
 const KNOCK_TIME: float = 0.62 ## s, durée de KnockBack
 const GET_UP_TIME: float = 0.98 ## s, durée de GetUp, comprise dans le temps au sol
 const WOLF_BODY: int = -1
+const CROUCH_SPEED: float = 1.0 ## m/s, accroupi
 const WALK_SPIN: float = 330.0 ## degrés par s, le corps se tourne en marchant
 const RUN_SPIN: float = 480.0
 const STILL_SPIN: float = 170.0
@@ -222,6 +223,11 @@ func is_down() -> bool:
 	return dead or (_down_left > 0.0 if simulated else anim.is_on_ground())
 
 
+## Accroupi tant que Ctrl est tenu, au sol. Pas le loup, ni en portant lourd, ni en armant un lancer.
+func is_crouched() -> bool:
+	return intent.crouch and not is_wolf and not loaded and charge < 0.0 and not is_down() and moves.kind == Moves.Kind.FREE and _air_time <= 0.12
+
+
 ## Renversé par un objet lourd qui arrive dans cette direction.
 func knock(direction: Vector3, seconds: float = 0.0) -> void:
 	_down_left = maxf(_down_left, seconds if seconds > 0.0 else down_time)
@@ -259,7 +265,7 @@ func start_work(title: StringName) -> void:
 func _keep_work() -> void:
 	if work == &"":
 		return
-	if intent.direction != Vector3.ZERO or intent.jump or intent.grab or intent.use or intent.charge or intent.strike \
+	if intent.direction != Vector3.ZERO or intent.crouch or intent.jump or intent.grab or intent.use or intent.charge or intent.strike \
 			or is_down() or carrying or capturing or _air_time > 0.12:
 		work = &""
 	elif anim.state == work and anim.elapsed >= anim.work_length(work) - PlayerAnim.FADE:
@@ -338,6 +344,8 @@ func _physics_process(delta: float) -> void:
 ## Marche, course et chute libre. Il freine plus fort qu'il n'accélère.
 func _walk(direction: Vector3, delta: float) -> void:
 	var speed := settings.run_speed if intent.run else settings.walk_speed
+	if is_crouched():
+		speed = minf(CROUCH_SPEED, settings.walk_speed)
 	speed *= speed_factor * (attack_slow if is_wolf and _strike_left > 0.0 else 1.0)
 	if loaded:
 		speed *= heavy_factor
@@ -465,6 +473,8 @@ func _choose_state(speed: float) -> StringName:
 	var still := speed < 0.15
 	if is_wolf:
 		return &"WolfIdle" if still else &"WolfMove"
+	if is_crouched():
+		return &"CrouchIdle" if still else &"CrouchMove"
 	if loaded:
 		return &"HeavyIdle" if still else &"HeavyMove"
 	if carrying:

@@ -28,7 +28,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
   crêtes, passerelles). Export JSON : `godot --headless --path . --script res://tools/mapgen_export.gd -- --seeds 385,169 --out DOSSIER`
   (`--reference` pour les réglages de la page web), puis `node docs/mapgen/compare.js DOSSIER gen.js` pour chercher un écart.
 - `decor/` : textures, arbres et maisons, à glisser dans une scène. Les PNG de `decor/textures/` se repeignent à la main.
-- `sources/` : fichiers de départ des animations et scènes Cascadeur. Ignoré par Godot et par git.
+- Les fichiers de départ (Blender, Cascadeur, Mixamo) ne sont pas dans le projet : ils sont sur le PC de Paul, `Bureau/projet village`.
 - `tools/village/` : fabrique tout cela (`layout.gd` est le plan). Relancer `build.gd` écrase `village.tscn`.
 
 ## Règles
@@ -40,6 +40,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 ## Se déplacer
 - Clôture : elle se franchit toute seule en courant dessus.
 - Glissade : Ctrl en courant.
+- Accroupi : tenir Ctrl, à l'arrêt ou en marchant (1 m/s). Visuel seulement : la hauteur de collision ne change pas.
 - Escalade : sauter en avançant contre un mur (1,2 s au plus). Au rebord, continuer d'avancer pour se hisser,
   reculer ou Ctrl pour lâcher. Les toits qui dépassent s'attrapent aussi.
 - Saut mural : Espace contre un mur en l'air, une fois par mur avant de retoucher le sol.
@@ -49,7 +50,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - Bac à sable : le parcours est derrière le mur sud, ouvert dans cette situation seulement.
 
 ## Commandes
-ZQSD marcher, Maj courir, Espace sauter, Ctrl glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
+ZQSD marcher, Maj courir, Espace sauter, Ctrl s'accroupir ou glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
 F corde ou capture, Échap libère la souris.
 
 ## Réglages dans l'inspecteur
@@ -65,7 +66,7 @@ F corde ou capture, Échap libère la souris.
 - `player/player.gd` obéit à un `Intent`, rempli par `keyboard.gd` ou par `bots/bot.gd`.
 - `player/moves.gd` : clôture, glissade, escalade, saut mural, réception ; `player/player_anim.gd` : l'AnimationTree.
 - `player/gait_cycles.gd` mesure la foulée de chaque corps au chargement ; `player/body_motion.gd` garde les pieds
-  posés à leur place et ajoute les ressorts de la tête et des mains.
+  posés à leur place et ajoute les ressorts de la tête et des mains ; `player/wall_grips.gd` : prises de l'escalade.
 - Plein écran 1920×1080 ; F11 passe en fenêtre. Deux instances côte à côte : ajouter `--windowed`.
 - Un seul corps de villageois, `perso_meshy.glb` ; en ajouter un à `Player.BODIES` suffit pour que l'hôte tire au sort. Le loup garde `perso.glb`.
   Vitesses et durées des clips : `assets/perso/ANIMATIONS.md`.

@@ -6,7 +6,7 @@ signal host_pressed(lag: float)
 signal join_pressed(address: String)
 signal solo_pressed(kind: Solo.Kind, level: int)
 
-const HELP := "ZQSD : marcher   Maj : courir   Espace : sauter, grimper   Ctrl : glisser   E : prendre / lâcher   Clic droit : lancer   F : corde, capture   Échap : souris"
+const HELP := "ZQSD : marcher   Maj : courir   Espace : sauter, grimper   Ctrl : s'accroupir, glisser en courant   E : prendre / lâcher   Clic droit : lancer   F : corde, capture   Échap : souris"
 
 var _menu := VBoxContainer.new()
 var _notice := Label.new()

@@ -10,7 +10,8 @@ const STATES: Array[StringName] = [&"Idle", &"CarryIdle", &"HeavyIdle", &"WolfId
 	&"Jump", &"Fall", &"Land", &"Roll", &"RunStop", &"Slide", &"WallJump", &"Climb", &"Hang", &"ClimbUp", &"Vault",
 	&"KnockBack", &"Down", &"GetUp", &"Capture",
 	&"CowMilking", &"CrouchIdleMixamo", &"Digging", &"Dropping", &"IdleMixamo", &"JogForward", &"PickFruit", &"PlantTree",
-	&"PullRope", &"RunForward", &"SitDown", &"SitIdle", &"ThrowObject", &"Watering", &"WheelbarrowWalk", &"SitTalking", &"CrouchedWalk"]
+	&"PullRope", &"RunForward", &"SitDown", &"SitIdle", &"ThrowObject", &"Watering", &"WheelbarrowWalk", &"SitTalking", &"CrouchedWalk",
+	&"CrouchIdle", &"CrouchMove"]
 ## Gestes venus de Mixamo, joués sur place : [état, nom affiché]. Convertis par tools/import_mixamo.gd
 const WORKS: Array[Array] = [[&"Digging", "Creuser"], [&"PlantTree", "Planter un arbre"], [&"Watering", "Arroser"],
 	[&"PickFruit", "Cueillir un fruit"], [&"CowMilking", "Traire"], [&"PullRope", "Tirer une corde"],
@@ -18,6 +19,8 @@ const WORKS: Array[Array] = [[&"Digging", "Creuser"], [&"PlantTree", "Planter un
 	[&"SitDown", "S'asseoir"], [&"SitIdle", "Assis"], [&"SitTalking", "Assis, discuter"], [&"CrouchIdleMixamo", "Accroupi"],
 	[&"CrouchedWalk", "Marche accroupie"], [&"IdleMixamo", "Attente"],
 	[&"JogForward", "Trot"], [&"RunForward", "Course"]]
+## États dont le clip porte un autre nom.
+const RENAMED: Dictionary[StringName, StringName] = {&"Climb": WallGrips.CLIP}
 const WORK_LIBRARY: StringName = &"mixamo"
 ## Geste qui suit tout seul un geste terminé.
 const NEXT_WORK: Dictionary[StringName, StringName] = {&"SitDown": &"SitIdle"}
@@ -25,6 +28,7 @@ const NEXT_WORK: Dictionary[StringName, StringName] = {&"SitDown": &"SitIdle"}
 ## La vitesse du sol de chaque clip est mesurée par GaitCycles, elle ne se règle pas ici.
 const GAITS: Dictionary[StringName, Array] = {
 	&"Move": [[&"Walk", 1.5], [&"JogForward", 2.7]],
+	&"CrouchMove": [[&"CrouchedWalk", 1.0]],
 	&"CarryMove": [[&"CarryWalk", 1.4], [&"CarryRun", 4.0]],
 	&"HeavyMove": [[&"HeavyWalk", 1.6]],
 	&"WolfMove": [[&"WolfWalk", 1.6], [&"WolfRun", 4.6]],
@@ -49,7 +53,7 @@ const ARMS: Array[String] = ["LeftShoulder", "LeftUpperArm", "LeftLowerArm", "Le
 	"RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"]
 ## Part du dos prise à la pose de visée ; le reste suit les pas, pour que le haut et le bas restent liés.
 const AIM_BACK: float = 0.65
-const STILL: Array[StringName] = [&"Idle", &"CarryIdle", &"HeavyIdle", &"WolfIdle"]
+const STILL: Array[StringName] = [&"Idle", &"CarryIdle", &"HeavyIdle", &"WolfIdle", &"CrouchIdle"]
 ## Part du regard tournée vers la caméra hors de la visée : la tête annonce la direction.
 const GLANCE: float = 0.55
 const PACE_LAG: float = 0.07 ## s, retard du mélange des allures sur la vitesse
@@ -93,6 +97,7 @@ static func make(model: Node3D) -> PlayerAnim:
 	made._right = made._skeleton.find_bone("RightHand")
 	made._player.add_animation_library(WORK_LIBRARY, load(model.scene_file_path.get_basename().replace("perso/perso", "perso/mixamo") + ".res"))
 	PoseFixes.apply(model) # avant la mesure des pas
+	WallGrips.prepare(made._player.get_animation(WallGrips.CLIP), String(model.get_path_to(made._skeleton)), made._skeleton)
 	made.cycles = GaitCycles.of(model)
 	if not made._player.has_animation_library(GaitCycles.LIBRARY):
 		made._player.add_animation_library(GaitCycles.LIBRARY, made.cycles.library)
@@ -115,7 +120,7 @@ func _build() -> AnimationNodeBlendTree:
 	for k: int in STATES.size():
 		var title := STATES[k]
 		_body.set_input_name(k, title)
-		var clip: StringName = "%s/%s" % [WORK_LIBRARY, title] if is_work(title) else String(title)
+		var clip: StringName = "%s/%s" % [WORK_LIBRARY, title] if is_work(title) else String(RENAMED.get(title, title))
 		tree.add_node(title, _gait(title) if GAITS.has(title) else _clip(clip))
 		tree.connect_node(&"corps", k, title)
 		if GAITS.has(title):
@@ -292,6 +297,7 @@ func show_state(new_state: StringName, new_pace: float, delta: float, since: flo
 		elapsed = since
 	pace = new_pace
 	motion.still = STILL.has(state)
+	motion.grip.climbing = state == &"Climb"
 	if not GAITS.has(state):
 		set("parameters/allure/scale", pace)
 

@@ -3,6 +3,7 @@ extends SceneTree
 ## Écrit une bibliothèque par corps : assets/perso/mixamo_*.res, lue par PlayerAnim.
 ## godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb
 ## --clip=NOM:CHEMIN.fbx (autant de fois que voulu) ajoute un clip ou remplace celui du GLB.
+## --garder : ne touche pas aux clips déjà convertis, ajoute seulement ceux de --clip.
 ## NOM-loop : il boucle ; NOM@60 : 60 images par seconde au lieu de 30.
 
 const BODIES: Array[String] = ["perso_meshy", "perso"]
@@ -34,7 +35,7 @@ func _process(_delta: float) -> bool:
 			_main_bind = _src_bind
 			for clip: StringName in _src_player.get_animation_list():
 				var title := String(clip).trim_suffix("-loop")
-				if not SKIP.has(title):
+				if not SKIP.has(title) and not OS.get_cmdline_user_args().has("--garder"):
 					_keep(title, clip, String(clip).ends_with("-loop"), FPS)
 		elif arg.begins_with("--clip="):
 			extra.append(arg.trim_prefix("--clip="))
@@ -123,14 +124,16 @@ func _convert(body: String) -> void:
 	root.add_child(model)
 	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var bind := _binds(model, skeleton)
-	var library := AnimationLibrary.new()
+	var path := "res://assets/perso/%s.res" % body.replace("perso", "mixamo")
+	var library: AnimationLibrary = load(path) if OS.get_cmdline_user_args().has("--garder") else AnimationLibrary.new()
 	for title: String in _clips:
 		var clip: Array = _clips[title]
 		_src = clip[0]
 		_src_player = clip[1]
 		_src_bind = clip[2]
+		if library.has_animation(title):
+			library.remove_animation(title)
 		library.add_animation(title, _retarget(clip[3], title, clip[4], clip[5], model, skeleton, bind))
-	var path := "res://assets/perso/%s.res" % body.replace("perso", "mixamo")
 	print("%s : %d clips, %s" % [path, library.get_animation_list().size(), error_string(ResourceSaver.save(library, path, ResourceSaver.FLAG_COMPRESS))])
 	model.free()
 
