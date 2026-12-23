@@ -353,6 +353,7 @@ func _physics_process(delta: float) -> void:
 		if player.simulated:
 			player.target = null if player.is_wolf or player.is_down() else find_target(player)
 		player.carrying = held != null
+		player.held = held
 		player.loaded = held != null and (held.lourd or (held.est_corde and held.end_a != null and held.end_a.lourd) or _tows_heavy(held))
 	if me != null:
 		me.watched = _someone_to_watch()

@@ -27,7 +27,7 @@ const UPRIGHT: Dictionary[StringName, float] = {&"Walk": 0.996, &"MocapWalkBack"
 const TOES: Dictionary[StringName, float] = {&"Walk": 15.0, &"MocapWalkBack": 15.0, &"MocapWalkLeft": 15.0, &"MocapWalkRight": 15.0,
 	&"Run": 16.0}
 ## Jambes droites vues de face : [m entre la cheville et le milieu du corps, degrés d'ouverture du pied], pied posé.
-const STRAIGHT: Dictionary[StringName, Array] = {&"Walk": [0.09, 6.0], &"JogForward": [0.055, 5.0]}
+const STRAIGHT: Dictionary[StringName, Array] = {&"JogForward": [0.055, 5.0]}
 const SWING_SIDE: float = 0.35 ## part gardée des écarts de côté du pied en l'air : il passe droit devant, pas en arc de cercle
 const SWING_TURN: float = 0.5 ## idem pour son orientation
 const KNEE_SHARE: float = 0.5 ## part de cette rotation prise à la hanche : le genou suit le pied

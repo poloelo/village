@@ -33,6 +33,7 @@ const GAZE_LAG: float = 0.12 ## s, retard du regard sur la visée
 const STANCE: float = 0.3 ## part du cycle entre la pose du pied et le milieu de son appui
 const MAX_LEAD: float = 35.0 ## degrés d'avance au plus
 const APART: float = 0.19 ## m, écart de côté gardé entre les chevilles en tournant : les jambes ne se croisent pas
+const WIDER: float = 0.02 ## m, écart de côté permis en plus de celui de l'animation quand un pied se pose : il revient près de l'autre dès le premier pas
 const MAX_YAW: float = 42.0 ## degrés entre un pied posé et l'animation ; au-delà il pivote
 ## Petits pas sur place, quand le corps tourne ou vient de s'arrêter.
 const STEP_AT: float = 12.0 ## degrés d'écart qui font lever le pied pendant qu'il tourne
@@ -43,6 +44,7 @@ const LEAN: float = 7.0 ## degrés d'inclinaison du dos dans un virage, au plus
 const TURN_AHEAD: float = 14.0 ## degrés d'avance du buste sur le bassin, au plus
 const HEAD_LENGTH: float = 0.2
 const HAND_LENGTH: float = 0.12
+const MAX_WRIST: float = 60.0 ## degrés, pli du poignet ajouté au plus pour tenir un objet
 
 # Remplis par les pistes des cycles, mélangés par l'AnimationTree ; 0 hors de la marche.
 var left: float = 0.0
@@ -51,6 +53,8 @@ var left_shift := Vector3.ZERO
 var right_shift := Vector3.ZERO
 var grips := Vector4.ZERO ## mains puis pieds qui tiennent le mur, rempli par le clip d'escalade
 var grip: WallGrips
+var carried: Prop ## objet dans les mains : elles restent posées dessus
+var carry_time: float = 0.1 ## s pour que les mains le rejoignent
 var twist: float = 0.0 ## angle du bassin dans les pas de côté
 
 var still: bool = false ## immobile, debout : les pieds ne bougent que par petits pas
@@ -102,6 +106,9 @@ var _fresh: bool = true
 var _limited: Dictionary[int, float] = {}
 var _before: Dictionary[int, Quaternion] = {}
 var _tuned := PackedFloat32Array()
+var _carry: float = 0.0
+var _carry_at := Vector3.ZERO
+var _wrists := Vector3.ZERO
 var _target := Node3D.new() ## point regardé, suit la visée avec un peu de retard
 var _looking := Vector3.ZERO
 var _looks: Array[LookAtModifier3D] = [] ## [cou, tête]
@@ -126,6 +133,7 @@ func _build(torso: float) -> void:
 	_skeleton.add_child(PoseStep.make("Pieds", _place_feet))
 	grip = WallGrips.new(_skeleton)
 	_skeleton.add_child(PoseStep.make("Prises", func(delta: float) -> void: grip.apply(_skeleton, grips, delta)))
+	_skeleton.add_child(PoseStep.make("Porte", _hold_object))
 	_center.top_level = true
 	_center.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_center)
@@ -288,6 +296,9 @@ func _place_feet(delta: float) -> void:
 	else:
 		_stepping = -1
 	var need := 0.0
+	var apart := feet[0].origin.x - feet[1].origin.x # écart voulu par l'animation
+	if not still:
+		apart += left_shift.x - right_shift.x
 	for k: int in 2:
 		var foot := feet[k]
 		if not still:
@@ -329,6 +340,7 @@ func _place_feet(delta: float) -> void:
 			var other := feet[1 - k].origin.x + (0.0 if k == 1 else (world.basis.inverse() * _slip[1]).x)
 			var gap := side * (foot.origin.x + ahead.x - other)
 			ahead.x += side * maxf(APART - gap, 0.0) * minf(absf(spin), 1.0)
+			ahead.x -= side * maxf(gap - maxf(apart + WIDER, APART), 0.0) * (1.0 - smoothstep(2.0, 3.0, _speed)) # à la marche seulement
 			var goal := world.basis * ahead.limit_length(MAX_SLIP * 0.8)
 			if catching:
 				var now := world * foot.origin
@@ -359,6 +371,32 @@ func _place_feet(delta: float) -> void:
 	for k: int in 2:
 		_bend_leg(k, feet[k], _yaw[k])
 	_aim_gaze(delta)
+
+
+## L'objet suit les mains avec du retard, surtout s'il est lourd : les bras se tendent vers lui au lieu de se fermer dans le vide.
+func _hold_object(delta: float) -> void:
+	if is_instance_valid(carried):
+		_carry_at = carried.get_global_transform_interpolated().origin
+		_wrists = carried.poignets
+		_carry = move_toward(_carry, 1.0, delta / maxf(carry_time, 0.01))
+	else:
+		_carry = move_toward(_carry, 0.0, delta * 9.0)
+	if _carry <= 0.0:
+		return
+	var center := _skeleton.get_global_transform_interpolated().affine_inverse() * _carry_at
+	for k: int in 2:
+		var side := 1.0 if k == 0 else -1.0
+		var hand := _skeleton.get_bone_global_pose(grip._bones[k][2]).origin
+		var goal := center + Vector3(side * _wrists.x, _wrists.y, _wrists.z)
+		goal.y = maxf(goal.y, 0.06) # pas dans le sol
+		WallGrips._reach(_skeleton, grip._bones[k], (goal - hand) * smoothstep(0.0, 1.0, _carry), side, INF)
+		# Les doigts passent sous l'objet ou le long de ses côtés, au lieu de pendre.
+		var bone := grip._bones[k][2]
+		var turn := _skeleton.get_bone_global_pose(bone).basis.get_rotation_quaternion()
+		var fingers := Quaternion(turn * Vector3.UP, Vector3(-side * 0.25, 0.1, 1.0).normalized())
+		var part := smoothstep(0.0, 1.0, _carry) * minf(1.0, deg_to_rad(MAX_WRIST) / maxf(fingers.get_angle(), 0.01))
+		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone)).basis.get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(bone, above.inverse() * Quaternion.IDENTITY.slerp(fingers, part) * turn)
 
 
 static func _flat_angle(way: Vector3) -> float:

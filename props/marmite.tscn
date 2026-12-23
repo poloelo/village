@@ -49,6 +49,7 @@ mass = 14.0
 physics_material_override = SubResource("s0")
 angular_damp = 1.0
 script = ExtResource("e0")
+poignets = Vector3(0.33, 0.02, -0.04)
 title = "la marmite"
 lourd = true
 bruyant = true

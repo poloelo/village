@@ -37,6 +37,7 @@ mass = 2.0
 physics_material_override = SubResource("s0")
 angular_damp = 1.0
 script = ExtResource("e0")
+poignets = Vector3(0.25, -0.03, -0.04)
 title = "la corde"
 inflammable = true
 est_corde = true

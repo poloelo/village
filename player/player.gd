@@ -42,6 +42,7 @@ var intent := Intent.new()
 var settings: Settings
 var target: Prop ## objet à portée de main, tenu à jour par la session
 var carrying: bool = false ## tenu à jour par la session
+var held: Prop ## l'objet porté, tenu à jour par la session
 var loaded: bool = false ## porte ou tire un objet lourd
 var is_wolf: bool = false ## rôle et état fixés par la manche
 var dead: bool = false
@@ -75,6 +76,7 @@ var _strike_left: float = 0.0
 var _down_left: float = 0.0
 var _down_for: float = 0.0 ## s depuis le choc
 var _had_prop: bool = false
+var _grabbed_for: float = 0.0 ## s depuis la prise
 var _throws: int = 0 ## gestes faits : un nombre qui change relance le geste chez les autres
 var _strikes: int = 0
 
@@ -209,9 +211,16 @@ func aim() -> Vector3:
 
 
 ## Où l'objet porté est attiré : entre les deux mains, ou dans le dos si elles sont prises.
+## Vrai pendant qu'il soulève l'objet qu'il vient de prendre.
+func is_lifting() -> bool:
+	return carrying and _grabbed_for < 0.8
+
+
 func hold_point() -> Vector3:
 	if PlayerAnim.HANDS_BUSY.has(anim.state):
 		return global_position - facing() * 0.35 + Vector3.UP * 1.1
+	if carrying and held != null and _grabbed_for < PlayerAnim.grab_time(loaded):
+		return held.global_position # il attend que les mains arrivent
 	return anim.hands()
 
 
@@ -485,8 +494,14 @@ func _choose_state(speed: float) -> StringName:
 ## Bras et prise : déduits de la même façon sur tous les écrans.
 func _dress_arms(delta: float) -> void:
 	if carrying and not _had_prop:
-		anim.act(&"PickUp")
+		anim.act(&"PickUp", PlayerAnim.GRAB_PACE[int(loaded)])
+		_grabbed_for = 0.0
 	_had_prop = carrying
+	_grabbed_for += delta
+	if carrying and _grabbed_for >= PlayerAnim.grab_time(loaded) and _grabbed_for - delta < PlayerAnim.grab_time(loaded):
+		anim.pace_act(PlayerAnim.LIFT_PACE[int(loaded)]) # il se relève au rythme de l'objet
+	anim.motion.carried = held if carrying and charge < 0.0 and not PlayerAnim.HANDS_BUSY.has(anim.state) and not PlayerAnim.ON_GROUND.has(anim.state) else null
+	anim.motion.carry_time = PlayerAnim.grab_time(loaded)
 	anim.motion.aim = aim()
 	anim.show_hold(carrying, loaded, charge >= 0.0, delta)
 

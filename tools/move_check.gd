@@ -422,7 +422,7 @@ func _hands() -> void:
 		_put(Vector3(0, 0.02, 17), Vector3.FORWARD)
 		prop.put(_s.me.hold_point())
 		prop.set_holder(_s.me)
-		await _wait(0.8)
+		await _wait(1.6) # le temps de se relever
 		var still := prop.global_position.distance_to(_s.me.anim.hands())
 		await _photo("porter_" + title)
 		_hold([KEY_SHIFT, KEY_W])

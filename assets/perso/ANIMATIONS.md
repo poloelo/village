@@ -36,18 +36,22 @@ une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cy
   MocapWalkRight sont des marches vers l'avant, bassin tourné de 80° : le buste compense. Les biais sont fabriqués à partir
   de ces clips, de Walk et de MocapWalkBack. Au-delà de 109°, le bassin passe de l'autre côté et le perso recule.
 - Un pied posé ne bouge plus : la jambe se plie pour rattraper l'écart (`player/body_motion.gd`).
+- En marchant, un pied se pose au plus 2 cm plus loin de l'autre que dans l'animation (`BodyMotion.WIDER`) : après un virage, ils se rapprochent vite.
+- Objet porté : les mains le suivent (`BodyMotion._hold_object`), à la place donnée par `poignets` sur chaque objet. Cadences dans `PlayerAnim.GRAB_PACE` et `LIFT_PACE`.
 - Dans les fichiers, mais pas encore utilisées : MocapRunTired, MocapWalkNormal, MocapWalkTired, MocapWalkOld,
   MocapWalkProud, MocapWalkSad, MocapWalkGiant, MocapWalkHappy, MocapWalkNotConfident, CrouchWalk, Climb (remplacé par ClimbWall).
 - Accroupi : CrouchIdle à l'arrêt, CrouchedWalk (Mixamo) en marchant, foulée de 1,24 m.
 
 ## Gestes Mixamo
-`mixamo_*.res` : 18 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
+`mixamo_*.res` : 19 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
 Joués sur place par `Player.start_work()`, liste dans `PlayerAnim.WORKS` ; bouger ou agir les arrête. À essayer en solo :
 F1 > « Jouer un geste… ». Pour les refaire depuis un nouveau GLB :
 `godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb --clip=JogForward-loop@60:CHEMIN/Jogging_miroir_60fps.fbx --clip="SitTalking-loop:CHEMIN/Sitting Talking.fbx" --clip="CrouchedWalk-loop:CHEMIN/Crouched Walking.fbx"`
 `--garder` ne touche pas aux autres clips et n'ajoute que ceux de `--clip`. Les fichiers de départ sont dans `Bureau/projet village`.
 `--clip` ajoute ou remplace un clip (Trot vient de la version retouchée dans Cascadeur, à 60 images par seconde).
-Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis discuter, Attente, Trot et Course bouclent ; S'asseoir enchaîne sur Assis.
+Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis discuter, Attente, Trot, Course et Envie pressante bouclent ; S'asseoir enchaîne sur Assis.
+`i_need_to_pee_animation` (« Envie pressante ») est une blague : l'essai de marche à jambes serrées, figé en geste.
+Il ne vient pas de Mixamo : sans `--garder`, l'import le perdrait.
 
 ## Visée et retouches
 - `player/pose_fixes.gd` : degrés ajoutés aux pistes de certains os, au chargement, sur tous les corps. Les .glb ne changent pas.
@@ -64,7 +68,7 @@ Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis 
 - Mesure : `--headless --fixed-fps 60 --path . -- --part=marche --check=DOSSIER [--corps=0]`.
 
 ## Jambes droites et trot
-- `GaitCycles.STRAIGHT` : écart des chevilles et ouverture des pieds, pour Walk et JogForward ; la hanche prend la moitié de la rotation.
+- `GaitCycles.STRAIGHT` : écart des chevilles et ouverture des pieds, pour JogForward seulement ; la hanche prend la moitié de la rotation.
 - `GaitCycles.BOUNCE` : le trot est joué 1,7 fois plus vite que l'original, donc son rebond est réduit de moitié et le bassin lissé.
   Sans cela tout le corps tremble. `LANDING` : le pied prend la vitesse du sol avant de se poser.
 

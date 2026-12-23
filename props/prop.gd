@@ -11,6 +11,8 @@ extends RigidBody3D
 @export var inflammable: bool = false ## sans effet dans ce test
 @export var bruyant: bool = false ## sans effet dans ce test
 @export var attachable: bool = false ## une corde peut s'y fixer
+@export_group("Prise")
+@export var poignets := Vector3(0.18, -0.05, 0.0) ## m, place des poignets depuis le centre : de côté, en hauteur, vers l'avant
 @export_group("Corde")
 @export var est_corde: bool = false ## cet objet relie deux objets attachables
 @export var longueur: float = 2.5 ## m
@@ -143,7 +145,7 @@ func _simulate() -> void:
 
 ## Principe de _handle_grab : la vitesse vise le point de portage au lieu d'y téléporter l'objet.
 func _carry_velocity(current: Vector3) -> Vector3:
-	var wanted := (holder.hold_point() - global_position) * (9.0 if lourd else 14.0) + holder.velocity
+	var wanted := (holder.hold_point() - global_position) * (9.0 if lourd else 14.0) * (1.6 if holder.is_lifting() else 1.0) + holder.velocity
 	return current.lerp(wanted.limit_length(12.0), 0.25 if lourd else 0.4)
 
 

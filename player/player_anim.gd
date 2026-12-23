@@ -11,14 +11,14 @@ const STATES: Array[StringName] = [&"Idle", &"CarryIdle", &"HeavyIdle", &"WolfId
 	&"KnockBack", &"Down", &"GetUp", &"Capture",
 	&"CowMilking", &"CrouchIdleMixamo", &"Digging", &"Dropping", &"IdleMixamo", &"JogForward", &"PickFruit", &"PlantTree",
 	&"PullRope", &"RunForward", &"SitDown", &"SitIdle", &"ThrowObject", &"Watering", &"WheelbarrowWalk", &"SitTalking", &"CrouchedWalk",
-	&"CrouchIdle", &"CrouchMove"]
+	&"CrouchIdle", &"CrouchMove", &"i_need_to_pee_animation"]
 ## Gestes venus de Mixamo, joués sur place : [état, nom affiché]. Convertis par tools/import_mixamo.gd
 const WORKS: Array[Array] = [[&"Digging", "Creuser"], [&"PlantTree", "Planter un arbre"], [&"Watering", "Arroser"],
 	[&"PickFruit", "Cueillir un fruit"], [&"CowMilking", "Traire"], [&"PullRope", "Tirer une corde"],
 	[&"WheelbarrowWalk", "Pousser une brouette"], [&"Dropping", "Poser un objet"], [&"ThrowObject", "Lancer un objet"],
 	[&"SitDown", "S'asseoir"], [&"SitIdle", "Assis"], [&"SitTalking", "Assis, discuter"], [&"CrouchIdleMixamo", "Accroupi"],
 	[&"CrouchedWalk", "Marche accroupie"], [&"IdleMixamo", "Attente"],
-	[&"JogForward", "Trot"], [&"RunForward", "Course"]]
+	[&"JogForward", "Trot"], [&"RunForward", "Course"], [&"i_need_to_pee_animation", "Envie pressante"]]
 ## États dont le clip porte un autre nom.
 const RENAMED: Dictionary[StringName, StringName] = {&"Climb": WallGrips.CLIP}
 const WORK_LIBRARY: StringName = &"mixamo"
@@ -48,6 +48,10 @@ const LOOSE: Array[StringName] = [&"Idle", &"WolfIdle", &"Jump", &"Fall", &"Land
 const HOLDS: Array[StringName] = [&"CarryIdle", &"HeavyIdle", &"ThrowReady"]
 ## Gestes brefs : [clip, début]. Le jeu agit dès l'appui, le geste commence donc juste avant son moment utile.
 const ACTIONS: Array[Array] = [[&"PickUp", 0.05], [&"Throw", 0.1], [&"WolfAttack", 0.1], [&"Hit", 0.0]]
+## Prendre un objet : cadence du geste, léger puis lourd, et moment du clip où les mains sont en bas.
+const GRAB_PACE: Array[float] = [0.75, 0.5]
+const LIFT_PACE: Array[float] = [0.5, 0.3] ## cadence en se relevant
+const GRAB_AT: float = 0.13
 const BACK: Array[String] = ["Spine", "Chest"]
 const ARMS: Array[String] = ["LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand", "Neck", "Head",
 	"RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"]
@@ -147,7 +151,9 @@ func _build() -> AnimationNodeBlendTree:
 	_act.fadeout_time = 0.15
 	tree.add_node(&"geste", _act)
 	tree.connect_node(&"geste", 0, &"bras")
-	tree.connect_node(&"geste", 1, &"choix")
+	tree.add_node(&"cadence", AnimationNodeTimeScale.new())
+	tree.connect_node(&"cadence", 0, &"choix")
+	tree.connect_node(&"geste", 1, &"cadence")
 	tree.connect_node(&"output", 0, &"geste")
 	_filter(_spine, BACK)
 	_filter(_arms, ARMS)
@@ -333,10 +339,20 @@ func show_hold(carrying: bool, heavy: bool, charging: bool, delta: float) -> voi
 
 
 ## En marchant, seul le haut du corps fait le geste.
-func act(title: StringName) -> void:
+func act(title: StringName, speed: float = 1.0) -> void:
+	set("parameters/cadence/scale", speed)
 	_act.filter_enabled = not String(state).ends_with("Idle")
 	set("parameters/choix/transition_request", String(title))
 	set("parameters/geste/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+func pace_act(speed: float) -> void:
+	set("parameters/cadence/scale", speed)
+
+
+## Temps entre l'appui et les mains sur l'objet.
+static func grab_time(heavy: bool) -> float:
+	return (GRAB_AT - 0.05) / GRAB_PACE[int(heavy)] # PickUp commence à 0,05
 
 
 func stop_act() -> void:

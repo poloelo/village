@@ -46,6 +46,7 @@ mass = 18.0
 physics_material_override = SubResource("s0")
 angular_damp = 1.0
 script = ExtResource("e0")
+poignets = Vector3(0.26, -0.19, -0.1)
 title = "la bûche"
 lourd = true
 inflammable = true
