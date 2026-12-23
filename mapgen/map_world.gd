@@ -10,13 +10,15 @@ const TREES: String = "res://decor/arbres/"
 const NEAR: float = 75.0 ## m, au-delà les arbres deviennent des silhouettes
 const EDGE: float = 1.0 ## cases entre le mur invisible et le bord
 
-@export var settings: MapGenSettings
+@export var saved_settings: MapGenSettings ## le fichier ; le panneau F2 y enregistre
 ## Le mesh de roche du mont, origine au milieu de la place. Vide : une masse provisoire.
 @export var massif_scene: PackedScene
 
+var settings: MapGenSettings ## valeurs en cours
 var map: MapGenerator
 var shape: MapShape
-var is_ready: bool = false
+var is_ready: bool = false ## une carte est posée
+var is_busy: bool = false ## une autre se calcule
 
 var _ground: MapGround
 var _parts: Dictionary[Vector2i, Dictionary] = {}
@@ -26,10 +28,17 @@ var _far_plants: Dictionary[Vector2i, Dictionary] = {}
 var _massif := PackedVector3Array()
 var _horizon := PackedVector3Array()
 var _trunks: Dictionary[int, CylinderShape3D] = {}
+var _again: bool = false
 
 
 func _ready() -> void:
-	await rebuild()
+	if settings == null:
+		settings = saved_settings.copy() if saved_settings != null else MapGenSettings.new()
+	if get_parent() is Session:
+		var panel := MapPanel.new()
+		panel.name = "Reglages"
+		add_child(panel, false, INTERNAL_MODE_BACK)
+	rebuild()
 
 
 ## Hauteur du sol, chemins et talus compris.
@@ -37,16 +46,30 @@ func ground_at(x: float, z: float) -> float:
 	return shape.ground(x, z)
 
 
+## Fabrique la carte des réglages en cours. L'ancienne reste en place pendant le calcul.
 func rebuild() -> void:
+	if is_busy:
+		_again = true # les réglages ont encore changé : on recommencera
+		return
+	is_busy = true
+	var wait: CanvasLayer = null if is_ready else _show_wait()
+	while true:
+		_again = false
+		var made: Array = []
+		var task := WorkerThreadPool.add_task(_compute.bind(settings.copy(), made))
+		while not WorkerThreadPool.is_task_completed(task):
+			await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(task)
+		if _again:
+			continue
+		map = made[0]
+		shape = made[1]
+		break
 	is_ready = false
-	var wait := _show_wait()
 	for child: Node in get_children():
 		if child != wait:
+			remove_child(child)
 			child.queue_free()
-	var task := WorkerThreadPool.add_task(_compute)
-	while not WorkerThreadPool.is_task_completed(task):
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
 	_build_ground()
 	_build_rocks()
 	_build_plants(_plants, true)
@@ -55,8 +78,10 @@ func rebuild() -> void:
 	_build_decks()
 	_build_edge()
 	_set_starts()
-	wait.queue_free()
+	if wait != null:
+		wait.queue_free()
 	is_ready = true
+	is_busy = false
 	finished.emit()
 
 
@@ -80,13 +105,15 @@ func _show_wait() -> CanvasLayer:
 
 # --- Calcul, dans un autre fil --------------------------------------------
 
-func _compute() -> void:
-	map = MapGenerator.make(settings)
-	shape = MapShape.new(map)
-	_ground = MapGround.new(shape)
-	var dice := MapNoise.Dice.new(settings.map_seed + 1)
-	_rocks = MapRocks.place(shape, dice)
-	_plants = MapForest.plant(shape, dice)
+## Ne touche ni à `map` ni à `shape`, que le jeu lit encore.
+func _compute(from: MapGenSettings, made: Array) -> void:
+	var new_map := MapGenerator.make(from)
+	var new_shape := MapShape.new(new_map)
+	made.append_array([new_map, new_shape])
+	_ground = MapGround.new(new_shape)
+	var dice := MapNoise.Dice.new(from.map_seed + 1)
+	_rocks = MapRocks.place(new_shape, dice)
+	_plants = MapForest.plant(new_shape, dice)
 	_far_plants = MapForest.plant_beyond(_ground, dice)
 	_massif = _ground.massif()
 	_horizon = _ground.horizon()

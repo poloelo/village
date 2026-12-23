@@ -23,7 +23,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - `main.tscn` (F5) : la cour de test. Les tests automatiques s'y déroulent.
 - `village.tscn` (l'ouvrir puis F6) : le village et sa forêt, mêmes menus et mêmes règles.
   En ligne, tout le monde doit lancer la même scène.
-- `carte.tscn` (l'ouvrir puis F6) : la carte générée, en cours. Nœud `Carte`, propriété `Settings` : graine et réglages.
+- `carte.tscn` (l'ouvrir puis F6) : la carte générée, en cours. F2 : panneau de réglages. Valeurs enregistrées : `carte_reglages.tres`.
   Voir « Carte générée » plus bas. `village.tscn` reste la carte de référence tant que celle-ci n'est pas validée.
 - `decor/` : textures, arbres et maisons, à glisser dans une scène. Les PNG de `decor/textures/` se repeignent à la main.
 - Les fichiers de départ (Blender, Cascadeur, Mixamo) ne sont pas dans le projet : ils sont sur le PC de Paul, `Bureau/projet village`.
@@ -37,10 +37,13 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
   Garder un `MeshInstance3D` et des `CollisionShape3D` dans la scène : la carte les reprend tels quels, étirés à la taille de l'à-pic.
 - Roche du mont : pas de terrain dessous. Mettre sa scène dans `Massif Scene` du nœud `Carte` ; vide, une masse provisoire la remplace.
 - `tools/mapgen_assets.gd` a fabriqué ces pièces et `carte.tscn`. Le relancer les écrase.
+- Panneau (F2, au menu ou en solo) : curseurs, graine (R : au hasard), note de chaque critère, lieux sans place, vue d'ensemble (V).
+  « Enregistrer ces réglages » écrit `carte_reglages.tres`, qui sert à chaque lancement : à envoyer aux autres joueurs avec le projet.
+- Meilleures graines : `godot --headless --path . --script res://tools/mapgen_search.gd -- --count 300`
 - Contrôle (collision, pente des chemins, rien en travers) : `godot --headless --path . --script res://tools/mapgen_check.gd -- --seeds 26,42`
 - Export JSON : `godot --headless --path . --script res://tools/mapgen_export.gd -- --seeds 385,169 --out DOSSIER`
   (`--reference` pour les réglages de la page web), puis `node docs/mapgen/compare.js DOSSIER gen.js` pour chercher un écart.
-- Pas encore : bâtiments, lanternes, panneau de réglages, choix de la graine en ligne. Les bots y marchent, sans sauter ni grimper.
+- Pas encore : bâtiments, lanternes, envoi de la graine par l'hôte (en ligne, chacun doit avoir le même `carte_reglages.tres`). Les bots y marchent, sans sauter ni grimper.
 
 ## Règles
 - Loup : clic gauche pour frapper (1 PV). Il gagne s'il élimine les villageois.
