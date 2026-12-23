@@ -42,12 +42,15 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - Roche du mont : pas de terrain dessous. Mettre sa scène dans `Massif Scene` du nœud `Carte` ; vide, une masse provisoire la remplace.
 - `tools/mapgen_assets.gd` a fabriqué ces pièces et `carte.tscn`. Le relancer les écrase.
 - Panneau (F2, au menu ou en solo) : curseurs, graine (R : au hasard), note de chaque critère, lieux sans place, vue d'ensemble (V).
-  « Enregistrer ces réglages » écrit `carte_reglages.tres`, qui sert à chaque lancement : à envoyer aux autres joueurs avec le projet.
+  « Enregistrer ces réglages » écrit `carte_reglages.tres`, qui sert à chaque lancement.
 - Meilleures graines : `godot --headless --path . --script res://tools/mapgen_search.gd -- --count 300`
 - Contrôle (collision, pente des chemins, rien en travers, chaque bâtiment posé et accessible à pied) : `godot --headless --path . --script res://tools/mapgen_check.gd -- --seeds 26,42`
 - Export JSON : `godot --headless --path . --script res://tools/mapgen_export.gd -- --seeds 385,169 --out DOSSIER`
   (`--reference` pour les réglages de la page web), puis `node docs/mapgen/compare.js DOSSIER gen.js` pour chercher un écart.
-- Pas encore : envoi de la graine par l'hôte (en ligne, chacun doit avoir le même `carte_reglages.tres`). Les bots y marchent, sans sauter ni grimper.
+- En ligne : l'hôte choisit sa carte au menu (F2) puis héberge. Il envoie graine et réglages ; chaque invité fabrique la même carte,
+  vérifie qu'elle est identique, puis entre. La manche ne part pas tant que quelqu'un charge. Le panneau reste fermé en ligne.
+  `-- --host --graine=42` : héberger directement avec cette graine.
+- Pas encore : travailler dans les lieux. Les bots y marchent, sans sauter ni grimper.
 
 ## Règles
 - Loup : clic gauche pour frapper (1 PV). Il gagne s'il élimine les villageois.
@@ -102,5 +105,6 @@ F corde ou capture, Échap libère la souris.
 - `tools/feel_check.gd` : glisse des pieds, ressorts, et 15 minutes de touches au hasard, pour chaque corps.
 - `tools/work_check.gd` : chaque geste Mixamo, pour chaque corps.
 - `tools/body_check.gd` : deux instances en ligne, même corps pour le même joueur sur chaque écran.
+- `tools/map_net_check.gd` : trois instances de `carte.tscn`, chacun reçoit la carte de l'hôte.
 - `tools/round_check.gd` : trois instances en ligne. `tools/net_check.gd` : ses outils ;
   ses propres scénarios à deux visaient l'ancienne pièce.

@@ -224,7 +224,7 @@ func _input(event: InputEvent) -> void:
 
 ## Une partie en ligne est ouverte : la carte ne doit pas changer chez un seul joueur.
 func _is_allowed() -> bool:
-	return _world.is_ready and (_session.solo.active or not _session.running)
+	return _world.is_ready and (_session.solo.active or multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
 
 
 func toggle() -> void:

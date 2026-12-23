@@ -39,6 +39,7 @@ var _again: bool = false
 func _ready() -> void:
 	if settings == null:
 		settings = saved_settings.copy() if saved_settings != null else MapGenSettings.new()
+		settings.map_seed = int(Session.arg("graine", str(settings.map_seed)))
 	if get_parent() is Session:
 		var panel := MapPanel.new()
 		panel.name = "Reglages"
@@ -51,14 +52,46 @@ func ground_at(x: float, z: float) -> float:
 	return shape.ground(x, z)
 
 
-## Fabrique la carte des réglages en cours. L'ancienne reste en place pendant le calcul.
-func rebuild() -> void:
+## Attend que la carte soit posée.
+func settle() -> void:
+	while is_busy or not is_ready:
+		await get_tree().process_frame
+
+
+## Passe à la carte de l'hôte, sauf si c'est déjà la même.
+func use(wanted: MapGenSettings) -> void:
+	if is_busy or not is_ready or map.o.pack() != wanted.pack():
+		settings.take(wanted)
+		rebuild(true)
+	await settle()
+
+
+## De quoi vérifier que deux PC ont la même carte : le calcul au bit près, puis la place de chaque bâtiment.
+func proof() -> Array:
+	var spots := PackedVector3Array()
+	for site: Dictionary in shape.sites:
+		spots.append((site.at as Transform3D).origin)
+	return [hash([map.hm, map.bio, map.water, map.road]), spots]
+
+
+func agrees(other: Array) -> bool:
+	var mine := proof()
+	if other.size() != 2 or mine[0] != other[0] or mine[1].size() != other[1].size():
+		return false
+	for k: int in mine[1].size():
+		if mine[1][k].distance_to(other[1][k]) > 0.3:
+			return false
+	return true
+
+
+## Fabrique la carte des réglages en cours. L'ancienne reste en place pendant le calcul, cachée si `hidden`.
+func rebuild(hidden: bool = false) -> void:
 	if is_busy:
 		_again = true # les réglages ont encore changé : on recommencera
 		return
 	is_busy = true
 	MapSites.measure()
-	var wait: CanvasLayer = null if is_ready else _show_wait()
+	var wait: CanvasLayer = null if is_ready and not hidden else _show_wait()
 	while true:
 		_again = false
 		var made: Array = []

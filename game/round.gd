@@ -107,7 +107,7 @@ func player_left(id: int) -> void:
 
 
 func start(wolf_peer: int) -> void:
-	if not session.is_host() or phase != Phase.LOBBY or order.size() < 2 or not order.has(wolf_peer):
+	if not session.is_host() or phase != Phase.LOBBY or not session.loading.is_empty() or order.size() < 2 or not order.has(wolf_peer):
 		return
 	for prop: Prop in session.props:
 		prop.reset()

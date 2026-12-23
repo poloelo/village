@@ -79,14 +79,15 @@ func refresh(state: Round) -> void:
 	_panel.visible = lobby or over
 	_pick.visible = lobby and host
 	_start.visible = lobby and host
-	_start.disabled = state.order.size() < 2
+	var late := state.session.loading.size()
+	_start.disabled = state.order.size() < 2 or late > 0
 	_replay.visible = over and host
 	_quit.visible = over and state.session.solo.active
 	_gauge.visible = state.capture > 0.0
 	_gauge.value = state.capture
 	if lobby:
 		_title.text = "%d joueur%s sur 3\n%s" % [state.order.size(), "s" if state.order.size() > 1 else "",
-			"Qui est le loup ?" if host else "L'hôte choisit le loup..."]
+			"L'hôte choisit le loup..." if not host else ("Qui est le loup ?" if late == 0 else "%d en train de charger la partie..." % late)]
 		if _listed != state.order:
 			_list_players(state)
 	elif over:

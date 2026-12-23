@@ -101,6 +101,27 @@ func take(other: MapGenSettings) -> void:
 	weights = other.weights.duplicate()
 
 
+## Tout ce qui décide de la carte, pour l'envoyer aux invités.
+func pack() -> Array:
+	var values: Array = [map_seed]
+	for property: StringName in JS_NAMES:
+		values.append(get(property))
+	return values
+
+
+## Une carte démesurée figerait l'invité : la taille reste dans les bornes des curseurs.
+static func unpack(values: Array) -> MapGenSettings:
+	var made := MapGenSettings.new()
+	if values.size() == JS_NAMES.size() + 1:
+		made.map_seed = int(values[0])
+		for k: int in JS_NAMES.size():
+			var property: StringName = JS_NAMES.keys()[k]
+			made.set(property, type_convert(values[k + 1], typeof(made.get(property))))
+	made.width = clampi(made.width, 60, 240)
+	made.height = clampi(made.height, 50, 200)
+	return made
+
+
 func from_js(values: Dictionary) -> void:
 	for property: StringName in JS_NAMES:
 		if values.has(JS_NAMES[property]):
