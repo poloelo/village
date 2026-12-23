@@ -463,8 +463,9 @@ function generate(seedIn, optsIn) {
     if (dn2.length) put('nassesBas', 'Nasses du bas', dn2[Math.floor(dn2.length / 2)]);
   }
   // lac et étang
-  let lp = null, ld = Infinity;
-  for (let i = 0; i < N; i++) if (walk(i) && water[i] === 0) { const x = i % W, y = (i / W) | 0; if (near(x, y, 1, j => water[j] === 1)) { const d = Math.hypot(x - cx, y - cy) + rand() * 3; if (d < ld) { ld = d; lp = { x, y }; } } }
+  let lp = null, ld = Infinity, lakeH = Infinity;
+  for (let i = 0; i < N; i++) if (water[i] === 1) lakeH = Math.min(lakeH, hm[i]);
+  for (let i = 0; i < N; i++) if (walk(i) && water[i] === 0) { const x = i % W, y = (i / W) | 0; if (near(x, y, 1, j => water[j] === 1)) { let d = Math.hypot(x - cx, y - cy) + rand() * 3; if (o.strata > 0) d += Math.max(0, hm[i] - lakeH - 2) * 3; if (d < ld) { ld = d; lp = { x, y }; } } }
   put('lac', 'Ponton du lac', lp);
   if (lp) put('pecheurM', 'Maison du pêcheur', pick((x, y, i) => walk(i) && !isF(i) && dist({ x, y }, lp) >= 2 && dist({ x, y }, lp) <= 4 && water[i] === 0, () => 0, 400), { bat: true, maisonIsolee: true });
   let ep = null, ed = Infinity;

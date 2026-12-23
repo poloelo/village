@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://decor/maisons/maison_5.tscn" id="1_8wbw2"]
+[ext_resource type="PackedScene" path="res://decor/maisons/foin.tscn" id="2_2wuhg"]
+[ext_resource type="PackedScene" path="res://decor/maisons/charrette.tscn" id="3_6mghn"]
+
+[node name="Ferme" type="StaticBody3D" unique_id=1164229079]
+
+[node name="Maison5" type="StaticBody3D" parent="." unique_id=1060415103 instance=ExtResource("1_8wbw2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+
+[node name="Foin" type="StaticBody3D" parent="." unique_id=721989479 instance=ExtResource("2_2wuhg")]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, 3.4, 0, -1.8)
+
+[node name="Foin2" type="StaticBody3D" parent="." unique_id=1869164154 instance=ExtResource("2_2wuhg")]
+transform = Transform3D(0.57357645, 0, 0.81915206, 0, 1, 0, -0.81915206, 0, 0.57357645, 4.9, 0, -0.6)
+
+[node name="Charrette" type="StaticBody3D" parent="." unique_id=108778534 instance=ExtResource("3_6mghn")]
+transform = Transform3D(0.34202015, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, 0.34202015, 4.2, 0, 2.2)

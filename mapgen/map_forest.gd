@@ -91,7 +91,7 @@ static func _spot(shape: MapShape, x: int, y: int, dice: MapNoise.Dice) -> Vecto
 
 static func _fits(shape: MapShape, spot: Vector3, gap: float, steep: float) -> bool:
 	var i := shape.fine_at(spot.x, spot.z)
-	return shape.road_gap[i] > gap and shape.normal(i).y > 1.0 / sqrt(1.0 + steep * steep)
+	return shape.road_gap[i] > gap and shape.site_gap[i] > (3.0 if gap > 1.0 else gap) and shape.normal(i).y > 1.0 / sqrt(1.0 + steep * steep)
 
 
 static func _add(made: Dictionary[Vector2i, Dictionary], home: Vector2i, title: String, spot: Vector3, turn: float, big: float, tone: float) -> void:

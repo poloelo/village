@@ -15,6 +15,11 @@ const EDGE: float = 1.0 ## cases entre le mur invisible et le bord
 @export var massif_scene: PackedScene
 
 var settings: MapGenSettings ## valeurs en cours
+var show_names: bool = true: ## le nom de chaque lieu, au-dessus de lui
+	set(value):
+		show_names = value
+		if has_node("Noms"):
+			(get_node("Noms") as Node3D).visible = value
 var map: MapGenerator
 var shape: MapShape
 var is_ready: bool = false ## une carte est posée
@@ -52,6 +57,7 @@ func rebuild() -> void:
 		_again = true # les réglages ont encore changé : on recommencera
 		return
 	is_busy = true
+	MapSites.measure()
 	var wait: CanvasLayer = null if is_ready else _show_wait()
 	while true:
 		_again = false
@@ -76,6 +82,7 @@ func rebuild() -> void:
 	_build_plants(_far_plants, false)
 	_build_water()
 	_build_decks()
+	_build_sites()
 	_build_edge()
 	_set_starts()
 	if wait != null:
@@ -367,6 +374,30 @@ func _build_decks() -> void:
 func _crosses(deck: Array, at: Vector3) -> bool:
 	return shape.decks.any(func(other: Array) -> bool:
 		return other != deck and Geometry3D.get_closest_point_to_segment(at, other[0], other[1]).distance_to(at) < 2.6)
+
+
+# --- Bâtiments, guets, lanternes ---------------------------------------------
+
+func _build_sites() -> void:
+	var group := _group("Lieux")
+	var names := _group("Noms")
+	names.visible = show_names
+	for site: Dictionary in shape.sites:
+		var made := (load(site.file) as PackedScene).instantiate() as Node3D
+		made.name = (site.key as String).to_pascal_case()
+		made.transform = site.at
+		group.add_child(made, true)
+		if site.nom != "":
+			var text := Label3D.new()
+			text.name = made.name
+			text.text = site.nom
+			text.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			text.font_size = 64
+			text.outline_size = 16
+			text.pixel_size = 0.008
+			text.visibility_range_end = 45.0
+			text.position = (site.middle as Transform3D).origin + Vector3.UP * (maxf(site.top, 1.8) + 0.8)
+			names.add_child(text, true)
 
 
 # --- Partie ------------------------------------------------------------------

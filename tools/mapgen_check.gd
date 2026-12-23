@@ -26,6 +26,7 @@ func _run() -> void:
 		await physics_frame
 		_check_ground(world)
 		_check_paths(world)
+		_check_sites(world)
 		world.free()
 	print("=== %s" % ("tout est bon" if _bad == 0 else "%d problèmes" % _bad))
 	quit(mini(_bad, 1))
@@ -54,6 +55,65 @@ func _check_ground(world: MapWorld) -> void:
 			worst = maxf(worst, absf(hit.position.y - shape.ground(x, z)))
 	_say(holes == 0, "sol sans trou (%d)" % holes)
 	_say(worst < 0.02, "la collision suit le sol calculé (écart %.3f m)" % worst)
+
+
+## Chaque lieu a son bâtiment, rien ne pousse dedans, et on va de la place à la façade sans grimper.
+func _check_sites(world: MapWorld) -> void:
+	var space := world.get_world_3d().direct_space_state
+	var shape := world.shape
+	_say(shape.homeless.is_empty(), "%d lieux posés, sans terrain : %s" % [shape.sites.size(), shape.homeless])
+	var bodies := world.get_node("Lieux").get_children()
+	var inside: Array[String] = []
+	var shut: Array[String] = []
+	var reached := _walk_from_square(shape)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = 1
+	for k: int in shape.sites.size():
+		var site := shape.sites[k]
+		var middle: Transform3D = site.middle
+		var body := BoxShape3D.new()
+		body.size = Vector3(site.half.x * 2.0, 2.4, site.half.y * 2.0)
+		query.shape = body
+		query.transform = middle.translated(Vector3.UP * 1.7)
+		for hit: Dictionary in space.intersect_shape(query, 32):
+			var other := hit.collider as Node
+			if other.name.begins_with("Sol_") and (site.key == "lac" or site.key.begins_with("lanterne")):
+				continue
+			if other != bodies[k] and not (bodies[k] as Node).is_ancestor_of(other):
+				inside.append("%s dans %s" % [other.name, site.key])
+				break
+		var front := middle * Vector3(0, 0, site.half.y + 1.6)
+		if not reached.has(shape.fine_at(front.x, front.z)):
+			shut.append("%s %s%s" % [site.key, front.round(), "" if reached.has(shape.fine_at(site.anchor.x, site.anchor.z)) else " (le lieu non plus)"])
+	_say(inside.is_empty(), "rien dans les bâtiments %s" % [inside.slice(0, 6)])
+	_say(shut.is_empty(), "façades accessibles à pied depuis la place %s" % [shut])
+
+
+## Tous les points fins où l'on arrive en marchant.
+func _walk_from_square(shape: MapShape) -> Dictionary[int, bool]:
+	var links: Dictionary[int, Array] = {}
+	for deck: Array in shape.decks:
+		var a := shape.fine_at(deck[0].x, deck[0].z)
+		var b := shape.fine_at(deck[1].x, deck[1].z)
+		links.get_or_add(a, []).append(b)
+		links.get_or_add(b, []).append(a)
+	var start := shape.fine_at(0, 0)
+	var reached: Dictionary[int, bool] = {start: true}
+	var stack := PackedInt32Array([start])
+	while not stack.is_empty():
+		var i := stack[-1]
+		stack.resize(stack.size() - 1)
+		var next: Array = links.get(i, []).duplicate()
+		var x := i % shape.wide
+		if x > 4 and x < shape.wide - 5 and i > shape.wide * 4 and i < shape.heights.size() - shape.wide * 4:
+			for way: int in [-1, 1, -shape.wide, shape.wide]:
+				if absf(shape.heights[i + way] - shape.heights[i]) < MapShape.STEP * SLOPE and (shape.site_gap[i + way] > 0.3 or shape.site_gap[i + way] == INF):
+					next.append(i + way)
+		for other: int in next:
+			if not reached.has(other):
+				reached[other] = true
+				stack.append(other)
+	return reached
 
 
 func _check_paths(world: MapWorld) -> void:

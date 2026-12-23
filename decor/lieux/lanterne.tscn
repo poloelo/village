@@ -1,0 +1,65 @@
+[gd_scene format=4]
+
+[ext_resource type="Material" path="res://decor/matieres/uni_6e4c2f.tres" id="1_g8ykq"]
+[ext_resource type="Material" path="res://decor/matieres/uni_29211a.tres" id="2_j86q2"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_n7tai"]
+size = Vector3(0.14, 2.6, 0.14)
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_xxnyo"]
+_surfaces = [{
+"aabb": AABB(-0.07, 0, -0.07, 0.14, 2.6, 0.71999997),
+"attribute_data": PackedByteArray("AAAAAAAAAACrqio/AAAAAKuqqj4AAAAAAACAPwAAAAAAAAAAAAAAP6uqKj8AAAA/q6qqPgAAAD8AAIA/AAAAP6uqqj4AAAAAAAAAAAAAAD+rqio/AAAAAKuqqj4AAAA/q6qqPgAAAD8AAAAAAACAP6uqKj8AAAA/q6qqPgAAgD+rqqo+AAAAP6uqKj8AAAA/q6oqPwAAAD8AAIA/AAAAP6uqqj4AAIA/q6oqPwAAgD+rqio/AACAPwAAgD8AAIA/AAAAAAAAAACrqio/AAAAAKuqqj4AAAAAAACAPwAAAAAAAAAAAAAAP6uqKj8AAAA/q6qqPgAAAD8AAIA/AAAAP6uqqj4AAAAAAAAAAAAAAD+rqio/AAAAAKuqqj4AAAA/q6qqPgAAAD8AAAAAAACAP6uqKj8AAAA/q6qqPgAAgD+rqqo+AAAAP6uqKj8AAAA/q6oqPwAAAD8AAIA/AAAAP6uqqj4AAIA/q6oqPwAAgD+rqio/AACAPwAAgD8AAIA/"),
+"format": 34359742487,
+"index_count": 72,
+"index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUAGAAaABwAGgAeABwAGQAbAB0AGwAfAB0AIAAiACQAIgAmACQAIQAjACUAIwAnACUAKAAqACwAKgAuACwAKQArAC0AKwAvAC0A"),
+"material": ExtResource("1_g8ykq"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 48,
+"vertex_data": PackedByteArray("KVyPvWZmJkApXI89KVyPPWZmJkApXI+9KVyPPWZmJkApXI89KVyPvWZmJkApXI+9KVyPvQAAAAApXI89KVyPPQAAAAApXI+9KVyPPQAAAAApXI89KVyPvQAAAAApXI+9KVyPPWZmJkApXI89KVyPvWZmJkApXI+9KVyPPWZmJkApXI+9KVyPvWZmJkApXI89KVyPPQAAAAApXI89KVyPvQAAAAApXI+9KVyPPQAAAAApXI+9KVyPvQAAAAApXI89KVyPPWZmJkApXI89KVyPvQAAAAApXI89KVyPvWZmJkApXI89KVyPPQAAAAApXI89KVyPPWZmJkApXI+9KVyPvQAAAAApXI+9KVyPvWZmJkApXI+9KVyPPQAAAAApXI+97FE4vUjhIkBmZiY/7FE4PUjhIkDIzEy97FE4PUjhIkBmZiY/7FE4vUjhIkDIzEy97FE4vbgeHUBmZiY/7FE4PbgeHUDIzEy97FE4PbgeHUBmZiY/7FE4vbgeHUDIzEy97FE4PUjhIkBmZiY/7FE4vUjhIkDIzEy97FE4PUjhIkDIzEy97FE4vUjhIkBmZiY/7FE4PbgeHUBmZiY/7FE4vbgeHUDIzEy97FE4PbgeHUDIzEy97FE4vbgeHUBmZiY/7FE4PUjhIkBmZiY/7FE4vbgeHUBmZiY/7FE4vUjhIkBmZiY/7FE4PbgeHUBmZiY/7FE4PUjhIkDIzEy97FE4vbgeHUDIzEy97FE4vUjhIkDIzEy97FE4PbgeHUDIzEy9/3//f////7//////AAD/v/9//3////+//////wAA/7//f/9/////v/////8AAP+//3//f////7//////AAD/v///AID/////AAAAgP9//7///wCA/////wAAAID/f/+///8AgP////8AAACA/3//v///AID/////AAAAgP9//78AgP//AAD/vwCAAAD///+/AID//wAA/78AgAAA////vwCA//8AAP+/AIAAAP///78AgP//AAD/vwCAAAD///+//3//f////7//////AAD/v/9//3////+//////wAA/7//f/9/////v/////8AAP+//3//f////7//////AAD/v///AID/////AAAAgP9//7///wCA/////wAAAID/f/+///8AgP////8AAACA/3//v///AID/////AAAAgP9//78AgP//AAD/vwCAAAD///+/AID//wAA/78AgAAA////vwCA//8AAP+/AIAAAP///78AgP//AAD/vwCAAAD///+/")
+}, {
+"aabb": AABB(-0.12, 1.995, 0.43, 0.24, 0.4100002, 0.24000001),
+"attribute_data": PackedByteArray("AAAAAAAAAACrqio/AAAAAKuqqj4AAAAAAACAPwAAAAAAAAAAAAAAP6uqKj8AAAA/q6qqPgAAAD8AAIA/AAAAP6uqqj4AAAAAAAAAAAAAAD+rqio/AAAAAKuqqj4AAAA/q6qqPgAAAD8AAAAAAACAP6uqKj8AAAA/q6qqPgAAgD+rqqo+AAAAP6uqKj8AAAA/q6oqPwAAAD8AAIA/AAAAP6uqqj4AAIA/q6oqPwAAgD+rqio/AACAPwAAgD8AAIA/AAAAAAAAAACrqio/AAAAAKuqqj4AAAAAAACAPwAAAAAAAAAAAAAAP6uqKj8AAAA/q6qqPgAAAD8AAIA/AAAAP6uqqj4AAAAAAAAAAAAAAD+rqio/AAAAAKuqqj4AAAA/q6qqPgAAAD8AAAAAAACAP6uqKj8AAAA/q6qqPgAAgD+rqqo+AAAAP6uqKj8AAAA/q6oqPwAAAD8AAIA/AAAAP6uqqj4AAIA/q6oqPwAAgD+rqio/AACAPwAAgD8AAIA/"),
+"format": 34359742487,
+"index_count": 72,
+"index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUAGAAaABwAGgAeABwAGQAbAB0AGwAfAB0AIAAiACQAIgAmACQAIQAjACUAIwAnACUAKAAqACwAKgAuACwAKQArAC0AKwAvAC0A"),
+"material": ExtResource("2_j86q2"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 48,
+"vertex_data": PackedByteArray("j8L1vYbrGUAfhSs/j8L1PYbrGUD2KNw+j8L1PYbrGUAfhSs/j8L1vYbrGUD2KNw+j8L1vVK4FkAfhSs/j8L1PVK4FkD2KNw+j8L1PVK4FkAfhSs/j8L1vVK4FkD2KNw+j8L1PYbrGUAfhSs/j8L1vYbrGUD2KNw+j8L1PYbrGUD2KNw+j8L1vYbrGUAfhSs/j8L1PVK4FkAfhSs/j8L1vVK4FkD2KNw+j8L1PVK4FkD2KNw+j8L1vVK4FkAfhSs/j8L1PYbrGUAfhSs/j8L1vVK4FkAfhSs/j8L1vYbrGUAfhSs/j8L1PVK4FkAfhSs/j8L1PYbrGUD2KNw+j8L1vVK4FkD2KNw+j8L1vYbrGUD2KNw+j8L1PVK4FkD2KNw+j8L1vUjhAkAfhSs/j8L1PUjhAkD2KNw+j8L1PUjhAkAfhSs/j8L1vUjhAkD2KNw+j8L1vSlc/z8fhSs/j8L1PSlc/z/2KNw+j8L1PSlc/z8fhSs/j8L1vSlc/z/2KNw+j8L1PUjhAkAfhSs/j8L1vUjhAkD2KNw+j8L1PUjhAkD2KNw+j8L1vUjhAkAfhSs/j8L1PSlc/z8fhSs/j8L1vSlc/z/2KNw+j8L1PSlc/z/2KNw+j8L1vSlc/z8fhSs/j8L1PUjhAkAfhSs/j8L1vSlc/z8fhSs/j8L1vUjhAkAfhSs/j8L1PSlc/z8fhSs/j8L1PUjhAkD2KNw+j8L1vSlc/z/2KNw+j8L1vUjhAkD2KNw+j8L1PSlc/z/2KNw+/3//f////7//////AAD/v/9//3////+//////wAA/7//f/9/////v/////8AAP+//3//f////7//////AAD/v///AID/////AAAAgP9//7///wCA/////wAAAID/f/+///8AgP////8AAACA/3//v///AID/////AAAAgP9//78AgP//AAD/vwCAAAD///+/AID//wAA/78AgAAA////vwCA//8AAP+/AIAAAP///78AgP//AAD/vwCAAAD///+//3//f////7//////AAD/v/9//3////+//////wAA/7//f/9/////v/////8AAP+//3//f////7//////AAD/v///AID/////AAAAgP9//7///wCA/////wAAAID/f/+///8AgP////8AAACA/3//v///AID/////AAAAgP9//78AgP//AAD/vwCAAAD///+/AID//wAA/78AgAAA////vwCA//8AAP+/AIAAAP///78AgP//AAD/vwCAAAD///+/")
+}]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ahhx8"]
+albedo_color = Color(1, 0.8, 0.45, 1)
+emission_enabled = true
+emission = Color(1, 0.68, 0.3, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_vinyn"]
+material = SubResource("StandardMaterial3D_ahhx8")
+size = Vector3(0.17, 0.3, 0.17)
+
+[node name="Lanterne" type="StaticBody3D" unique_id=1592690722]
+
+[node name="Forme1" type="CollisionShape3D" parent="." unique_id=410622256]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+shape = SubResource("BoxShape3D_n7tai")
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=143902335]
+mesh = SubResource("ArrayMesh_xxnyo")
+
+[node name="Verre" type="MeshInstance3D" parent="." unique_id=611300921]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0.55)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_vinyn")
+
+[node name="Lumiere" type="OmniLight3D" parent="." unique_id=1790879974]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0.75)
+light_color = Color(1, 0.74, 0.42, 1)
+light_energy = 2.2
+distance_fade_enabled = true
+distance_fade_begin = 90.0
+distance_fade_length = 20.0
+omni_range = 13.0

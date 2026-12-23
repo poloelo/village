@@ -248,11 +248,17 @@ func _place_by_water() -> void:
 			_put("nassesBas", "Nasses du bas", down[down.size() >> 1])
 	var pier := {}
 	best = INF
+	var lake := INF
+	for i: int in n:
+		if water[i] == Water.LAKE:
+			lake = minf(lake, hm[i])
 	for i: int in n:
 		@warning_ignore("integer_division")
 		var y := i / w
 		if walk(i) and water[i] == Water.NONE and near(i % w, y, 1, func(j: int) -> bool: return water[j] == Water.LAKE):
 			var d := from_c[i] + dice.next() * 3.0
+			if o.strata > 0.0: # pas en haut d'une falaise
+				d += maxf(0.0, hm[i] - lake - 2.0) * 3.0
 			if d < best:
 				best = d
 				pier = {"x": i % w, "y": y}

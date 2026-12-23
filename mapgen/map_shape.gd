@@ -30,6 +30,10 @@ var lake_level: float
 var pond_level: float
 var river_line: Array[Vector3] = [] ## surface de l'eau, de la source au lac
 var decks: Array[Array] = [] ## ponts et passerelles : [début, fin]
+var river_gap := PackedFloat32Array() ## m jusqu'au lit de la rivière
+var site_gap := PackedFloat32Array() ## m jusqu'au bâtiment le plus proche, négatif dessous
+var sites: Array[Dictionary] = [] ## tout ce qui est posé : voir MapSites
+var homeless: Array[String] = [] ## lieux de la carte restés sans bâtiment, faute de place
 
 var _base: float
 var _tint := FastNoiseLite.new()
@@ -51,6 +55,7 @@ func _init(from: MapGenerator) -> void:
 	_refine()
 	_carve()
 	_mark_decks()
+	MapSites.place(self)
 
 
 func world_x(cell: float) -> float:
@@ -67,6 +72,16 @@ func cell_at(x: float, z: float) -> int:
 
 func fine_at(x: float, z: float) -> int:
 	return clampi(roundi((z / MapBase.CELL_M + map.cy) * FINE), 0, deep - 1) * wide + clampi(roundi((x / MapBase.CELL_M + map.cx) * FINE), 0, wide - 1)
+
+
+## Assez loin du bord de la carte, en cases.
+func is_inside(at: Vector3, cells_away: float) -> bool:
+	return at.x > world_x(cells_away) and at.x < world_x(map.w - 1 - cells_away) and at.z > world_z(cells_away) and at.z < world_z(map.h - 1 - cells_away)
+
+
+func fine_point(i: int) -> Vector3:
+	@warning_ignore("integer_division")
+	return Vector3(world_x(float(i % wide) / FINE), heights[i], world_z(float(i / wide) / FINE))
 
 
 ## Hauteur du sol, comme le maillage et la collision : deux triangles par carreau.
@@ -122,6 +137,14 @@ func _level_water() -> void:
 			for shore: Array in [[MapBase.Water.LAKE, lake_level], [MapBase.Water.POND, pond_level]]:
 				if before[i] < shore[1] + 0.5 and map.near(i % map.w, y, 1, func(j: int) -> bool: return map.water[j] == shore[0]):
 					cells[i] = maxf(cells[i], shore[1] + 0.5)
+	if map.places.has("lac"): # une petite plage au bout de la route, pour descendre au ponton
+		var pier := map.places["lac"]
+		for y: int in range(maxi(0, pier.y - 6), mini(map.h, pier.y + 7)):
+			for x: int in range(maxi(0, pier.x - 6), mini(map.w, pier.x + 7)):
+				var i := map.at(x, y)
+				var away := smoothstep(1.6, 5.5, Vector2(x - pier.x, y - pier.y).length())
+				if map.water[i] == MapBase.Water.NONE and cells[i] > lake_level + 0.7:
+					cells[i] = lerpf(lake_level + 0.7, cells[i], away)
 
 
 # --- Chemins -------------------------------------------------------------
@@ -244,19 +267,18 @@ func _carve() -> void:
 	road_gap.fill(INF)
 	var target := PackedFloat32Array()
 	target.resize(wide * deep)
-	var bed := PackedFloat32Array()
-	bed.resize(wide * deep)
-	bed.fill(INF)
+	river_gap.resize(wide * deep)
+	river_gap.fill(INF)
 	var points: Array[Vector3] = []
 	for c: int in map.river:
 		@warning_ignore("integer_division")
 		points.append(Vector3(world_x(c % map.w), maxf(cells[c], lake_level - 0.3), world_z(c / map.w)))
 	river_line = smooth(points)
 	for k: int in river_line.size() - 1:
-		_mark(river_line[k], river_line[k + 1], 1.6, 2.6, bed, target)
+		_mark(river_line[k], river_line[k + 1], 1.6, 2.6, river_gap, target)
 	for i: int in heights.size():
-		if bed[i] < 2.6:
-			heights[i] = minf(heights[i], lerpf(target[i], heights[i], smoothstep(0.0, 2.6, bed[i])))
+		if river_gap[i] < 2.6:
+			heights[i] = minf(heights[i], lerpf(target[i], heights[i], smoothstep(0.0, 2.6, river_gap[i])))
 	for k: int in river_line.size():
 		river_line[k].y += RIVER_DEPTH
 	# Après la rivière : un chemin au bord de l'eau reste entier.
@@ -305,8 +327,7 @@ func nearest_road(from: Vector3) -> Vector3:
 	for i: int in road_gap.size():
 		if road_gap[i] > -0.5 or deck_gap[i] < 3.0:
 			continue
-		@warning_ignore("integer_division")
-		var at := Vector3(world_x(float(i % wide) / FINE), heights[i], world_z(float(i / wide) / FINE))
+		var at := fine_point(i)
 		var gap := Vector2(at.x - from.x, at.z - from.z).length_squared()
 		if gap < best_gap:
 			best_gap = gap
@@ -369,5 +390,5 @@ func color(i: int, up: float) -> Color:
 	var c := cell_at(x + n * 7.0, z + _tint.get_noise_2d(x + 300.0, z) * 7.0)
 	var made := COLORS[map.bio[c]]
 	made = made.lerp(ROCK, smoothstep(0.82, 0.68, up))
-	made = PATH.lerp(made, smoothstep(0.0, 1.3, road_gap[i] + n))
+	made = PATH.lerp(made, smoothstep(0.0, 1.3, minf(road_gap[i], site_gap[i]) + n))
 	return made * (1.0 + n * 0.25)

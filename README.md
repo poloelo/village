@@ -35,15 +35,19 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - Pièces à remplacer par de vrais modèles, dans `decor/carte/` : `falaise_1` à `falaise_4` (8 m de large, 8 m de haut, 6 m de
   profondeur, origine au milieu, +z vers le vide), `rocher_1` à `rocher_3`, `passerelle` (tronçon de 2 m le long de z).
   Garder un `MeshInstance3D` et des `CollisionShape3D` dans la scène : la carte les reprend tels quels, étirés à la taille de l'à-pic.
+- Bâtiments et lieux, dans `decor/lieux/` : modèles provisoires à remplacer, façade vers +z, sol à y = 0. Maisons, taverne et église viennent
+  de `decor/maisons/`. La liste « lieu, scène » est en haut de `mapgen/map_sites.gd`. La carte mesure chaque modèle et aplanit le sol à sa taille ;
+  une pièce qui doit déborder (roue du moulin) s'appelle `Deborde...`. `lanterne.tscn` contient sa lumière.
+- `tools/mapgen_sites.gd` a fabriqué ces modèles. Le relancer les écrase, sauf avec `-- --only forge,prison`.
 - Roche du mont : pas de terrain dessous. Mettre sa scène dans `Massif Scene` du nœud `Carte` ; vide, une masse provisoire la remplace.
 - `tools/mapgen_assets.gd` a fabriqué ces pièces et `carte.tscn`. Le relancer les écrase.
 - Panneau (F2, au menu ou en solo) : curseurs, graine (R : au hasard), note de chaque critère, lieux sans place, vue d'ensemble (V).
   « Enregistrer ces réglages » écrit `carte_reglages.tres`, qui sert à chaque lancement : à envoyer aux autres joueurs avec le projet.
 - Meilleures graines : `godot --headless --path . --script res://tools/mapgen_search.gd -- --count 300`
-- Contrôle (collision, pente des chemins, rien en travers) : `godot --headless --path . --script res://tools/mapgen_check.gd -- --seeds 26,42`
+- Contrôle (collision, pente des chemins, rien en travers, chaque bâtiment posé et accessible à pied) : `godot --headless --path . --script res://tools/mapgen_check.gd -- --seeds 26,42`
 - Export JSON : `godot --headless --path . --script res://tools/mapgen_export.gd -- --seeds 385,169 --out DOSSIER`
   (`--reference` pour les réglages de la page web), puis `node docs/mapgen/compare.js DOSSIER gen.js` pour chercher un écart.
-- Pas encore : bâtiments, lanternes, envoi de la graine par l'hôte (en ligne, chacun doit avoir le même `carte_reglages.tres`). Les bots y marchent, sans sauter ni grimper.
+- Pas encore : envoi de la graine par l'hôte (en ligne, chacun doit avoir le même `carte_reglages.tres`). Les bots y marchent, sans sauter ni grimper.
 
 ## Règles
 - Loup : clic gauche pour frapper (1 PV). Il gagne s'il élimine les villageois.

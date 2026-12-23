@@ -169,6 +169,12 @@ func _add_result() -> void:
 	_above.tooltip_text = "Glisser : tourner. Clic droit : déplacer. Molette : zoomer."
 	_above.toggled.connect(_show_above)
 	column.add_child(_above)
+	var names := CheckButton.new()
+	names.text = "Nom des lieux"
+	names.button_pressed = true
+	names.focus_mode = Control.FOCUS_NONE
+	names.toggled.connect(func(on: bool) -> void: _world.show_names = on)
+	column.add_child(names)
 	column.add_child(HSeparator.new())
 	_note.add_theme_font_size_override(&"font_size", 26)
 	column.add_child(_note)
@@ -347,6 +353,8 @@ func _show_result() -> void:
 	var lines: Array[String] = []
 	if not map.missing.is_empty():
 		lines.append("Lieux sans place : " + ", ".join(map.missing.map(func(key: String) -> String: return MapScore.PLACE_NAMES[key])))
+	if not _world.shape.homeless.is_empty():
+		lines.append("Bâtiments sans terrain : " + ", ".join(_world.shape.homeless))
 	if not map.broken.is_empty():
 		lines.append("Rondes impossibles : " + ", ".join(map.broken))
 	_wrong.text = "\n".join(lines)

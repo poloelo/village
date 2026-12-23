@@ -67,7 +67,8 @@ static func place(shape: MapShape, dice: MapNoise.Dice) -> Array[Array]:
 static func _add_boulder(shape: MapShape, dice: MapNoise.Dice, made: Array[Array], spot: Vector3, big: float) -> void:
 	var number := 1 + int(dice.next() * BOULDERS)
 	var turn := Basis(Vector3.UP, dice.between(0.0, TAU))
-	if shape.road_gap[shape.fine_at(spot.x, spot.z)] < 2.5 or spot.length() < MapShape.SQUARE_R + 6.0:
+	var i := shape.fine_at(spot.x, spot.z)
+	if shape.road_gap[i] < 2.5 or shape.site_gap[i] < 2.0 or spot.length() < MapShape.SQUARE_R + 6.0:
 		return
 	spot.y = shape.ground(spot.x, spot.z) - 0.2
 	made.append(["rocher_%d" % number, Transform3D(turn.scaled(Vector3.ONE * big), spot)])
@@ -88,13 +89,13 @@ static func _is_free(taken: Dictionary[Vector2i, Array], at: Vector3) -> bool:
 	return true
 
 
-## Le bloc déborde sur un chemin ou coupe une passerelle : on laisse la terre nue.
+## Le bloc déborde sur un chemin, touche un bâtiment ou coupe une passerelle : on laisse la terre nue.
 static func _blocks_path(shape: MapShape, form: Transform3D) -> bool:
 	var top := form.origin.y + SIZE.y * 0.6 * form.basis.y.length()
 	for x: int in range(-4, 5):
 		for z: int in range(-3, 6):
 			var spot := form * Vector3(x * 1.15, 0, z)
 			var i := shape.fine_at(spot.x, spot.z)
-			if shape.road_gap[i] < 0.9 or (shape.deck_gap[i] < 0.9 and top > shape.deck_y[i] - 0.3):
+			if shape.road_gap[i] < 0.9 or shape.site_gap[i] < 1.3 or (shape.deck_gap[i] < 0.9 and top > shape.deck_y[i] - 0.3):
 				return true
 	return false
