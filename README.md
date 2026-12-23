@@ -19,17 +19,28 @@ La latence simulée se choisit dans le menu de l'hôte, avant d'héberger ; elle
 ## Essayer à plusieurs PC
 Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par Internet : l'hôte ouvre le port UDP 24567.
 
-## Les deux cartes
+## Les cartes
 - `main.tscn` (F5) : la cour de test. Les tests automatiques s'y déroulent.
 - `village.tscn` (l'ouvrir puis F6) : le village et sa forêt, mêmes menus et mêmes règles.
   En ligne, tout le monde doit lancer la même scène.
-- Carte générée (en cours) : `mapgen/` fabrique une carte à partir d'une graine et de `MapGenSettings`. Rien en 3D pour l'instant.
-  Même graine, même carte sur chaque PC. Modèles : `docs/mapgen/gen.js` (la page web) et `gen_strates.js` (carte compacte, strates,
-  crêtes, passerelles). Export JSON : `godot --headless --path . --script res://tools/mapgen_export.gd -- --seeds 385,169 --out DOSSIER`
-  (`--reference` pour les réglages de la page web), puis `node docs/mapgen/compare.js DOSSIER gen.js` pour chercher un écart.
+- `carte.tscn` (l'ouvrir puis F6) : la carte générée, en cours. Nœud `Carte`, propriété `Settings` : graine et réglages.
+  Voir « Carte générée » plus bas. `village.tscn` reste la carte de référence tant que celle-ci n'est pas validée.
 - `decor/` : textures, arbres et maisons, à glisser dans une scène. Les PNG de `decor/textures/` se repeignent à la main.
 - `sources/` : fichiers de départ des animations et scènes Cascadeur. Ignoré par Godot et par git.
 - `tools/village/` : fabrique tout cela (`layout.gd` est le plan). Relancer `build.gd` écrase `village.tscn`.
+
+## Carte générée
+`mapgen/` fabrique la carte à partir d'une graine et de `MapGenSettings`. Même graine et mêmes réglages, même carte sur chaque PC.
+- Modèles du calcul : `docs/mapgen/gen.js` (la page web) et `gen_strates.js` (carte compacte, strates, crêtes, passerelles).
+- Pièces à remplacer par de vrais modèles, dans `decor/carte/` : `falaise_1` à `falaise_4` (8 m de large, 8 m de haut, 6 m de
+  profondeur, origine au milieu, +z vers le vide), `rocher_1` à `rocher_3`, `passerelle` (tronçon de 2 m le long de z).
+  Garder un `MeshInstance3D` et des `CollisionShape3D` dans la scène : la carte les reprend tels quels, étirés à la taille de l'à-pic.
+- Roche du mont : pas de terrain dessous. Mettre sa scène dans `Massif Scene` du nœud `Carte` ; vide, une masse provisoire la remplace.
+- `tools/mapgen_assets.gd` a fabriqué ces pièces et `carte.tscn`. Le relancer les écrase.
+- Contrôle (collision, pente des chemins, rien en travers) : `godot --headless --path . --script res://tools/mapgen_check.gd -- --seeds 26,42`
+- Export JSON : `godot --headless --path . --script res://tools/mapgen_export.gd -- --seeds 385,169 --out DOSSIER`
+  (`--reference` pour les réglages de la page web), puis `node docs/mapgen/compare.js DOSSIER gen.js` pour chercher un écart.
+- Pas encore : bâtiments, lanternes, panneau de réglages, choix de la graine en ligne. Les bots y marchent, sans sauter ni grimper.
 
 ## Règles
 - Loup : clic gauche pour frapper (1 PV). Il gagne s'il élimine les villageois.

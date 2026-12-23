@@ -18,7 +18,7 @@ const JS_NAMES: Dictionary[StringName, String] = {
 const WEIGHTS: Dictionary[String, float] = {"foret": 1.0, "degrade": 1.2, "clairieres": 0.8, "relief": 1.0, "angles": 1.0, "rondes": 1.5,
 	"isolement": 1.2, "sombre": 0.8, "traversee": 1.3, "carrefours": 1.0, "guet": 1.0, "lanternes": 0.6, "prison": 0.4, "maisons": 1.0}
 
-@export var map_seed: int = 42
+@export var map_seed: int = 26
 @export_group("Taille")
 @export_range(60, 240) var width: int = 92 ## cases de 5 m
 @export_range(50, 200) var height: int = 74
@@ -59,13 +59,13 @@ const WEIGHTS: Dictionary[String, float] = {"foret": 1.0, "degrade": 1.2, "clair
 @export_range(0, 40) var lanterns: int = 12
 @export_range(2.0, 12.0, 0.5) var lantern_gap: float = 6.0 ## cases entre deux lanternes
 @export_group("Guet")
-@export var natural_posts: bool = true ## au bord des plateaux et sur les crêtes, sans tour
+@export var natural_posts: bool = true ## au pied des à-pics, sans tour ; d'en haut on verrait trop
 @export_range(0, 2) var far_posts: int = 2
 @export_range(1.7, 30.0, 0.1) var post_eye: float = 3.0 ## m au-dessus du sol
 @export_range(1.7, 40.0, 0.1) var far_post_eye: float = 3.0
-@export var post_near_min: float = 0.12 ## part des lieux vus, pour la note
-@export var post_far_min: float = 0.15
-@export var post_far2_min: float = 0.12
+@export var post_near_min: float = 0.06 ## part des lieux vus, pour la note
+@export var post_far_min: float = 0.06
+@export var post_far2_min: float = 0.05
 @export_group("Temps")
 @export_range(1.0, 8.0, 0.1) var road_speed: float = 4.0 ## m/s sur route
 @export var day_length: float = 360.0 ## s ; pas encore utilisé

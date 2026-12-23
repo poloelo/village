@@ -1,0 +1,354 @@
+class_name MapWorld
+extends Node3D
+## La carte générée, posée dans la scène : sol, roches, forêt, eau, ponts. Le calcul tourne dans un autre fil,
+## derrière un écran d'attente. Les roches viennent des scènes de `decor/carte/` : les remplacer suffit.
+
+signal finished
+
+const DIR: String = "res://decor/carte/"
+const TREES: String = "res://decor/arbres/"
+const NEAR: float = 75.0 ## m, au-delà les arbres deviennent des silhouettes
+const EDGE: float = 1.0 ## cases entre le mur invisible et le bord
+
+@export var settings: MapGenSettings
+## Le mesh de roche du mont, origine au milieu de la place. Vide : une masse provisoire.
+@export var massif_scene: PackedScene
+
+var map: MapGenerator
+var shape: MapShape
+var is_ready: bool = false
+
+var _ground: MapGround
+var _parts: Dictionary[Vector2i, Dictionary] = {}
+var _rocks: Array[Array] = []
+var _plants: Dictionary[Vector2i, Dictionary] = {}
+var _far_plants: Dictionary[Vector2i, Dictionary] = {}
+var _massif := PackedVector3Array()
+var _horizon := PackedVector3Array()
+var _trunks: Dictionary[int, CylinderShape3D] = {}
+
+
+func _ready() -> void:
+	await rebuild()
+
+
+## Hauteur du sol, chemins et talus compris.
+func ground_at(x: float, z: float) -> float:
+	return shape.ground(x, z)
+
+
+func rebuild() -> void:
+	is_ready = false
+	var wait := _show_wait()
+	for child: Node in get_children():
+		if child != wait:
+			child.queue_free()
+	var task := WorkerThreadPool.add_task(_compute)
+	while not WorkerThreadPool.is_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	_build_ground()
+	_build_rocks()
+	_build_plants(_plants, true)
+	_build_plants(_far_plants, false)
+	_build_water()
+	_build_decks()
+	_build_edge()
+	_set_starts()
+	wait.queue_free()
+	is_ready = true
+	finished.emit()
+
+
+func _show_wait() -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.name = "Attente"
+	layer.layer = 50
+	var back := ColorRect.new()
+	back.color = Color(0.1, 0.12, 0.1)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(back)
+	var text := Label.new()
+	text.text = "Fabrication de la carte..."
+	text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	layer.add_child(text)
+	add_child(layer)
+	return layer
+
+
+# --- Calcul, dans un autre fil --------------------------------------------
+
+func _compute() -> void:
+	map = MapGenerator.make(settings)
+	shape = MapShape.new(map)
+	_ground = MapGround.new(shape)
+	var dice := MapNoise.Dice.new(settings.map_seed + 1)
+	_rocks = MapRocks.place(shape, dice)
+	_plants = MapForest.plant(shape, dice)
+	_far_plants = MapForest.plant_beyond(_ground, dice)
+	_massif = _ground.massif()
+	_horizon = _ground.horizon()
+	_parts.clear()
+	var count := _ground.chunks()
+	for z: int in count.y:
+		for x: int in count.x:
+			_parts[Vector2i(x, z)] = _ground.chunk(x, z)
+
+
+# --- Sol -------------------------------------------------------------------
+
+func _group(title: String) -> Node3D:
+	var made := Node3D.new()
+	made.name = title
+	add_child(made)
+	return made
+
+
+func _build_ground() -> void:
+	var group := _group("Terrain")
+	for home: Vector2i in _parts:
+		var part := _parts[home]
+		if part.is_empty():
+			continue
+		var body := StaticBody3D.new()
+		body.name = "Sol_%d_%d" % [home.x, home.y]
+		group.add_child(body)
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.arrays)
+		mesh.surface_set_material(0, load(DIR + "terrain.tres"))
+		var seen := MeshInstance3D.new()
+		seen.name = "Mesh"
+		seen.mesh = mesh
+		body.add_child(seen)
+		var solid := CollisionShape3D.new()
+		solid.name = "Forme"
+		var field := HeightMapShape3D.new()
+		field.map_width = MapGround.CHUNK + 1
+		field.map_depth = MapGround.CHUNK + 1
+		field.map_data = part.solid
+		solid.shape = field
+		solid.position = part.at
+		solid.scale = Vector3.ONE * MapShape.STEP
+		body.add_child(solid)
+	_parts.clear()
+	if massif_scene != null:
+		add_child(massif_scene.instantiate())
+	elif not _massif.is_empty():
+		var body := StaticBody3D.new()
+		body.name = "Massif"
+		body.add_to_group("infranchissable")
+		add_child(body)
+		body.add_child(_faceted(_massif, load(DIR + "roche.tres")))
+		var solid := CollisionShape3D.new()
+		solid.name = "Forme"
+		solid.shape = ConcavePolygonShape3D.new()
+		(solid.shape as ConcavePolygonShape3D).set_faces(_massif)
+		body.add_child(solid)
+	var far := _faceted(_horizon, load(DIR + "terrain.tres"), MapShape.COLORS[MapBase.Bio.DEEP])
+	far.name = "Horizon"
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(far)
+
+
+func _faceted(faces: PackedVector3Array, material: Material, tint: Color = Color.WHITE) -> MeshInstance3D:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)
+	tool.set_color(tint)
+	for at: Vector3 in faces:
+		tool.add_vertex(at)
+	tool.generate_normals()
+	tool.set_material(material)
+	var made := MeshInstance3D.new()
+	made.name = "Mesh"
+	made.mesh = tool.commit()
+	return made
+
+
+## Un mur invisible tout autour ; personne ne l'escalade.
+func _build_edge() -> void:
+	var wall := StaticBody3D.new()
+	wall.name = "Bord"
+	wall.add_to_group("infranchissable")
+	add_child(wall)
+	var low := Vector3(shape.world_x(EDGE), 0, shape.world_z(EDGE))
+	var top := Vector3(shape.world_x(map.w - 1 - EDGE), 0, shape.world_z(map.h - 1 - EDGE))
+	var middle := (low + top) * 0.5
+	for row: Array in [[Vector3(low.x, 0, middle.z), Vector3(1, 400, top.z - low.z)], [Vector3(top.x, 0, middle.z), Vector3(1, 400, top.z - low.z)],
+			[Vector3(middle.x, 0, low.z), Vector3(top.x - low.x, 400, 1)], [Vector3(middle.x, 0, top.z), Vector3(top.x - low.x, 400, 1)]]:
+		var solid := CollisionShape3D.new()
+		solid.shape = BoxShape3D.new()
+		(solid.shape as BoxShape3D).size = row[1]
+		solid.position = row[0]
+		wall.add_child(solid)
+
+
+# --- Roches ----------------------------------------------------------------
+
+func _build_rocks() -> void:
+	var group := _group("Roches")
+	var places: Dictionary[Vector2i, Dictionary] = {}
+	for rock: Array in _rocks:
+		var at: Vector3 = (rock[1] as Transform3D).origin
+		places.get_or_add(Vector2i(floori(at.x / 40.0), floori(at.z / 40.0)), {}).get_or_add(rock[0], []).append([rock[1], 1.0])
+	var models: Dictionary[String, Node] = {}
+	for home: Vector2i in places:
+		var body := StaticBody3D.new()
+		body.name = "Roches_%d_%d" % [home.x, home.y]
+		group.add_child(body)
+		for title: String in places[home]:
+			if not models.has(title):
+				models[title] = (load(DIR + title + ".tscn") as PackedScene).instantiate()
+			for node: Node in models[title].find_children("*", "MeshInstance3D"):
+				_crowd(body, title, (node as MeshInstance3D).mesh, places[home][title])
+			for node: Node in models[title].find_children("*", "CollisionShape3D"):
+				for row: Array in places[home][title]:
+					_add_shape(body, (node as CollisionShape3D).shape, row[0] * (node as CollisionShape3D).transform)
+	for title: String in models:
+		models[title].free()
+
+
+static func _add_shape(body: StaticBody3D, form: Shape3D, at: Transform3D) -> void:
+	var owner := body.create_shape_owner(body)
+	body.shape_owner_set_transform(owner, at)
+	body.shape_owner_add_shape(owner, form)
+
+
+static func _crowd(parent: Node3D, title: String, mesh: Mesh, places: Array) -> MultiMeshInstance3D:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = mesh
+	many.instance_count = places.size()
+	for k: int in places.size():
+		many.set_instance_transform(k, places[k][0])
+		var tone: float = places[k][1]
+		many.set_instance_color(k, Color(tone, tone, tone))
+	var made := MultiMeshInstance3D.new()
+	made.name = title
+	made.multimesh = many
+	parent.add_child(made)
+	return made
+
+
+# --- Forêt -----------------------------------------------------------------
+
+func _build_plants(plants: Dictionary[Vector2i, Dictionary], solid: bool) -> void:
+	var group := _group("Foret" if solid else "ForetLointaine")
+	for home: Vector2i in plants:
+		var body: Node3D = StaticBody3D.new() if solid else Node3D.new()
+		body.name = "Bois_%d_%d" % [home.x, home.y]
+		group.add_child(body)
+		var far: Dictionary[String, Array] = {}
+		for title: String in plants[home]:
+			var places: Array = plants[home][title]
+			var species := title.get_slice("_", 0)
+			if title == "touffe" or title == "epis":
+				var made := _crowd(body, title, load("res://decor/%s.res" % title), places)
+				made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				made.visibility_range_end = 45.0 if title == "touffe" else 110.0
+				continue
+			if solid:
+				_crowd(body, title, load(TREES + title + ".res"), places).visibility_range_end = NEAR
+			if species != "buisson":
+				far.get_or_add(species, []).append_array(places)
+				if solid:
+					for place: Array in places:
+						_add_shape(body as StaticBody3D, _trunk(place[0].basis.x.length()), Transform3D(Basis.IDENTITY, place[0].origin + Vector3.UP * 2.0))
+		for species: String in far:
+			var made := _crowd(body, species + "_loin", load(DIR + species + "_loin.res"), far[species])
+			made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if solid:
+				made.visibility_range_begin = NEAR
+
+
+## Un corps physique ne se met pas à l'échelle : quelques grosseurs de tronc, partagées.
+func _trunk(big: float) -> CylinderShape3D:
+	var step := roundi(big * 5.0)
+	if not _trunks.has(step):
+		var made := CylinderShape3D.new()
+		made.height = 5.0
+		made.radius = 0.22 * step / 5.0
+		_trunks[step] = made
+	return _trunks[step]
+
+
+# --- Eau et ponts ------------------------------------------------------------
+
+func _build_water() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ends: Array[Array] = [[MapBase.Water.LAKE, shape.lake_level], [MapBase.Water.POND, shape.pond_level]]
+	for row: Array in ends:
+		for i: int in map.n: # une case d'eau, et sa voisine : la rive cache le bord
+			@warning_ignore("integer_division")
+			var y := i / map.w
+			if map.near(i % map.w, y, 1, func(j: int) -> bool: return map.water[j] == row[0]):
+				var at := Vector3(shape.world_x(i % map.w), row[1], shape.world_z(y))
+				for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+					tool.set_normal(Vector3.UP)
+					tool.add_vertex(at + Vector3(corner.x, 0, corner.y) * MapBase.CELL_M * 0.5)
+	var line := shape.river_line
+	for k: int in line.size() - 1:
+		var sides: Array[Vector3] = []
+		for n: int in [k, k + 1]:
+			var way := (line[mini(n + 1, line.size() - 1)] - line[maxi(n - 1, 0)]) * Vector3(1, 0, 1)
+			var out := way.normalized().cross(Vector3.UP) * 3.2
+			sides.append(line[n] - out)
+			sides.append(line[n] + out)
+		for n: int in [0, 1, 2, 1, 3, 2]:
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(sides[n])
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.09, 0.22, 0.27, 0.9)
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.roughness = 0.15
+	tool.set_material(paint)
+	var seen := MeshInstance3D.new()
+	seen.name = "Eau"
+	seen.mesh = tool.commit()
+	seen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(seen)
+
+
+## Des tronçons de `passerelle.tscn`, étirés pour tomber juste entre les deux bords.
+func _build_decks() -> void:
+	var group := _group("Passerelles")
+	var model := load(DIR + "passerelle.tscn") as PackedScene
+	for deck: Array in shape.decks:
+		var from: Vector3 = deck[0] + Vector3.UP * 0.1
+		var to: Vector3 = deck[1] + Vector3.UP * 0.1
+		var way := (to - from).normalized()
+		from -= way * 0.8
+		to += way * 0.8
+		var count := maxi(1, roundi(from.distance_to(to) / 2.0))
+		var turn := Basis.looking_at(-way) * Basis.from_scale(Vector3(1, 1, from.distance_to(to) / count / 2.0))
+		for k: int in count:
+			var part := model.instantiate() as Node3D
+			part.transform = Transform3D(turn, from.lerp(to, (k + 0.5) / count))
+			var at := part.position
+			if k == 0 or k == count - 1 or at.y - shape.ground(at.x, at.z) < 1.2 or _crosses(deck, at): # près du sol, on entre et on sort de biais
+				for title: String in ["GardeCorps", "Gauche", "Droite"]:
+					part.get_node(title).free()
+			group.add_child(part, true)
+
+
+## Une autre passerelle passe ici.
+func _crosses(deck: Array, at: Vector3) -> bool:
+	return shape.decks.any(func(other: Array) -> bool:
+		return other != deck and Geometry3D.get_closest_point_to_segment(at, other[0], other[1]).distance_to(at) < 2.6)
+
+
+# --- Partie ------------------------------------------------------------------
+
+## Départs : les villageois sur la place, le loup au bord de la carrière de pièges la plus proche.
+func _set_starts() -> void:
+	var game := get_parent().get_node_or_null("Round")
+	if game == null:
+		return
+	var den := map.places.get("piegesA", map.places["place"]) as Dictionary
+	var at := Vector3(shape.world_x(den.x), 0, shape.world_z(den.y))
+	game.set("wolf_start", Vector3(at.x, shape.ground(at.x, at.z) + 0.2, at.z))

@@ -588,12 +588,12 @@ function generate(seedIn, optsIn) {
   // un poste près du village qui voit peu, et deux postes reculés, menacés, qui voient loin
   const targets = [...new Set(METIERS.flatMap(m => [...m.s1, ...m.s2]))].filter(k => P[k]).map(k => P[k]).concat(homes);
   const EYE = o.postEye, EYE_L = o.farPostEye, STEP = K < 0.8 ? 2 : 3; // près du village : un clocher bas ; reculé : une haute tour, un piton rocheux
-  // guets naturels : le bord d'un plateau ou le sommet d'une crête, avec au moins 9 m de vide devant
-  const rim = (x, y, i) => near(x, y, 2, j => hm[i] - hm[j] >= 9);
+  // guets naturels : au pied d'un à-pic d'au moins 9 m, jamais au bord d'un vide (d'en haut, on verrait trop)
+  const foot = (x, y, i) => near(x, y, 2, j => hm[j] - hm[i] >= 9) && !near(x, y, 2, j => hm[i] - hm[j] >= 5);
   const gc = [];
   for (let y = 2; y < H - 2; y += STEP) for (let x = 2; x < W - 2; x += STEP) {
     const i = id(x, y), d = Math.hypot(x - cx, y - cy);
-    if (d < 6 * KC || d > 64 * K || !(walk(i) || (o.naturalPosts && wall[i] && near(x, y, 1, walk))) || (o.naturalPosts && !rim(x, y, i)) || bio[i] === B.DEEP || bio[i] === B.FIELD || bio[i] === B.MARSH) continue;
+    if (d < 6 * KC || d > 64 * K || !walk(i) || (o.naturalPosts && !foot(x, y, i)) || bio[i] === B.DEEP || bio[i] === B.FIELD || bio[i] === B.MARSH) continue;
     let seen = 0, seenL = 0; for (const t of targets) { if (los({ x, y }, t, EYE_L, 1.7)) { seenL++; if (d <= 16 * KC && los({ x, y }, t, EYE, 1.7)) seen++; } }
     gc.push({ x, y, d, seen, seenL, frac: seen / targets.length, fracL: seenL / targets.length, alt: hm[i] });
   }
@@ -608,7 +608,7 @@ function generate(seedIn, optsIn) {
   if (gP) { put('guetProche', 'Poste de guet', gP); guet.push(Object.assign({ kind: 'proche' }, gP)); }
   if (gL1) { put('guetLoin', 'Guet reculé', gL1, { sombre: true }); guet.push(Object.assign({ kind: 'loin' }, gL1)); }
   if (gL2) { put('guetLoin2', 'Guet reculé', gL2, { sombre: true }); guet.push(Object.assign({ kind: 'loin' }, gL2)); }
-  for (const g of guet) structures.push({ type: 'guet', x: g.x, y: g.y, poste: g.kind, voit: Math.round(g.frac * 100) / 100, ...(o.naturalPosts ? { sorte: wall[id(g.x, g.y)] ? 'mont' : 'strate' } : {}) });
+  for (const g of guet) structures.push({ type: 'guet', x: g.x, y: g.y, poste: g.kind, voit: Math.round(g.frac * 100) / 100 });
   if (o.naturalPosts) for (const k of ['guetProche', 'guetLoin', 'guetLoin2']) build(C, P[k], 2);
   // ce que voit le meilleur guet reculé, pour la vue Relief
   const guetMask = new Uint8Array(N);

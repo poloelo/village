@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decor/carte/roche.gdshader" id="1_j6wt0"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_j6wt0")
+shader_parameter/clair = null
+shader_parameter/sombre = null
+shader_parameter/mousse = null
+shader_parameter/pixels = null
