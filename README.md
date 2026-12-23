@@ -23,6 +23,10 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - `main.tscn` (F5) : la cour de test. Les tests automatiques s'y déroulent.
 - `village.tscn` (l'ouvrir puis F6) : le village et sa forêt, mêmes menus et mêmes règles.
   En ligne, tout le monde doit lancer la même scène.
+- Carte générée (en cours) : `mapgen/` fabrique une carte à partir d'une graine et de `MapGenSettings`. Rien en 3D pour l'instant.
+  Même graine, même carte sur chaque PC. Modèles : `docs/mapgen/gen.js` (la page web) et `gen_strates.js` (carte compacte, strates,
+  crêtes, passerelles). Export JSON : `godot --headless --path . --script res://tools/mapgen_export.gd -- --seeds 385,169 --out DOSSIER`
+  (`--reference` pour les réglages de la page web), puis `node docs/mapgen/compare.js DOSSIER gen.js` pour chercher un écart.
 - `decor/` : textures, arbres et maisons, à glisser dans une scène. Les PNG de `decor/textures/` se repeignent à la main.
 - `sources/` : fichiers de départ des animations et scènes Cascadeur. Ignoré par Godot et par git.
 - `tools/village/` : fabrique tout cela (`layout.gd` est le plan). Relancer `build.gd` écrase `village.tscn`.
