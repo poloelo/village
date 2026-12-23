@@ -30,7 +30,7 @@ func refresh(state: Round) -> void:
 	var trip: Patrol.Trip = state.patrol.trips.get(me.peer)
 	_mark.visible = trip != null
 	if trip == null:
-		_list.text = "Plus de ronde à prendre.\nVa aider l'autre villageois !"
+		_list.text = "Plus de ronde à prendre.\nVa aider les autres !"
 		return
 	var lines: Array[String] = ["Ta ronde : %s" % state.patrol.job_name(trip)]
 	for step: int in state.patrol.stops(trip).size():

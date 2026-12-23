@@ -151,15 +151,11 @@ func _patrol(held: Prop) -> void:
 		b.go_to(game.patrol.front(game.patrol.trips[b.player.peer]), true)
 
 
-## La corde si l'autre est déjà armé ; un objet lourd s'il a déjà la corde.
+## La corde si un autre est déjà armé ; un objet lourd si quelqu'un a déjà la corde.
 func _wants_rope() -> bool:
-	var id := _ally()
-	if id == 0:
+	if _ally() == 0 or _held_by_ally(func(prop: Prop) -> bool: return prop.est_corde):
 		return false
-	var ally: Bot.Sight = b.people.get(id)
-	if ally != null and ally.held >= 0:
-		return b.session.props[ally.held].lourd
-	return b.prefers_rope
+	return b.prefers_rope or _held_by_ally(func(prop: Prop) -> bool: return prop.lourd)
 
 
 func _nearest(rope: bool) -> Prop:
@@ -232,29 +228,43 @@ func _aim(held: Prop, wolf: Bot.Sight) -> void:
 
 
 func _ally_in_the_way(flat: Vector3) -> bool:
-	var ally: Bot.Sight = b.people.get(_ally())
-	if ally == null or not b.is_fresh(ally):
-		return false
-	var to := (ally.at - b.player.global_position) * Vector3(1, 0, 1)
-	return to.length() < flat.length() and rad_to_deg(to.angle_to(flat)) < 15.0
+	return _allies().any(func(id: int) -> bool:
+		var ally: Bot.Sight = b.people.get(id)
+		if ally == null or not b.is_fresh(ally):
+			return false
+		var to := (ally.at - b.player.global_position) * Vector3(1, 0, 1)
+		return to.length() < flat.length() and rad_to_deg(to.angle_to(flat)) < 15.0)
 
 
 # --- Capturer ------------------------------------------------------------
 
-## L'autre villageois encore en vie, 0 sinon.
-func _ally() -> int:
+func _allies() -> Array[int]:
 	var game := b.session.game
-	for id: int in game.order:
-		if id != game.wolf and id != b.player.peer and game.hp[id] > 0:
-			return id
-	return 0
+	return game.order.filter(func(id: int) -> bool: return id != game.wolf and id != b.player.peer and game.hp[id] > 0)
+
+
+## Le villageois en vie le plus proche parmi ceux qu'il a vus, à défaut n'importe lequel ; 0 s'il est seul.
+func _ally() -> int:
+	var best := 0
+	var nearest := INF
+	for id: int in _allies():
+		var away := b.flat_distance(b.people[id].at) if b.people.has(id) else 1e6
+		if away < nearest:
+			nearest = away
+			best = id
+	return best
+
+
+## L'objet que tient un autre villageois, d'après ce qu'il a vu.
+func _held_by_ally(wanted: Callable) -> bool:
+	return _allies().any(func(id: int) -> bool:
+		return b.people.has(id) and b.people[id].held >= 0 and wanted.call(b.session.props[b.people[id].held]))
 
 
 func _capture(held: Prop, wolf: Bot.Sight) -> void:
 	var game := b.session.game
 	var i_have_rope := held != null and held.est_corde
-	var ally: Bot.Sight = b.people.get(_ally())
-	var rope_there := i_have_rope or (ally != null and ally.held >= 0 and b.session.props[ally.held].est_corde)
+	var rope_there := i_have_rope or _held_by_ally(func(prop: Prop) -> bool: return prop.est_corde)
 	var rope := _nearest(true)
 	if not rope_there and rope != null:
 		var at := b.things[rope.id].at

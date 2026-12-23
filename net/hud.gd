@@ -4,9 +4,11 @@ extends CanvasLayer
 
 signal host_pressed(lag: float)
 signal join_pressed(address: String)
-signal solo_pressed(kind: Solo.Kind, level: int)
+signal solo_pressed(kind: Solo.Kind, level: int, crowd: int)
 
 const HELP := "ZQSD : marcher   Maj : courir   Espace : sauter, grimper   Ctrl : glisser   E : prendre / lâcher   Clic droit : lancer   F : corde, capture, travail   Échap : souris"
+
+var crowd := SpinBox.new() ## joueurs en solo, loup compris
 
 var _menu := VBoxContainer.new()
 var _notice := Label.new()
@@ -75,10 +77,15 @@ func _add_solo_menu() -> void:
 		level.add_item("Bots : " + text)
 	level.select(1)
 	_menu.add_child(level)
+	crowd.min_value = 3
+	crowd.max_value = Session.MAX_PLAYERS
+	crowd.prefix = "Avec"
+	crowd.suffix = "joueurs"
+	_menu.add_child(crowd)
 	for kind: int in Solo.TITLES.size():
 		var button := Button.new()
 		button.text = Solo.TITLES[kind]
-		button.pressed.connect(func() -> void: solo_pressed.emit(kind, level.selected))
+		button.pressed.connect(func() -> void: solo_pressed.emit(kind, level.selected, int(crowd.value)))
 		_menu.add_child(button)
 
 
@@ -105,7 +112,7 @@ func refresh(session: Session) -> void:
 	if session.solo.active:
 		_status.text = "%s   F1 : panneau de test\n%s" % [session.solo.title(), HELP if me != null else "Clic : changer de bot"]
 	else:
-		_status.text = "%s   %d/3 joueurs   latence simulée %d ms\n%s" % [role, session.players.size(), session.lag_ms, HELP]
+		_status.text = "%s   %d/%d joueurs   latence simulée %d ms\n%s" % [role, session.players.size(), Session.MAX_PLAYERS, session.lag_ms, HELP]
 	_charge.visible = me != null and me.charge >= 0.0
 	if me == null:
 		_hint.text = ""

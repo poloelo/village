@@ -181,7 +181,7 @@ script = ExtResource("12_twvrj")
 [node name="Round" type="Node" parent="." unique_id=874740648]
 script = ExtResource("13_lgd2y")
 wolf_start = Vector3(-6, 0.1, -30)
-villager_starts = Array[Vector3]([Vector3(-1, 0.1, 12), Vector3(3, 0.1, 12)])
+villager_starts = Array[Vector3]([Vector3(-1, 0.1, 12), Vector3(3, 0.1, 12), Vector3(1, 0.1, 11.4), Vector3(-2, 0.1, 12.6), Vector3(4, 0.1, 12.6), Vector3(0, 0.1, 11.3)])
 skins = Array[Texture2D]([ExtResource("14_hiffu"), ExtResource("15_5s6cs"), ExtResource("16_hqgum")])
 
 [node name="RoundHud" type="CanvasLayer" parent="Round" unique_id=1560843332]

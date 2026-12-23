@@ -1,6 +1,6 @@
 class_name Session
 extends Node3D
-## Partie à trois au plus par ENet. Chacun déplace son personnage ; l'hôte simule les objets et
+## Partie à sept au plus (un loup, six villageois) par ENet. Chacun déplace son personnage ; l'hôte simule les objets et
 ## décide de tout ce qui les concerne. L'invité envoie des demandes et affiche le résultat.
 ## Lancement direct : godot --path . -- --host [--lag=100] [--jitter=20]   ou   -- --join=127.0.0.1
 
@@ -8,7 +8,8 @@ const PORT: int = 24567 ## UDP ; --port= pour en changer
 const SEND_EVERY: int = 2 ## pas physiques entre deux envois (30 par seconde)
 const PUSH_EVERY: float = 50.0 ## ms entre deux poussées envoyées pour un même objet
 const REACH: float = 2.4 ## portée du bras, en mètres
-const SPAWNS: Array[Vector3] = [Vector3(-3, 0.1, 3), Vector3(-1, 0.1, 3), Vector3(1, 0.1, 3)]
+const MAX_PLAYERS: int = 7
+const SPAWNS: Array[Vector3] = [Vector3(-3, 0.1, 3), Vector3(-1, 0.1, 3), Vector3(1, 0.1, 3), Vector3(3, 0.1, 3), Vector3(-2, 0.1, 1.5), Vector3(0, 0.1, 1.5), Vector3(2, 0.1, 1.5)]
 
 @export var player_scene: PackedScene
 @export var saved_settings: Settings
@@ -57,6 +58,8 @@ func _ready() -> void:
 	hud.host_pressed.connect(host)
 	hud.join_pressed.connect(join)
 	hud.solo_pressed.connect(solo.start)
+	solo.crowd = clampi(int(arg("joueurs", str(3 if map == null else MAX_PLAYERS))), 3, MAX_PLAYERS)
+	hud.crowd.value = solo.crowd
 	if arg("host") != "":
 		host(float(arg("lag", "0")))
 	elif arg("join") != "":
@@ -83,7 +86,7 @@ func host(lag: float = 0.0) -> void:
 	if map != null:
 		await map.settle()
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_server(_port(), 2) != OK:
+	if peer.create_server(_port(), MAX_PLAYERS - 1) != OK:
 		hud.show_menu("Impossible d'héberger : le port %d est déjà pris" % _port())
 		return
 	lag_ms = lag
@@ -168,7 +171,7 @@ func spawn(id: int, controller: Controller) -> Player:
 	player.settings = settings
 	player.props = props
 	$Players.add_child(player)
-	player.place(SPAWNS[mini(players.size(), 2)])
+	player.place(SPAWNS[mini(players.size(), SPAWNS.size() - 1)])
 	players[id] = player
 	if is_host():
 		game.player_joined(id)

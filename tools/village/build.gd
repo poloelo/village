@@ -376,5 +376,5 @@ func _game() -> void:
 		(_root.get_node("Props/" + row[0]) as Node3D).transform = Transform3D(Basis.IDENTITY, Vector3(row[1], row[2], row[3]))
 	var game := _root.get_node("Round")
 	game.set("wolf_start", Vector3(-6, 0.1, -30))
-	game.set("villager_starts", [Vector3(-1, 0.1, 12), Vector3(3, 0.1, 12)] as Array[Vector3])
+	game.set("villager_starts", [Vector3(-1, 0.1, 12), Vector3(3, 0.1, 12), Vector3(1, 0.1, 11.4), Vector3(-2, 0.1, 12.6), Vector3(4, 0.1, 12.6), Vector3(0, 0.1, 11.3)] as Array[Vector3])
 	_root.get_node("YardMap").set("reach", 24) # les bots fouillent et fuient dans le village, pas au fond des bois

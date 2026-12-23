@@ -1,7 +1,7 @@
 class_name Solo
 extends Node
 ## Test solo : une partie sans réseau, dans une seule fenêtre, avec des bots.
-## Lancement direct : godot --path . -- --solo=1 [--level=0]   (numéro dans TITLES)
+## Lancement direct : godot --path . -- --solo=1 [--level=0]   (numéro dans TITLES) [--joueurs=7]
 
 enum Kind { SANDBOX, HUNTED, WOLF, CAPTURE, SPECTATOR }
 
@@ -14,6 +14,7 @@ const ME: int = 1
 var active: bool = false
 var kind: Kind
 var level: int = 1
+var crowd: int = 3 ## joueurs en tout, loup compris ; ni au bac à sable ni à la capture
 var viewed: int = 0 ## bot suivi par le spectateur
 
 var _course: Course
@@ -26,8 +27,10 @@ func title() -> String:
 	return "%s, bots : %s" % [TITLES[kind], LEVELS[level]]
 
 
-func start(new_kind: Kind, new_level: int) -> void:
+func start(new_kind: Kind, new_level: int, new_crowd: int = 0) -> void:
 	kind = new_kind
+	if new_crowd > 0:
+		crowd = clampi(new_crowd, 3, Session.MAX_PLAYERS)
 	level = clampi(new_level, 0, levels.size() - 1)
 	await _yard.prepare()
 	restart()
@@ -47,16 +50,14 @@ func restart() -> void:
 			_add_bot(2).still = true
 		Kind.HUNTED, Kind.CAPTURE:
 			_add_me()
-			_add_bot(3)
+			_add_villagers(3, crowd - 2 if kind == Kind.HUNTED else 1)
 			_add_bot(2)
 		Kind.WOLF:
 			_add_me()
-			_add_bot(2)
-			_add_bot(3).prefers_rope = true
+			_add_villagers(2, crowd - 1)
 			wolf = ME
 		Kind.SPECTATOR:
-			_add_bot(3)
-			_add_bot(4).prefers_rope = true
+			_add_villagers(3, crowd - 1)
 			_add_bot(2)
 	_session.game.start(wolf)
 	match kind:
@@ -97,6 +98,12 @@ func _add_bot(id: int) -> Bot:
 	bot.yard = _yard
 	_session.spawn(id, bot)
 	return bot
+
+
+## Un sur deux préfère la corde.
+func _add_villagers(first: int, count: int) -> void:
+	for k: int in count:
+		_add_bot(first + k).prefers_rope = k % 2 == 1
 
 
 ## Le bot immobile est un loup : on peut le viser et l'assommer autant qu'on veut.

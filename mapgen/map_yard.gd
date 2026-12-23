@@ -4,6 +4,7 @@ extends YardMap
 
 const WALKABLE: float = 0.85 ## pente dans le sens de la marche
 const STEEP: float = 0.95 ## pente du sol, en biais aussi : au-delà on glisse
+const BODY: float = 0.45 ## m, demi-largeur d'un personnage, avec un peu de marge
 
 var _star := AStar3D.new()
 var _shape: MapShape
@@ -123,7 +124,11 @@ func _can_walk(from: Vector3, to: Vector3, on_road: bool = false) -> bool:
 		if _shape.site_gap[_shape.fine_at(spot.x, spot.z)] < 0.5 or absf(high - last) > maxf(from.distance_to(to) / count, 0.3) * WALKABLE or (not on_road and _slope(spot) > STEEP):
 			return false
 		last = high
-	return on_road or clear(from + Vector3.UP * 0.7, to + Vector3.UP * 0.7)
+	if on_road:
+		return true
+	var side := ((to - from) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP) * BODY
+	return [Vector3.ZERO, side, -side].all(func(shift: Vector3) -> bool: # toute la largeur du corps doit passer entre les troncs
+		return clear(from + shift + Vector3.UP * 0.7, to + shift + Vector3.UP * 0.7))
 
 
 func _slope(at: Vector3) -> float:
@@ -156,8 +161,10 @@ func path(from: Vector3, to: Vector3, _agile: bool) -> PackedVector3Array:
 	if from.distance_to(to) < 9.0 and _can_walk(from, to):
 		return PackedVector3Array([from, to])
 	var found := _star.get_point_path(_entry(from), _entry(to), true)
-	if found.size() > 1 and _can_walk(from, found[1]):
-		found.remove_at(0) # la case de départ peut être derrière soi
+	for k: int in range(mini(3, found.size() - 1), 0, -1):
+		if _can_walk(from, found[k]):
+			found = found.slice(k) # les premières cases peuvent être derrière soi
+			break
 	found.append(to)
 	return found
 

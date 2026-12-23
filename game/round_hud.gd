@@ -7,6 +7,7 @@ signal replay_pressed
 signal quit_pressed
 
 var _top := Label.new()
+var _people := Label.new()
 var _alert := Label.new()
 var _gauge := ProgressBar.new()
 var _panel := PanelContainer.new()
@@ -22,7 +23,7 @@ var _listed: Array[int] = []
 func _ready() -> void:
 	visible = false
 	add_child(_patrol)
-	for label: Label in [_top, _alert]:
+	for label: Label in [_top, _people, _alert]:
 		label.add_theme_constant_override("outline_size", 8)
 		label.add_theme_color_override("font_outline_color", Color("1a1410"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -30,13 +31,14 @@ func _ready() -> void:
 		add_child(label)
 	_top.add_theme_font_size_override("font_size", 24)
 	_top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 64)
+	_people.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 100)
 	_alert.add_theme_font_size_override("font_size", 22)
-	_alert.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 140)
+	_alert.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 152)
 	_gauge.max_value = 1.0
 	_gauge.step = 0.01
 	_gauge.show_percentage = false
 	_gauge.custom_minimum_size = Vector2(320, 18)
-	_gauge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 180)
+	_gauge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 190)
 	_gauge.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	add_child(_gauge)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
@@ -92,13 +94,15 @@ func refresh(state: Round) -> void:
 	_gauge.value = maxf(state.capture, work)
 	_gauge.visible = _gauge.value > 0.0
 	if lobby:
-		_title.text = "%d joueur%s sur 3\n%s" % [state.order.size(), "s" if state.order.size() > 1 else "",
+		_title.text = "%d joueur%s sur %d\n%s" % [state.order.size(), "s" if state.order.size() > 1 else "", Session.MAX_PLAYERS,
 			"L'hôte choisit le loup..." if not host else ("Qui est le loup ?" if late == 0 else "%d en train de charger la partie..." % late)]
 		if _listed != state.order:
 			_list_players(state)
 	elif over:
 		_title.text = state.result + ("" if host else "\nL'hôte peut relancer.")
-	_top.text = "" if lobby else _scoreboard(state)
+	_top.text = "" if lobby else _clock(state)
+	_people.text = "" if lobby else _scoreboard(state)
+	_people.add_theme_font_size_override("font_size", 24 if state.order.size() <= 3 else 17)
 	_alert.text = _advice(state, me) if state.phase == Round.Phase.PLAY else ""
 
 
@@ -111,6 +115,16 @@ func _list_players(state: Round) -> void:
 	_listed = state.order.duplicate()
 
 
+func _clock(state: Round) -> String:
+	var seconds := ceili(state.time_left)
+	@warning_ignore("integer_division")
+	var clock := "Bac à sable" if state.endless else "%d:%02d" % [seconds / 60, seconds % 60]
+	if state.patrol != null:
+		clock += "     Rondes : %d/%d" % [state.patrol.done, state.patrol.total]
+	return clock
+
+
+## Quatre noms par ligne au plus.
 func _scoreboard(state: Round) -> String:
 	var parts: Array[String] = []
 	for id: int in state.order:
@@ -118,12 +132,10 @@ func _scoreboard(state: Round) -> String:
 			parts.append("%s : LOUP" % player_name(state, id))
 		else:
 			parts.append("%s : %d PV" % [player_name(state, id), state.hp[id]] if state.hp[id] > 0 else "%s : éliminé" % player_name(state, id))
-	var seconds := ceili(state.time_left)
-	@warning_ignore("integer_division")
-	var clock := "Bac à sable" if state.endless else "%d:%02d" % [seconds / 60, seconds % 60]
-	if state.patrol != null:
-		clock += "     Rondes : %d/%d" % [state.patrol.done, state.patrol.total]
-	return "%s\n%s" % [clock, "     ".join(parts)]
+	var lines: Array[String] = []
+	for k: int in range(0, parts.size(), 4):
+		lines.append("     ".join(parts.slice(k, k + 4)))
+	return "\n".join(lines)
 
 
 func _advice(state: Round, me: Player) -> String:

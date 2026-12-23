@@ -1,8 +1,9 @@
 # village : poursuite loup contre villageois
 
-Prototype séparé de « royaume ». But : savoir si une poursuite à trois en ligne est amusante.
+Prototype séparé de « royaume ». But : savoir si une poursuite en ligne est amusante.
 
 ## Test solo, avec des bots
+Le menu règle le nombre de joueurs, loup compris (3 à 7, ou `--joueurs=7`) ; bac à sable et capture ont leur propre effectif.
 F5, puis choisir le niveau des bots et une situation : bac à sable, un loup me chasse, je suis le loup,
 capture, bots seuls. **F1** ouvre le panneau : réglages en direct, ralenti, figer les bots, remettre à zéro,
 enregistrer. « Enregistrer » écrit `reglages.tres`, relu à chaque lancement, en ligne aussi.
@@ -60,9 +61,10 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - Rondes (`carte.tscn` seulement) : deux par villageois, tirées pour tout le village. Trois étapes chacune : aller au lieu indiqué,
   les mains vides, et maintenir F 8 s. La ronde d'un mort revient aux autres, là où elle en était. Toutes faites, les villageois gagnent ;
   si la nuit tombe avant (6 min, « day_length »), le loup gagne. Métiers et gestes : `game/patrol.gd` ; nombre et durée : nœud Round.
+- Sept joueurs au plus : un loup et six villageois (`MAX_PLAYERS` dans `net/session.gd`).
 - Loup : clic gauche pour frapper (1 PV). Il gagne s'il élimine les villageois.
 - Villageois : 3 PV. Un objet lourd (bûche, marmite) lancé sur le loup l'assomme 6 s.
-- Capture : les deux villageois maintiennent F 2 s près du loup assommé, dont un avec la corde en main.
+- Capture : deux villageois maintiennent F 2 s près du loup assommé, dont un avec la corde en main.
 - Sur les cartes sans rondes, les villageois gagnent aussi s'il en reste un après 2 min 30.
 
 ## Se déplacer
@@ -112,6 +114,6 @@ F corde, capture ou travail, Échap libère la souris.
 - `tools/feel_check.gd` : glisse des pieds, ressorts, et 15 minutes de touches au hasard, pour chaque corps.
 - `tools/work_check.gd` : chaque geste Mixamo, pour chaque corps.
 - `tools/body_check.gd` : deux instances en ligne, même corps pour le même joueur sur chaque écran.
-- `tools/map_net_check.gd` : trois instances de `carte.tscn`, chacun reçoit la carte de l'hôte et voit les mêmes rondes.
+- `tools/map_net_check.gd` : trois instances de `carte.tscn` (sept avec `--guests=6`), chacun reçoit la carte de l'hôte et voit les mêmes rondes.
 - `tools/round_check.gd` : trois instances en ligne. `tools/net_check.gd` : ses outils ;
   ses propres scénarios à deux visaient l'ancienne pièce.

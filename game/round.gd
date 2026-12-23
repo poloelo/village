@@ -26,7 +26,7 @@ enum Phase { LOBBY, PLAY, OVER }
 @export var work_time: float = 8.0 ## s à chaque étape
 @export_group("Départs")
 @export var wolf_start: Vector3 = Vector3(0, 0.1, -17)
-@export var villager_starts: Array[Vector3] = [Vector3(-3, 0.1, 17), Vector3(4, 0.1, 17)]
+@export var villager_starts: Array[Vector3] = [Vector3(-3, 0.1, 17), Vector3(4, 0.1, 17), Vector3(0.5, 0.1, 17), Vector3(-1.5, 0.1, 16), Vector3(2.5, 0.1, 16), Vector3(6, 0.1, 17)]
 @export var skins: Array[Texture2D] = []
 
 # État diffusé

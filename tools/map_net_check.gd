@@ -1,5 +1,5 @@
 extends "res://tools/net_check.gd"
-## Test automatique : les invités reçoivent la carte de l'hôte. Trois instances de carte.tscn.
+## Test automatique : les invités reçoivent la carte de l'hôte. Trois instances de carte.tscn, ou sept avec --guests=6.
 ## Hôte : godot --path . carte.tscn -- --host --graine=42 --part=carte --check=DOSSIER [--guests=1]
 ## Invités : godot --path . carte.tscn -- --join=127.0.0.1 --part=carte --check=DOSSIER [--graine=7]
 
@@ -35,6 +35,8 @@ func _run() -> void:
 		_say(gap < 0.3, "invité %d : tous les joueurs à la même place (%.2f m), loup à %.0f m" % [id, gap, here[wolf][0].length()])
 	for peer: int in here:
 		var at: Vector3 = here[peer][0]
+		var alone := here.keys().all(func(other: int) -> bool: return other == peer or at.distance_to(here[other][0]) > 0.7)
+		_say(alone and _s.me.moves.is_free(at + Vector3.UP * 0.05, 1), "joueur %d : sa place de départ est libre" % peer)
 		_say(absf(at.y - _s.map.ground_at(at.x, at.z)) < 0.3, "joueur %d les pieds au sol" % peer)
 	await _check_patrols(wolf)
 	print("=== %s" % ("TOUT EST BON" if _bad == 0 else "%d ÉCHECS" % _bad))
