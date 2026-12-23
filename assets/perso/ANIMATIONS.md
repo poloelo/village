@@ -1,10 +1,10 @@
-# Personnages : 4 modèles, même squelette de 20 os
+# Personnages : 4 modèles de jeu, même squelette de 20 os
 
 | Fichier | Pour | Animations |
 |---|---|---|
-| perso_meshy.glb | joueurs et bots, corps 0 | 51 |
-| perso_jeune.glb | joueurs et bots, corps 1 | 51 |
-| perso_rond.glb | joueurs et bots, corps 2 | 51 |
+| perso_meshy.glb | joueurs et bots, corps 0 | 67 |
+| perso_jeune.glb | joueurs et bots, corps 1 | 67 |
+| perso_rond.glb | joueurs et bots, corps 2 | 67 |
 | perso.glb | le loup seulement, avec texture_*.png | 38 |
 
 Animations sur place, avant vers +Z, 1 unité = 1 m. Les boucles sont réglées à l'import (noms sans « -loop » dans Godot).
@@ -79,8 +79,10 @@ Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, Thro
 | haut | 0 | -.02 | -.04 | .064 | .313 | .615 | .877 | 1.032 | 1.143 | 1.254 | 1.412 | 1.595 | 1.70 | 1.726 | 1.744 | 1.75 |
 | avant | 0 | 0 | 0 | .002 | .006 | .014 | .025 | .049 | .115 | .202 | .315 | .461 | .56 | .605 | .637 | .65 |
 
-## perso_mixamo.glb (à part, pas encore utilisé en jeu)
-16 clips Mixamo sur un seul personnage de 1,80 m, sur place, avant vers +Z. Squelette Mixamo de 65 os (`mixamorig_Hips`...),
-différent des 20 os ci-dessus : ses clips ne se jouent pas tels quels sur les autres corps. Pas de texture.
+## Clips Mixamo (dans les trois corps de joueurs, pas encore déclenchés en jeu)
+Adaptés aux 20 os et aux proportions de chaque corps : pieds, genoux et mains recalés sur le sol. Sur place, avant vers +Z.
+Pas d'os de doigts : les mains restent ouvertes. Le loup (perso.glb) ne les a pas.
 - Boucles : IdleMixamo, JogForward, RunForward, CrouchIdleMixamo, SitIdle, WheelbarrowWalk, Digging, CowMilking.
 - Une seule fois : SitDown (puis SitIdle), PullRope, PickFruit, PlantTree, Watering, ThrowObject, Dropping, TPose.
+
+`perso_mixamo.glb` : le personnage Mixamo d'origine (65 os, 1,80 m, sans texture), source de ces 16 clips.
