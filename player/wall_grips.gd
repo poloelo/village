@@ -12,11 +12,14 @@ const SWAY: float = 0.6 ## part gardée du balancement de côté du bassin : le 
 const SAMPLES: int = 60
 ## Écart au hasard : [de côté, vers le bas, vers le haut], en m.
 const HANDS: Array[float] = [0.07, 0.12, 0.01] ## plus haut, le bras serait trop court
-const FEET: Array[float] = [0.05, 0.01, 0.09] ## plus bas, la jambe serait trop courte à la fin
+const FEET: Array[float] = [0.05, 0.01, 0.06] ## plus bas, la jambe serait trop courte à la fin
 const MAX_GAP: float = 0.22 ## m entre la prise et l'animation ; au-delà il lâche en glissant
 const AIM_RATE: float = 16.0 ## par s, le membre en l'air part vers sa nouvelle prise
 const FADE: float = 8.0 ## par s, entrée et sortie de l'escalade
 const REACH: float = 0.985
+const ANKLE_WALL: float = 0.15 ## m, avance permise à la cheville : la pointe du pied touche le mur, pas le tibia
+const JOINT_WALL: float = 0.19 ## m, avance permise au genou et au coude : au-delà ils s'ouvrent vers l'extérieur au lieu d'entrer dans le mur
+const MAX_OPEN: float = 80.0 ## degrés
 
 var climbing: bool = false
 var weight: float = 0.0
@@ -59,11 +62,15 @@ func apply(skeleton: Skeleton3D, held: Vector4, delta: float) -> void:
 			_gap[k] = _gap[k].lerp(world.basis * _next[k], 1.0 - exp(-AIM_RATE * delta))
 		_holding[k] = holds
 		_last[k] = at
-		_reach(skeleton, _bones[k], world.basis.inverse() * _gap[k] * smoothstep(0.0, 1.0, weight))
+		var part := smoothstep(0.0, 1.0, weight)
+		var by := world.basis.inverse() * _gap[k] * part
+		if k >= 2:
+			by.z -= maxf(skeleton.get_bone_global_pose(_bones[k][2]).origin.z + by.z - ANKLE_WALL, 0.0) * part
+		_reach(skeleton, _bones[k], by, 1.0 if k % 2 == 0 else -1.0, lerpf(0.6, JOINT_WALL, part))
 
 
 ## Déplace le bout du membre sans changer son orientation ni le côté où plie le coude ou le genou.
-static func _reach(skeleton: Skeleton3D, bones: PackedInt32Array, by: Vector3) -> void:
+static func _reach(skeleton: Skeleton3D, bones: PackedInt32Array, by: Vector3, side: float, wall: float) -> void:
 	var top := skeleton.get_bone_global_pose(bones[0])
 	var middle := skeleton.get_bone_global_pose(bones[1])
 	var tip := skeleton.get_bone_global_pose(bones[2])
@@ -75,7 +82,20 @@ static func _reach(skeleton: Skeleton3D, bones: PackedInt32Array, by: Vector3) -
 	var line := (tip.origin - top.origin).normalized()
 	var bend := (Quaternion(line, way) * (middle.origin - top.origin).slide(line)).slide(way).normalized()
 	var along := (upper * upper + far * far - lower * lower) / (2.0 * far)
-	var joint := top.origin + way * along + bend * sqrt(maxf(upper * upper - along * along, 0.0))
+	var out := sqrt(maxf(upper * upper - along * along, 0.0))
+	var center := top.origin + way * along
+	if center.z + bend.z * out > wall: # tourne l'articulation autour du membre, juste assez
+		var turn := signf(way.cross(bend).x * side)
+		var low := 0.0
+		var high := deg_to_rad(MAX_OPEN)
+		for step: int in 10:
+			var middle_turn := (low + high) * 0.5
+			if center.z + bend.rotated(way, middle_turn * turn).z * out > wall:
+				low = middle_turn
+			else:
+				high = middle_turn
+		bend = bend.rotated(way, high * turn)
+	var joint := center + bend * out
 	var end := top.origin + way * far
 	top.basis = Basis(Quaternion((middle.origin - top.origin).normalized(), (joint - top.origin).normalized())) * top.basis
 	middle.basis = Basis(Quaternion((tip.origin - middle.origin).normalized(), (end - joint).normalized())) * middle.basis
