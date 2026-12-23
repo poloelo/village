@@ -33,6 +33,7 @@ var decks: Array[Array] = [] ## ponts et passerelles : [début, fin]
 var river_gap := PackedFloat32Array() ## m jusqu'au lit de la rivière
 var site_gap := PackedFloat32Array() ## m jusqu'au bâtiment le plus proche, négatif dessous
 var sites: Array[Dictionary] = [] ## tout ce qui est posé : voir MapSites
+var cut_off: Array[String] = [] ## lieux de ronde où aucun sentier ne mène
 var homeless: Array[String] = [] ## lieux de la carte restés sans bâtiment, faute de place
 
 var _base: float
@@ -56,6 +57,7 @@ func _init(from: MapGenerator) -> void:
 	_carve()
 	_mark_decks()
 	MapSites.place(self)
+	MapFootpath.lead_everywhere(self)
 
 
 func world_x(cell: float) -> float:
@@ -275,7 +277,7 @@ func _carve() -> void:
 		points.append(Vector3(world_x(c % map.w), maxf(cells[c], lake_level - 0.3), world_z(c / map.w)))
 	river_line = smooth(points)
 	for k: int in river_line.size() - 1:
-		_mark(river_line[k], river_line[k + 1], 1.6, 2.6, river_gap, target)
+		mark(river_line[k], river_line[k + 1], 1.6, 2.6, river_gap, target)
 	for i: int in heights.size():
 		if river_gap[i] < 2.6:
 			heights[i] = minf(heights[i], lerpf(target[i], heights[i], smoothstep(0.0, 2.6, river_gap[i])))
@@ -291,7 +293,7 @@ func _carve() -> void:
 					var key := "%s%s" % [line[k], line[k + 1]]
 					if not done.has(key):
 						done[key] = true
-						_mark(line[k], line[k + 1], ROAD_HALF[kind], ROAD_FADE, road_gap, target)
+						mark(line[k], line[k + 1], ROAD_HALF[kind], ROAD_FADE, road_gap, target)
 	for i: int in heights.size():
 		if road_gap[i] < ROAD_FADE:
 			heights[i] = lerpf(target[i], heights[i], smoothstep(0.0, ROAD_FADE, road_gap[i]))
@@ -303,7 +305,7 @@ func _mark_decks() -> void:
 	deck_y.resize(wide * deep)
 	for deck: Array in decks:
 		var way: Vector3 = (deck[1] - deck[0]).normalized() * 1.5
-		_mark(deck[0] + way, deck[1] - way, 1.1, 5.0, deck_gap, deck_y)
+		mark(deck[0] + way, deck[1] - way, 1.1, 5.0, deck_gap, deck_y)
 	for i: int in heights.size():
 		if deck_gap[i] < 3.0 and road_gap[i] > 0.0: # le sol ne dépasse pas du tablier
 			heights[i] = minf(heights[i], lerpf(deck_y[i] - 0.4, heights[i], maxf(smoothstep(0.3, 3.0, deck_gap[i]), 1.0 - smoothstep(0.0, 2.0, road_gap[i]))))
@@ -354,7 +356,7 @@ static func smooth(points: Array) -> Array[Vector3]:
 
 
 ## Note, pour chaque point fin proche du segment, l'écart à son bord et sa hauteur.
-func _mark(a: Vector3, b: Vector3, half: float, fade: float, gap: PackedFloat32Array, target: PackedFloat32Array) -> void:
+func mark(a: Vector3, b: Vector3, half: float, fade: float, gap: PackedFloat32Array, target: PackedFloat32Array) -> void:
 	var reach := half + fade
 	var ox := map.cx * MapBase.CELL_M
 	var oz := map.cy * MapBase.CELL_M

@@ -53,7 +53,7 @@ const DEF = { W: 160, H: 136, forest: 0.88, deep: 0.45, relief: 1.0, village: 1.
   scale: 1.0, center: 1.0, height: 1.0, strata: 0, strataStep: 9, ridges: 0, naturalPosts: 0, postNearMin: 0.12, postFarMin: 0.2, postFar2Min: 0.15, spread: 0, uphill: -1, glades: 0, nearForestMax: 0.5, forestStart: 8, forestFull: 24, workMin: 32, workMax: 58,
   fieldsMin: 30, fieldsMax: 40, walnutMin: 32, walnutMax: 44, farMin: 56, farMax: 70,
   homesCenter: 3, homesHamlet: 3, homesIsolated: 2, lanterns: 12, lanternGap: 6, farPosts: 2, postEye: 6, farPostEye: 22,
-  roadSpeed: 5, roundMin: 150, roundMax: 240, legMin: 50 };
+  roadSpeed: 5, roundMin: 150, roundMax: 240, legMin: 50, loops: 0, cliffWidth: 0.14 };
 
 const METIERS = [
   { id: 'bucheron', nom: 'Bûcheron', color: '#f0892b', s1: ['coupeA', 'coupeB'], s2: ['lisiere'], s3: 'bucher' },
@@ -148,7 +148,7 @@ function generate(seedIn, optsIn) {
     const st = o.strataStep / (120 * o.relief * o.height), base = h[id(cx, cy)] - st * 0.5; // le village est au milieu d'une strate
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = id(x, y), v = (h[i] - base) / st + 0.22 * nC(x / (9 * Q) + 3, y / (9 * Q) + 5), f = Math.floor(v), t = v - f;
-      const flat = base + st * (f + 0.18 * t + 0.82 * smooth(0.86, 1, t));   // dessus en pente douce, puis la marche
+      const flat = base + st * (f + 0.18 * t + 0.82 * smooth(1 - o.cliffWidth, 1, t));   // dessus en pente douce, puis la marche
       h[i] = h[i] + (flat - h[i]) * o.strata;
     }
   }
@@ -453,11 +453,11 @@ function generate(seedIn, optsIn) {
   for (let k = 0; k < river.length; k++) { const c = river[k]; if (water[c] !== 2) continue; const x = c % W, y = (c / W) | 0;
     for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (inB(nx, ny) && walk(id(nx, ny))) { bank.push({ x: nx, y: ny, k }); break; } } }
   let mo = null, ms = -Infinity;
-  for (const b of bank) { const d = Math.hypot(b.x - cx, b.y - cy); const s = -Math.abs(d - 16 * K) - slope[id(b.x, b.y)] * 10; if (d >= 11 * K && d <= 26 * K && s > ms) { ms = s; mo = b; } }
+  for (const b of bank) { const d = Math.hypot(b.x - cx, b.y - cy); const s = -Math.abs(d - 16 * K) - slope[id(b.x, b.y)] * 10; if (d >= 11 * K && d <= Math.max(26 * K, 16) && s > ms) { ms = s; mo = b; } }
   if (mo) {
     put('moulin', 'Moulin', mo, { maisonIsolee: true });
-    const up = bank.filter(b => b.k < mo.k - 6 * K && dist(b, mo) >= 8 * K && dist(b, mo) <= 22 * K);
-    const dn = bank.filter(b => b.k > mo.k + 6 * K && dist(b, mo) >= 8 * K && dist(b, mo) <= 24 * K);
+    const up = bank.filter(b => b.k < mo.k - 6 * K && dist(b, mo) >= 8 * K && dist(b, mo) <= Math.max(22 * K, 14));
+    const dn = bank.filter(b => b.k > mo.k + 6 * K && dist(b, mo) >= 8 * K && dist(b, mo) <= Math.max(24 * K, 15));
     const up2 = up.length ? up : bank.filter(b => b.k < mo.k - 2), dn2 = dn.length ? dn : bank.filter(b => b.k > mo.k + 2);
     if (up2.length) put('nassesHaut', 'Nasses du haut', up2[Math.floor(up2.length / 2)]);
     if (dn2.length) put('nassesBas', 'Nasses du bas', dn2[Math.floor(dn2.length / 2)]);
@@ -551,7 +551,7 @@ function generate(seedIn, optsIn) {
         const tob = steep && strat ? 0.4 : Math.exp(-2.6 * Math.abs(sl + 0.05)) / 0.878;
         let cost = dl / (sp * tob);
         if (steep && strat && mode === 'build' && !(ramp[n] && ramp[c])) cost += 9;
-        if (mode === 'build') cost *= road[n] ? 0.45 : 1;
+        if (mode === 'build') cost *= road[n] ? reuse : 1;
         if (g[c] + cost < g[n]) { g[n] = g[c] + cost; from[n] = c; hp.push(n, g[n] + Math.hypot(nx - b.x, ny - b.y) / vmax); }
       }
     }
@@ -560,6 +560,7 @@ function generate(seedIn, optsIn) {
     path.reverse();
     return { path, t: g[t] };
   }
+  let reuse = 0.45;
   const roads = [], trails = [];
   function build(a, b, kind) {
     if (!a || !b) return;
@@ -583,6 +584,12 @@ function generate(seedIn, optsIn) {
   for (const hb of homes) if (hb.groupe !== 'centre') build(C, hb, 1);
   // sentiers
   for (const k of ['coupeA', 'coupeB', 'piegesA', 'piegesB', 'noyeraie', 'galerie', 'etang', 'autel', 'prairie', 'nassesHaut', 'nassesBas', 'noyers']) build(P.lisiere && (k.startsWith('coupe') || k.startsWith('pieges')) ? P.lisiere : C, P[k], 2);
+  // croisements : des sentiers d'un lieu de travail à l'autre, en faisant le tour
+  const wv = ['coupeA', 'coupeB', 'lisiere', 'piegesA', 'piegesB', 'mine', 'galerie', 'carreau', 'noyeraie', 'noyers', 'moulin', 'lac', 'etang', 'nassesBas', 'nassesHaut', 'champA', 'champB']
+    .filter(k => P[k]).map(k => P[k]).sort((a, b) => angOf(a.x, a.y) - angOf(b.x, b.y));
+  reuse = 1;
+  for (let turn = 1; turn <= o.loops; turn++) for (let k = 0; k < wv.length; k++) build(wv[k], wv[(k + turn) % wv.length], 2);
+  reuse = 0.45;
 
   const M = {}, TS = CELL_M / o.roadSpeed; // secondes par case sur route
   // ---------- postes de guet, comme les jumelles d'Among Us ----------
@@ -591,10 +598,11 @@ function generate(seedIn, optsIn) {
   const EYE = o.postEye, EYE_L = o.farPostEye, STEP = K < 0.8 ? 2 : 3; // près du village : un clocher bas ; reculé : une haute tour, un piton rocheux
   // guets naturels : au pied d'un à-pic d'au moins 9 m, jamais au bord d'un vide (d'en haut, on verrait trop)
   const foot = (x, y, i) => near(x, y, 2, j => hm[j] - hm[i] >= 9) && !near(x, y, 2, j => hm[i] - hm[j] >= 5);
+  const edge = (x, y, i) => near(x, y, 2, j => hm[i] - hm[j] >= 4.5); // au bord d'une falaise, en haut
   const gc = [];
   for (let y = 2; y < H - 2; y += STEP) for (let x = 2; x < W - 2; x += STEP) {
     const i = id(x, y), d = Math.hypot(x - cx, y - cy);
-    if (d < 6 * KC || d > 64 * K || !walk(i) || (o.naturalPosts && !foot(x, y, i)) || bio[i] === B.DEEP || bio[i] === B.FIELD || bio[i] === B.MARSH) continue;
+    if (d < 6 * KC || d > 64 * K || !walk(i) || (o.naturalPosts === 1 && !foot(x, y, i)) || (o.naturalPosts === 2 && !edge(x, y, i)) || bio[i] === B.DEEP || bio[i] === B.FIELD || bio[i] === B.MARSH) continue;
     let seen = 0, seenL = 0; for (const t of targets) { if (los({ x, y }, t, EYE_L, 1.7)) { seenL++; if (d <= 16 * KC && los({ x, y }, t, EYE, 1.7)) seen++; } }
     gc.push({ x, y, d, seen, seenL, frac: seen / targets.length, fracL: seenL / targets.length, alt: hm[i] });
   }

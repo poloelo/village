@@ -36,11 +36,44 @@ func _run() -> void:
 	for peer: int in here:
 		var at: Vector3 = here[peer][0]
 		_say(absf(at.y - _s.map.ground_at(at.x, at.z)) < 0.3, "joueur %d les pieds au sol" % peer)
+	await _check_patrols(wolf)
 	print("=== %s" % ("TOUT EST BON" if _bad == 0 else "%d ÉCHECS" % _bad))
 	for id: int in multiplayer.get_peers():
 		_order.rpc_id(id, -1, "quit", [])
 	await _wait(0.5)
 	get_tree().quit(mini(_bad, 1))
+
+
+## Un villageois travaille : l'hôte compte, et chaque écran voit la même ronde.
+func _check_patrols(wolf: int) -> void:
+	var patrol := _s.game.patrol
+	var worker: int = _s.game.order.filter(func(id: int) -> bool: return id != wolf)[-1]
+	_say(patrol.trips.has(worker), "le joueur %d a une ronde : %s" % [worker, patrol.job_name(patrol.trips[worker])])
+	var at := patrol.front(patrol.trips[worker]) + Vector3.UP * 0.1
+	if worker == 1:
+		await work_at(at)
+	else:
+		await _ask_to(worker, "work_at", [at])
+	await _wait(0.5)
+	_say(patrol.trips[worker].step == 1, "étape faite après %d s de travail" % ceili(_s.game.work_time))
+	for id: int in multiplayer.get_peers():
+		_say(await _ask_to(id, "steps") == steps(), "invité %d : mêmes rondes à l'écran" % id)
+
+
+func work_at(at: Vector3) -> bool:
+	_s.me.place(at)
+	await _wait(0.3)
+	_key(KEY_F, true)
+	await _wait(_s.game.work_time + 0.4)
+	_key(KEY_F, false)
+	return true
+
+
+func steps() -> Dictionary:
+	var made := {}
+	for id: int in _s.game.patrol.trips:
+		made[id] = [_s.game.patrol.trips[id].job, _s.game.patrol.trips[id].option, _s.game.patrol.trips[id].step]
+	return made
 
 
 func _say(good: bool, text: String) -> void:

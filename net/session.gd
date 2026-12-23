@@ -253,8 +253,8 @@ func _release(player: Player, direction: Vector3, power: float) -> void:
 
 
 func _on_rope(player: Player) -> void:
-	if player.is_wolf or game.can_capture(player):
-		return # près du loup assommé, F sert à la capture
+	if player.is_wolf or game.can_capture(player) or game.can_work(player):
+		return # près du loup assommé, F sert à la capture ; sur un lieu de ronde, à travailler
 	_request(player, "rope", player.target.id if player.target != null else -1)
 
 

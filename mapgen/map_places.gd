@@ -229,15 +229,15 @@ func _place_by_water() -> void:
 	for b: Dictionary in bank:
 		var i := at(b.x, b.y)
 		var s := -absf(from_c[i] - 16.0 * k_far) - slope[i] * 10.0
-		if from_c[i] >= 11.0 * k_far and from_c[i] <= 26.0 * k_far and s > best:
+		if from_c[i] >= 11.0 * k_far and from_c[i] <= maxf(26.0 * k_far, 16.0) and s > best:
 			best = s
 			mill = b
 	if not mill.is_empty():
 		_put("moulin", "Moulin", mill, {"maisonIsolee": true})
 		var up := bank.filter(func(b: Dictionary) -> bool:
-			return b.k < mill.k - 6.0 * k_far and dist(b, mill) >= 8.0 * k_far and dist(b, mill) <= 22.0 * k_far)
+			return b.k < mill.k - 6.0 * k_far and dist(b, mill) >= 8.0 * k_far and dist(b, mill) <= maxf(22.0 * k_far, 14.0))
 		var down := bank.filter(func(b: Dictionary) -> bool:
-			return b.k > mill.k + 6.0 * k_far and dist(b, mill) >= 8.0 * k_far and dist(b, mill) <= 24.0 * k_far)
+			return b.k > mill.k + 6.0 * k_far and dist(b, mill) >= 8.0 * k_far and dist(b, mill) <= maxf(24.0 * k_far, 15.0))
 		if up.is_empty():
 			up = bank.filter(func(b: Dictionary) -> bool: return b.k < mill.k - 2)
 		if down.is_empty():

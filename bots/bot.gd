@@ -166,7 +166,7 @@ func is_other_level(at: Vector3) -> bool:
 
 
 func is_high() -> bool:
-	return player.global_position.y > YardMap.ROOF
+	return yard.is_roof(player.global_position)
 
 
 # --- Chercher ------------------------------------------------------------

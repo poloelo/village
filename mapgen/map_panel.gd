@@ -10,7 +10,7 @@ const FAIR := Color(1.0, 0.82, 0.4)
 const GOOD := Color(0.6, 0.9, 0.5)
 ## [propriété, libellé, aide]
 const SECTIONS: Dictionary[String, Array] = {
-	"Relief": [[&"strata_step", "Hauteur des strates (m)", "Entre deux plateaux."], [&"strata", "Strates marquées", "0 : pente continue. 1 : plateaux nets, bords à pic."],
+	"Relief": [[&"strata_step", "Hauteur des strates (m)", "Entre deux plateaux."], [&"cliff_width", "Falaises en pente", "Petit : à pic. Grand : talus que l'on peut presque gravir."], [&"strata", "Strates marquées", "0 : pente continue. 1 : plateaux nets, bords à pic."],
 		[&"ridges", "Murs de roche", "Crêtes qui traversent la vallée, percées d'un passage."], [&"vertical", "Dénivelé (x)", "Étire toute la carte en hauteur."],
 		[&"relief", "Bosses et éperons (x)", ""], [&"cliffs", "Petites falaises (x)", "Mini-falaises, plateaux et creux en plus."],
 		[&"mountain", "Montagne", "Ampleur du mont."], [&"terrace", "Terrasse du village (x)", "Zone plate autour de la place."],
@@ -21,12 +21,13 @@ const SECTIONS: Dictionary[String, Array] = {
 	"Taille et distances": [[&"width", "Largeur (cases de 5 m)", ""], [&"height", "Hauteur (cases de 5 m)", ""],
 		[&"scale", "Échelle des distances", "Rapproche ou éloigne tous les lieux."], [&"center", "Centre du village (x)", ""],
 		[&"work_min", "Lieux de travail, de", "Cases depuis la place, multipliées par l'échelle."], [&"work_max", "Lieux de travail, à", "Cases depuis la place, multipliées par l'échelle."],
+		[&"loops", "Croisements", "Sentiers qui relient les lieux de travail entre eux. 0 : tout part de la place."],
 		[&"spread", "Écarter les lieux", "Éloigne les lieux de travail les uns des autres."],
 		[&"fields_min", "Champs, de", ""], [&"fields_max", "Champs, à", ""], [&"walnut_min", "Noyeraie, de", ""], [&"walnut_max", "Noyeraie, à", ""],
 		[&"far_min", "Prairie reculée, de", ""], [&"far_max", "Prairie reculée, à", ""]],
 	"Maisons, lanternes, guets": [[&"house_spacing", "Écart des maisons (x)", ""], [&"homes_center", "Maisons au centre", ""], [&"homes_hamlet", "Maisons du hameau", ""],
 		[&"homes_isolated", "Maisons isolées", ""], [&"lanterns", "Lanternes", ""], [&"lantern_gap", "Écart des lanternes", "En cases."],
-		[&"far_posts", "Guets reculés", ""], [&"post_eye", "Hauteur du guet proche (m)", ""], [&"far_post_eye", "Hauteur des guets reculés (m)", ""]],
+		[&"natural_posts", "Place des guets", "0 : n'importe où. 1 : au pied d'une falaise. 2 : en haut, au bord."], [&"far_posts", "Guets reculés", ""], [&"post_eye", "Hauteur du guet proche (m)", ""], [&"far_post_eye", "Hauteur des guets reculés (m)", ""]],
 }
 
 var _sliders: Dictionary[StringName, HSlider] = {}

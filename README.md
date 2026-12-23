@@ -50,13 +50,20 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - En ligne : l'hôte choisit sa carte au menu (F2) puis héberge. Il envoie graine et réglages ; chaque invité fabrique la même carte,
   vérifie qu'elle est identique, puis entre. La manche ne part pas tant que quelqu'un charge. Le panneau reste fermé en ligne.
   `-- --host --graine=42` : héberger directement avec cette graine.
-- Pas encore : travailler dans les lieux. Les bots y marchent, sans sauter ni grimper.
+- Taille en cours : 250 x 220 m, graine 52. `Croisements` relie les lieux de travail entre eux ; `Falaises en pente` les adoucit ;
+  `Place des guets` 2 les met en haut, au bord d'une falaise.
+- `mapgen/map_footpath.gd` taille un sentier praticable jusqu'à chaque lieu de ronde.
+- Combien de fois les villageois se croisent : `godot --headless --path . --script res://tools/mapgen_meet.gd -- --seeds 52,63 --games 200`
+- Les bots marchent, travaillent et fuient sur cette carte, sans sauter ni grimper.
 
 ## Règles
+- Rondes (`carte.tscn` seulement) : deux par villageois, tirées pour tout le village. Trois étapes chacune : aller au lieu indiqué,
+  les mains vides, et maintenir F 8 s. La ronde d'un mort revient aux autres, là où elle en était. Toutes faites, les villageois gagnent ;
+  si la nuit tombe avant (6 min, « day_length »), le loup gagne. Métiers et gestes : `game/patrol.gd` ; nombre et durée : nœud Round.
 - Loup : clic gauche pour frapper (1 PV). Il gagne s'il élimine les villageois.
 - Villageois : 3 PV. Un objet lourd (bûche, marmite) lancé sur le loup l'assomme 6 s.
 - Capture : les deux villageois maintiennent F 2 s près du loup assommé, dont un avec la corde en main.
-- Les villageois gagnent aussi s'il en reste un après 2 min 30.
+- Sur les cartes sans rondes, les villageois gagnent aussi s'il en reste un après 2 min 30.
 
 ## Se déplacer
 - Clôture : elle se franchit toute seule en courant dessus.
@@ -71,7 +78,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 
 ## Commandes
 ZQSD marcher, Maj courir, Espace sauter, Ctrl glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
-F corde ou capture, Échap libère la souris.
+F corde, capture ou travail, Échap libère la souris.
 
 ## Réglages dans l'inspecteur
 - `reglages.tres` (ou panneau F1) : marche, course, accélération, saut, lancer, vitesse du loup, assommage,
@@ -105,6 +112,6 @@ F corde ou capture, Échap libère la souris.
 - `tools/feel_check.gd` : glisse des pieds, ressorts, et 15 minutes de touches au hasard, pour chaque corps.
 - `tools/work_check.gd` : chaque geste Mixamo, pour chaque corps.
 - `tools/body_check.gd` : deux instances en ligne, même corps pour le même joueur sur chaque écran.
-- `tools/map_net_check.gd` : trois instances de `carte.tscn`, chacun reçoit la carte de l'hôte.
+- `tools/map_net_check.gd` : trois instances de `carte.tscn`, chacun reçoit la carte de l'hôte et voit les mêmes rondes.
 - `tools/round_check.gd` : trois instances en ligne. `tools/net_check.gd` : ses outils ;
   ses propres scénarios à deux visaient l'ancienne pièce.

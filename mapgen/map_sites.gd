@@ -23,6 +23,7 @@ const SQUARE: Dictionary[String, Vector2] = {HOMES + "puits.tscn": Vector2(6, -5
 	HOMES + "etal_vert.tscn": Vector2(9, 1), HOMES + "charrette.tscn": Vector2(-9, 5), HOMES + "tonneaux.tscn": Vector2(8, -9), HOMES + "bois.tscn": Vector2(-10, -1)}
 ## Départs et objets de la partie : rien dessus.
 const KEEP: Array[Vector2] = [Vector2(-1, 12), Vector2(3, 12), Vector2(-7.5, 9.6), Vector2(2, 11), Vector2(1, -3), Vector2(14.5, 10.5), Vector2(-13, -10), Vector2(15, -9)]
+const MIN_DROP: float = 5.0 ## m de vide voulu à côté d'un guet
 const MIDDLE: float = 5.5 ## m, le milieu de la place reste libre
 const WATER_SIDE: Array[String] = ["moulin", "nassesHaut", "nassesBas", "etang"] ## le dos à l'eau
 
@@ -104,6 +105,7 @@ func _settle(shape: MapShape, key: String, title: String, file: String, anchor: 
 	var level := shape.ground(anchor.x, anchor.z)
 	var water := _water_near(shape, key, anchor)
 	var levelled := margin >= ROOM
+	var on_edge := key.begins_with("guet") and shape.map.o.natural_posts == 2
 	var map_up := Vector2(shape.map.ux, shape.map.uy)
 	var best := INF
 	var chosen: Transform3D
@@ -129,6 +131,8 @@ func _settle(shape: MapShape, key: String, title: String, file: String, anchor: 
 			cost += away * 0.15
 			if water != Vector3.INF:
 				cost += absf(Vector2(middle.x - water.x, middle.z - water.z).length() - size.size.y * 0.5 - 2.6) * 0.4
+			if cost < best and on_edge:
+				cost += maxf(0.0, MIN_DROP - _drop(shape, middle, size.size.length() * 0.5)) * 2.0
 			if cost < best:
 				best = cost
 				chosen = Transform3D(turn, middle)
@@ -206,6 +210,15 @@ static func _climb(shape: MapShape, from: Vector3, to: Vector3) -> float:
 			cost += 2.0
 		last = high
 	return cost
+
+
+## Le vide juste à côté : de combien le sol tombe à quelques pas.
+static func _drop(shape: MapShape, middle: Vector3, half: float) -> float:
+	var low := INF
+	for k: int in 16:
+		var way := Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0)) * (half + 4.0)
+		low = minf(low, shape.ground(middle.x + way.x, middle.z + way.z))
+	return shape.ground(middle.x, middle.z) - low
 
 
 static func _is_kept(spot: Vector3) -> bool:
