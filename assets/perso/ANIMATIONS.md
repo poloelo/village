@@ -43,7 +43,7 @@ une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cy
 - Accroupi : CrouchIdle à l'arrêt, CrouchedWalk (Mixamo) en marchant, foulée de 1,24 m.
 
 ## Gestes Mixamo
-`mixamo_*.res` : 19 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
+`mixamo_*.res` : 21 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
 Joués sur place par `Player.start_work()`, liste dans `PlayerAnim.WORKS` ; bouger ou agir les arrête. À essayer en solo :
 F1 > « Jouer un geste… ». Pour les refaire depuis un nouveau GLB :
 `godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb --clip="SitTalking-loop:CHEMIN/Sitting Talking.fbx" --clip="CrouchedWalk-loop:CHEMIN/Crouched Walking.fbx"`
@@ -54,8 +54,11 @@ Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis 
 Il ne vient pas de Mixamo : sans `--garder`, l'import le perdrait.
 
 ## Visée et retouches
-- `player/pose_fixes.gd` : degrés ajoutés aux pistes de certains os, au chargement, sur tous les corps. Les .glb ne changent pas.
-- Le dos ne prend que 65 % de la pose ThrowReady (`PlayerAnim.AIM_BACK`, nœuds « dos » et « prise_dos » de l'arbre), les bras 100 %.
+- `player/pose_fixes.gd` : retouche les mains et le dos au passage du rebord, au chargement. Les .glb ne changent pas.
+- Lancer : ThrowLight (`Throw Object.fbx`, objets légers, main droite) et ThrowHeavy (`Throw In.fbx`, objets lourds, deux mains),
+  haut du corps seulement (`UPPER` dans `tools/import_mixamo.gd`) : les jambes restent à la marche.
+  La jauge fait avancer l'élan ; relâcher joue la suite, et l'objet part 0,14 s (pleine charge) à 0,22 s après (`PlayerAnim.THROWS`, `LET_GO`).
+  Pour les refaire : `--garder --clip="ThrowHeavy@60:CHEMIN/Throw In.fbx" --clip="ThrowLight@60:CHEMIN/Throw Object (petits objets).fbx"`.
 - La torsion des pas de côté est retirée par étage : bassin 50 %, bas du dos 20 %, haut du dos 20 % (`BodyMotion.UNTWIST`).
 - Regard : deux LookAtModifier3D, RegardNeck (35 %) et RegardHead (75 %), actifs seulement en visant, avec 0,12 s de retard.
 - Mesure : `--headless --fixed-fps 60 --path . -- --part=visee --check=DOSSIER [--corps=0]`.
@@ -83,7 +86,7 @@ sentent que les changements de vitesse. Ajout maximal : 22° pour la tête, 28°
 quand elles portent, visent ou grimpent. Capsule de collision sur le torse, à l'épaisseur du corps.
 
 ## Boucles
-Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, ThrowReady, LassoSpin, Pull, Tied, Capture, Down, et toutes les Mocap*
+Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, ThrowReady (ne sert plus), LassoSpin, Pull, Tied, Capture, Down, et toutes les Mocap*
 
 ## Une seule fois (durée, moment utile)
 | Clip | Durée | À savoir |
@@ -96,7 +99,7 @@ Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, Thro
 | Vault | 0,50 | clôture de 1 m, 2 m parcourus, mains sur la barre au milieu |
 | ClimbUp | 0,75 | voir ci-dessous |
 | PickUp | 0,42 | l'objet vient en main à 0,13 |
-| Throw | 0,55 | l'objet part à 0,14 |
+| Throw | 0,55 | ne sert plus, voir ThrowLight et ThrowHeavy |
 | Attack | 0,55 | touche à 0,20 |
 | WolfAttack | 0,55 | touche à 0,17 |
 | LassoThrow | 0,50 | la corde part à 0,19 |

@@ -45,9 +45,15 @@ const ON_GROUND: Array[StringName] = [&"KnockBack", &"Down", &"GetUp"]
 const HANDS_BUSY: Array[StringName] = [&"Roll", &"Slide", &"WallJump", &"Climb", &"Hang", &"ClimbUp", &"Vault"]
 ## Les mains ne tiennent et ne touchent rien : leurs ressorts peuvent jouer.
 const LOOSE: Array[StringName] = [&"Idle", &"WolfIdle", &"Jump", &"Fall", &"Land", &"RunStop"]
-const HOLDS: Array[StringName] = [&"CarryIdle", &"HeavyIdle", &"ThrowReady"]
+const HOLDS: Array[StringName] = [&"CarryIdle", &"HeavyIdle", &"ThrowLight", &"ThrowHeavy"]
+## Lancers, haut du corps seulement : la jauge fait avancer l'élan, relâcher joue la suite.
+## [fin de l'élan, moment où l'objet quitte la main, fin], en s dans le clip.
+const THROWS: Dictionary[StringName, Array] = {&"ThrowLight": [0.64, 0.87, 1.25], &"ThrowHeavy": [0.78, 1.04, 1.4]}
+const PALM: float = 0.15 ## m, du poignet au centre d'un petit objet
+const LET_GO := Vector2(0.22, 0.14) ## s entre relâcher et le départ de l'objet, sans élan puis à pleine charge
+const FOLLOW_PACE: float = 1.3 ## cadence du geste une fois l'objet parti
 ## Gestes brefs : [clip, début]. Le jeu agit dès l'appui, le geste commence donc juste avant son moment utile.
-const ACTIONS: Array[Array] = [[&"PickUp", 0.05], [&"Throw", 0.1], [&"WolfAttack", 0.1], [&"Hit", 0.0]]
+const ACTIONS: Array[Array] = [[&"PickUp", 0.05], [&"WolfAttack", 0.1], [&"Hit", 0.0]]
 ## Prendre un objet : cadence du geste, léger puis lourd, et moment du clip où les mains sont en bas.
 const GRAB_PACE: Array[float] = [0.75, 0.5]
 const LIFT_PACE: Array[float] = [0.5, 0.3] ## cadence en se relevant
@@ -55,8 +61,6 @@ const GRAB_AT: float = 0.13
 const BACK: Array[String] = ["Spine", "Chest"]
 const ARMS: Array[String] = ["LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand", "Neck", "Head",
 	"RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"]
-## Part du dos prise à la pose de visée ; le reste suit les pas, pour que le haut et le bas restent liés.
-const AIM_BACK: float = 0.65
 const STILL: Array[StringName] = [&"Idle", &"CarryIdle", &"HeavyIdle", &"WolfIdle", &"CrouchIdle"]
 ## Part du regard tournée vers la caméra hors de la visée : la tête annonce la direction.
 const GLANCE: float = 0.55
@@ -89,6 +93,9 @@ var _shown: float = 0.0 ## m/s, allure affichée : suit la vraie vitesse en douc
 var _backing: bool = false
 var _back: float = 0.0 ## 0 : bassin vers le déplacement, 1 : à reculons
 var _held: StringName = &""
+var _throw: StringName = &"" ## lancer en cours, de la charge à la fin du geste
+var _throw_at: float = 0.0 ## s, où en est le clip
+var _throw_pace: float = 0.0 ## 0 tant qu'on charge
 
 
 ## À placer dans le modèle, à côté de son AnimationPlayer.
@@ -174,8 +181,15 @@ func _add_holds(tree: AnimationNodeBlendTree, title: StringName, clips: String) 
 	tree.add_node(title, holds)
 	for k: int in HOLDS.size():
 		holds.set_input_name(k, HOLDS[k])
-		tree.add_node("%s%d" % [clips, k], _clip(HOLDS[k]))
-		tree.connect_node(title, k, "%s%d" % [clips, k])
+		var node := "%s%d" % [clips, k]
+		if THROWS.has(HOLDS[k]):
+			tree.add_node(node, _clip("%s/%s" % [WORK_LIBRARY, HOLDS[k]]))
+			tree.add_node(node + "_moment", AnimationNodeTimeSeek.new())
+			tree.connect_node(node + "_moment", 0, node)
+			node += "_moment"
+		else:
+			tree.add_node(node, _clip(HOLDS[k]))
+		tree.connect_node(title, k, node)
 
 
 func _clip(title: StringName, from: float = 0.0) -> AnimationNodeAnimation:
@@ -316,10 +330,11 @@ func _process(delta: float) -> void:
 
 
 ## Bras qui portent pendant que les jambes font autre chose.
-func show_hold(carrying: bool, heavy: bool, charging: bool, delta: float) -> void:
+func show_hold(carrying: bool, heavy: bool, charge: float, big: bool, delta: float) -> void:
 	var wanted: StringName = &""
-	if charging:
-		wanted = &"ThrowReady"
+	_follow_throw(charge, big, delta)
+	if _throw != &"":
+		wanted = _throw
 	elif carrying and not HANDS_BUSY.has(state) and not ON_GROUND.has(state):
 		wanted = &"HeavyIdle" if heavy else &"CarryIdle"
 	if wanted != &"" and wanted != _held:
@@ -328,14 +343,55 @@ func show_hold(carrying: bool, heavy: bool, charging: bool, delta: float) -> voi
 		set("parameters/prise_dos/transition_request", String(wanted))
 	motion.hands_free = wanted == &"" and (GAITS.has(state) or LOOSE.has(state))
 	_hold = move_toward(_hold, 1.0 if wanted != &"" else 0.0, delta * 9.0)
-	_aim = move_toward(_aim, 1.0 if charging else 0.0, delta * 7.0)
+	_aim = move_toward(_aim, 1.0 if charge >= 0.0 or is_letting_go() else 0.0, delta * 7.0)
 	set("parameters/bras/blend_amount", _hold)
-	set("parameters/dos/blend_amount", _hold * lerpf(1.0, AIM_BACK, _aim))
+	set("parameters/dos/blend_amount", _hold)
 	motion.untwist = _hold
 	# Au-delà de 100° il ne se dévisse pas le cou : il regarde devant lui.
 	var ahead := _skeleton.global_basis.z.angle_to(motion.aim * Vector3(1, 0, 1)) < deg_to_rad(100.0)
 	_glance = move_toward(_glance, GLANCE if ahead and (GAITS.has(state) or STILL.has(state) or state == &"RunStop") else 0.0, delta * 3.0)
 	motion.gaze = maxf(_aim, _glance)
+
+
+func _follow_throw(charge: float, big: bool, delta: float) -> void:
+	if charge >= 0.0:
+		_throw = &"ThrowHeavy" if big else &"ThrowLight"
+		_throw_pace = 0.0
+		_throw_at = (THROWS[_throw][0] as float) * (1.0 - pow(1.0 - charge, 2.0)) # il s'arme vite, puis de plus en plus lentement
+	elif _throw == &"":
+		return
+	elif _throw_pace <= 0.0 or HANDS_BUSY.has(state) or ON_GROUND.has(state): # charge abandonnée
+		cancel_throw()
+		return
+	else:
+		_throw_at += _throw_pace * delta
+		if _throw_at >= THROWS[_throw][1]:
+			_throw_pace = FOLLOW_PACE
+		if _throw_at >= THROWS[_throw][2]:
+			cancel_throw()
+			return
+	var k := HOLDS.find(_throw)
+	for clips: String in ["dos_tenir", "tenir"]:
+		set("parameters/%s%d_moment/seek_request" % [clips, k], _throw_at)
+
+
+## Joue la fin du lancer depuis l'élan en cours ; rend le temps avant que l'objet quitte la main.
+func release_throw(big: bool, power: float) -> float:
+	_throw = &"ThrowHeavy" if big else &"ThrowLight"
+	_throw_at = (THROWS[_throw][0] as float) * (1.0 - pow(1.0 - clampf(power, 0.0, 1.0), 2.0))
+	var wait := lerpf(LET_GO.x, LET_GO.y, clampf(power, 0.0, 1.0))
+	_throw_pace = (THROWS[_throw][1] - _throw_at) / wait
+	return wait
+
+
+func cancel_throw() -> void:
+	_throw = &""
+	_throw_pace = 0.0
+
+
+## Le geste est lancé, l'objet est encore en main.
+func is_letting_go() -> bool:
+	return _throw != &"" and _throw_pace > 0.0 and _throw_at < THROWS[_throw][1]
 
 
 ## En marchant, seul le haut du corps fait le geste.
@@ -356,6 +412,7 @@ static func grab_time(heavy: bool) -> float:
 
 
 func stop_act() -> void:
+	cancel_throw()
 	set("parameters/geste/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 
 
@@ -376,3 +433,9 @@ func is_on_ground() -> bool:
 ## Milieu des deux mains, dans le monde.
 func hands() -> Vector3:
 	return _skeleton.global_transform * ((_skeleton.get_bone_global_pose(_left).origin + _skeleton.get_bone_global_pose(_right).origin) * 0.5)
+
+
+## Main droite, au creux des doigts : c'est elle qui lance les petits objets.
+func throwing_hand() -> Vector3:
+	var hand := _skeleton.global_transform * _skeleton.get_bone_global_pose(_right)
+	return hand.origin + hand.basis.y.normalized() * PALM

@@ -145,6 +145,9 @@ func _simulate() -> void:
 
 ## Principe de _handle_grab : la vitesse vise le point de portage au lieu d'y téléporter l'objet.
 func _carry_velocity(current: Vector3) -> Vector3:
+	if holder.is_aiming(): # il suit la main de près, sinon il traîne derrière le geste
+		var close := holder.anim.is_letting_go()
+		return current.lerp(((holder.hold_point() - global_position) * (55.0 if close else 30.0) + holder.velocity).limit_length(25.0), 1.0 if close else 0.8)
 	var wanted := (holder.hold_point() - global_position) * (9.0 if lourd else 14.0) * (1.6 if holder.is_lifting() else 1.0) + holder.velocity
 	return current.lerp(wanted.limit_length(12.0), 0.25 if lourd else 0.4)
 

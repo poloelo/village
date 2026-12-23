@@ -19,6 +19,7 @@ const RUN_SPIN: float = 480.0
 const STILL_SPIN: float = 170.0
 const STILL_GAP: float = 60.0 ## degrés entre le corps et la caméra avant de se tourner sur place
 const SPIN_GAIN: float = 60.0 ## rad par s²
+const OVERHEAD: float = 0.24 ## m, un gros objet se lance au-dessus des mains, sans toucher la tête
 const BREATH: float = 0.8 ## s sans sprinter avant que l'endurance remonte
 const SECOND_WIND: float = 0.3 ## part à retrouver pour repartir après l'avoir vidée
 const BODIES: Array[PackedScene] = [preload("res://assets/perso/perso_meshy.glb")]
@@ -76,6 +77,8 @@ var _spin: float = 0.0 ## rad par s, vitesse à laquelle le corps se tourne
 var _turning_still: bool = false ## il se tourne sur place vers la caméra
 var _turning: float = 0.0 ## s de retournement rapide restantes
 var _was_charging: bool = false
+var _let_go: float = 0.0 ## s avant que l'objet lancé quitte la main
+var _power: float = 0.0
 var _air_time: float = 0.0
 var _landing := Vector3.ZERO ## dernier endroit survolé où se poser sans risque
 var _exhausted: bool = false ## vidé : il faut relâcher et souffler avant de resprinter
@@ -232,6 +235,8 @@ func hold_point() -> Vector3:
 		return global_position - facing() * 0.35 + Vector3.UP * 1.1
 	if carrying and held != null and _grabbed_for < PlayerAnim.grab_time(loaded):
 		return held.global_position # il attend que les mains arrivent
+	if is_aiming():
+		return anim.hands() + Vector3.UP * OVERHEAD if is_big() else anim.throwing_hand()
 	return anim.hands()
 
 
@@ -259,15 +264,29 @@ func knock(direction: Vector3, seconds: float = 0.0) -> void:
 	_down_for = 0.0
 	_strike_left = 0.0
 	charge = -1.0
+	_let_go = 0.0
 	moves.cancel()
 	anim.stop_act()
 	velocity = direction * 2.5 + Vector3.UP * 1.5
 	_model.rotation.y = atan2(-direction.x, -direction.z) # tombe en arrière
 
 
-func play_throw() -> void:
+## Relâcher lance le geste ; l'objet part au bon moment, un peu plus tard.
+func _start_throw() -> void:
 	_throws += 1
-	anim.act(&"Throw")
+	_power = charge
+	_let_go = anim.release_throw(is_big(), charge)
+	charge = -1.0
+
+
+## Porte un objet à lancer à deux mains.
+func is_big() -> bool:
+	return held != null and held.lourd
+
+
+## Arme un lancer, ou l'objet n'a pas encore quitté sa main.
+func is_aiming() -> bool:
+	return charge >= 0.0 or anim.is_letting_go()
 
 
 func _play_strike() -> void:
@@ -309,11 +328,10 @@ func _act() -> void:
 			grab_pressed.emit()
 		if intent.use and not _was_using:
 			rope_pressed.emit()
-		if intent.charge and not _was_charging and carrying:
+		if intent.charge and not _was_charging and carrying and _let_go <= 0.0:
 			charge = 0.0
 		elif not intent.charge and charge >= 0.0:
-			throw_released.emit(aim(), charge)
-			charge = -1.0
+			_start_throw()
 		if intent.strike and is_wolf and NetBuffer.now() - _last_attack >= attack_delay * 1000.0:
 			_last_attack = NetBuffer.now()
 			_play_strike()
@@ -345,6 +363,10 @@ func _physics_process(delta: float) -> void:
 	_down_left = maxf(_down_left - delta, 0.0)
 	_down_for += delta
 	_strike_left = maxf(_strike_left - delta, 0.0)
+	if _let_go > 0.0:
+		_let_go -= delta
+		if _let_go <= 0.0:
+			throw_released.emit(aim(), _power)
 	if charge >= 0.0:
 		charge = minf(charge + delta / charge_time, 1.0) if carrying else -1.0
 	var direction := _wanted_direction()
@@ -454,7 +476,7 @@ func _face(direction: Vector3, delta: float) -> void:
 	elif _turning > 0.0: # sorti du demi-tour : il se retourne vite
 		_turning -= delta
 		quick = turn_speed * 2.2
-	elif charge >= 0.0 or (is_wolf and _strike_left > 0.0):
+	elif is_aiming() or (is_wolf and _strike_left > 0.0):
 		look = aim() * Vector3(1, 0, 1) # on se tourne vers la cible en armant
 	elif is_wolf:
 		pass
@@ -530,7 +552,7 @@ func _animate(delta: float) -> void:
 ## En armant un lancer, le corps regarde la cible : les jambes vont alors de côté ou à reculons.
 func _turn_steps(travel: Vector3, delta: float) -> void:
 	var angle := 0.0
-	if charge >= 0.0 and not is_wolf:
+	if is_aiming() and not is_wolf:
 		angle = facing().signed_angle_to(travel, Vector3.UP) if travel.length() > 0.15 else anim.heading
 	anim.heading = rotate_toward(anim.heading, angle, delta * 14.0)
 
@@ -566,15 +588,16 @@ func _choose_state(speed: float) -> StringName:
 func _dress_arms(delta: float) -> void:
 	if carrying and not _had_prop:
 		anim.act(&"PickUp", PlayerAnim.GRAB_PACE[int(loaded)])
+		anim.cancel_throw()
 		_grabbed_for = 0.0
 	_had_prop = carrying
 	_grabbed_for += delta
 	if carrying and _grabbed_for >= PlayerAnim.grab_time(loaded) and _grabbed_for - delta < PlayerAnim.grab_time(loaded):
 		anim.pace_act(PlayerAnim.LIFT_PACE[int(loaded)]) # il se relève au rythme de l'objet
-	anim.motion.carried = held if carrying and charge < 0.0 and not PlayerAnim.HANDS_BUSY.has(anim.state) and not PlayerAnim.ON_GROUND.has(anim.state) else null
+	anim.motion.carried = held if carrying and (is_big() or not is_aiming()) and not PlayerAnim.HANDS_BUSY.has(anim.state) and not PlayerAnim.ON_GROUND.has(anim.state) else null
 	anim.motion.carry_time = PlayerAnim.grab_time(loaded)
 	anim.motion.aim = aim()
-	anim.show_hold(carrying, loaded, charge >= 0.0, delta)
+	anim.show_hold(carrying, loaded, charge, is_big(), delta)
 
 
 # --- Réseau --------------------------------------------------------------
@@ -595,6 +618,7 @@ func _replay(delta: float) -> void:
 	global_position = (a[0] as Vector3).lerp(b[0], w)
 	_model.rotation.y = lerp_angle(a[1], b[1], w)
 	_arm.rotation = Vector3(lerpf(a[3], b[3], w), lerp_angle(a[2], b[2], w), 0)
+	var before := charge
 	charge = a[8]
 	_turn_steps(velocity * Vector3(1, 0, 1), delta)
 	var state := PlayerAnim.STATES[clampi(a[4], 0, PlayerAnim.STATES.size() - 1)]
@@ -602,7 +626,7 @@ func _replay(delta: float) -> void:
 	anim.show_state(state, pace, delta, float(a[5]) + w * float(part[3]))
 	if a[9] != _throws:
 		_throws = a[9]
-		anim.act(&"Throw")
+		anim.release_throw(is_big(), maxf(before, 0.0))
 	if a[10] != _strikes:
 		_strikes = a[10]
 		anim.act(&"WolfAttack")

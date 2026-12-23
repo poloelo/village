@@ -219,7 +219,6 @@ func _on_grab(player: Player) -> void:
 
 func _on_throw(direction: Vector3, power: float, player: Player) -> void:
 	if held_by(player) != null:
-		player.play_throw()
 		_release(player, direction, power)
 
 

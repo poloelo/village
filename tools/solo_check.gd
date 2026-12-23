@@ -74,7 +74,7 @@ func _sandbox() -> void:
 	await _wait(1.0)
 	_expect("La charge monte tant qu'on appuie", _s.me.charge > 0.6, true)
 	_mouse(MOUSE_BUTTON_RIGHT, false)
-	await _wait(0.5)
+	await _wait(0.9)
 	_expect("Bot immobile assommé pour %.1f s" % _s.game.stun_left, _s.game.stun_left > 5.0, true)
 	await _photo("bac_assomme")
 	await _wait(6.5)
