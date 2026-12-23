@@ -78,3 +78,9 @@ Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, Thro
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | haut | 0 | -.02 | -.04 | .064 | .313 | .615 | .877 | 1.032 | 1.143 | 1.254 | 1.412 | 1.595 | 1.70 | 1.726 | 1.744 | 1.75 |
 | avant | 0 | 0 | 0 | .002 | .006 | .014 | .025 | .049 | .115 | .202 | .315 | .461 | .56 | .605 | .637 | .65 |
+
+## perso_mixamo.glb (à part, pas encore utilisé en jeu)
+16 clips Mixamo sur un seul personnage de 1,80 m, sur place, avant vers +Z. Squelette Mixamo de 65 os (`mixamorig_Hips`...),
+différent des 20 os ci-dessus : ses clips ne se jouent pas tels quels sur les autres corps. Pas de texture.
+- Boucles : IdleMixamo, JogForward, RunForward, CrouchIdleMixamo, SitIdle, WheelbarrowWalk, Digging, CowMilking.
+- Une seule fois : SitDown (puis SitIdle), PullRope, PickFruit, PlantTree, Watering, ThrowObject, Dropping, TPose.
