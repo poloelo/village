@@ -257,7 +257,9 @@ func _map_scene() -> void:
 	var made := Node3D.new()
 	made.name = "Carte"
 	made.set_script(load("res://mapgen/map_world.gd"))
-	made.set("settings", MapGenSettings.new())
+	if not ResourceLoader.exists("res://carte_reglages.tres"):
+		ResourceSaver.save(MapGenSettings.new(), "res://carte_reglages.tres")
+	made.set("saved_settings", load("res://carte_reglages.tres"))
 	root.add_child(made)
 	root.move_child(made, 0)
 	made.owner = root

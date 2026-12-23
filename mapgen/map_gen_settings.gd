@@ -89,6 +89,18 @@ static func web_page() -> MapGenSettings:
 	return made
 
 
+func copy() -> MapGenSettings:
+	return duplicate(true)
+
+
+func take(other: MapGenSettings) -> void:
+	for property: StringName in JS_NAMES:
+		set(property, other.get(property))
+	map_seed = other.map_seed
+	day_length = other.day_length
+	weights = other.weights.duplicate()
+
+
 func from_js(values: Dictionary) -> void:
 	for property: StringName in JS_NAMES:
 		if values.has(JS_NAMES[property]):

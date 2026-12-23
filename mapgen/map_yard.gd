@@ -7,6 +7,13 @@ const WALKABLE: float = 0.85 ## pente
 var _star := AStar3D.new()
 
 
+## La carte a changé : tout recommencer à la prochaine partie.
+func forget() -> void:
+	is_ready = false
+	points.clear()
+	_star.clear()
+
+
 func prepare() -> void:
 	if is_ready:
 		return

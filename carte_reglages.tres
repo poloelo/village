@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MapGenSettings" format=3]
+
+[ext_resource type="Script" path="res://mapgen/map_gen_settings.gd" id="1_r1fnn"]
+
+[resource]
+script = ExtResource("1_r1fnn")
+weights = Dictionary[String, float]({
+"angles": 1.0,
+"carrefours": 1.0,
+"clairieres": 0.8,
+"degrade": 1.2,
+"foret": 1.0,
+"guet": 1.0,
+"isolement": 1.2,
+"lanternes": 0.6,
+"maisons": 1.0,
+"prison": 0.4,
+"relief": 1.0,
+"rondes": 1.5,
+"sombre": 0.8,
+"traversee": 1.3
+})

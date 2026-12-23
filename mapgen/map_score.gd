@@ -15,6 +15,10 @@ const TITLES: Dictionary[String, String] = {"foret": "Forêt", "degrade": "Forê
 	"prison": "Prison visible", "maisons": "Maisons dispersées"}
 const NEEDED: Array[String] = ["nassesBas", "nassesHaut", "mine", "lac", "moulin", "lisiere", "champA", "champB", "coupeA", "coupeB",
 	"piegesA", "piegesB", "noyeraie", "etang", "carreau", "galerie", "forge", "garde", "prison", "eglise"]
+const PLACE_NAMES: Dictionary[String, String] = {"nassesBas": "nasses du bas", "nassesHaut": "nasses du haut", "mine": "mine", "lac": "ponton du lac",
+	"moulin": "moulin", "lisiere": "lisière", "champA": "champ 1", "champB": "champ 2", "coupeA": "coupe 1", "coupeB": "coupe 2", "piegesA": "pièges 1",
+	"piegesB": "pièges 2", "noyeraie": "noyeraie", "etang": "étang", "carreau": "carreau de la mine", "galerie": "galerie du fond", "forge": "forge",
+	"garde": "garde-manger", "prison": "prison", "eglise": "église"}
 const LIGHT_R: float = 5.0 ## cases
 
 var rounds: Array[Dictionary] = []

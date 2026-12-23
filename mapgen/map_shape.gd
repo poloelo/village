@@ -298,6 +298,22 @@ func dry_runs(path: PackedInt32Array) -> Array[Array]:
 	return runs
 
 
+## Le point de chemin (ou de place) le plus proche, passerelles exclues.
+func nearest_road(from: Vector3) -> Vector3:
+	var best := Vector3(0, ground(0, 0), 0)
+	var best_gap := INF
+	for i: int in road_gap.size():
+		if road_gap[i] > -0.5 or deck_gap[i] < 3.0:
+			continue
+		@warning_ignore("integer_division")
+		var at := Vector3(world_x(float(i % wide) / FINE), heights[i], world_z(float(i / wide) / FINE))
+		var gap := Vector2(at.x - from.x, at.z - from.z).length_squared()
+		if gap < best_gap:
+			best_gap = gap
+			best = at
+	return best
+
+
 ## Arrondit les angles en coupant deux fois chaque coin.
 static func smooth(points: Array) -> Array[Vector3]:
 	var line: Array[Vector3] = []
