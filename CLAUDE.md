@@ -34,7 +34,7 @@ Si ces fiches se contredisent : ce que dit Paul maintenant, puis `docs/gameplay.
 - `simulated` = calculé sur cette machine ; `is_me` = ma caméra et mon écran. Ne pas les confondre.
 - Un réglage de jeu se met dans `game/settings.gd` (avec sa ligne dans `SLIDERS`), pas en dur : il apparaît alors dans le panneau F1
   et part de l'hôte vers les invités.
-- Un nouvel objet est une scène dans `props/` avec `prop.gd`, placée sous `Props` dans `main.tscn`. `tranchant`, `inflammable` et
+- Un nouvel objet est une scène dans `props/` avec `prop.gd`, placée sous `Props` dans `main.tscn`, avec la place des mains dans `poignets`. `tranchant`, `inflammable` et
   `bruyant` n'ont pas encore d'effet.
 - Couches physiques : 1 décor, 2 objets lourds, 3 joueurs, 4 objets légers.
 - GDScript typé, noms du code surtout en anglais, commentaires et textes affichés en français. Garder les scripts courts.
@@ -55,5 +55,7 @@ godot --headless --fixed-fps 60 --path . -- --solo=4 --part=bots --rounds=2 --ch
 
 - Les trois premiers finissent par `TOUT EST BON` ou `ÉCHECS` ; celui des bots affiche le score de chaque manche.
 - Mouvement touché : `mouvements` et `ressenti`. Règles ou bots : `solo` et `bots`.
+- Animation ou pieds touchés : aussi `virages`, `marche`, `visee`, `gestes`, et `tremble` avec `--fixed-fps 144`.
+- Carte générée touchée : `tools/mapgen_check.gd`.
 - Réseau touché : `tools/body_check.gd` (deux instances) et `tools/round_check.gd` (trois). Commandes en tête de fichier.
 - Les tests ne disent pas si c'est amusant : finir par ce que Paul doit essayer avec F5, et dans quelle situation.
