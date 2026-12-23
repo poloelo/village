@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/maisons/puits.res" id="1_007ne"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_tph5w"]
+height = 1.4
+radius = 1.17
+
+[node name="Puits" type="StaticBody3D" unique_id=1454672971]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=994422437]
+mesh = ExtResource("1_007ne")
+
+[node name="Margelle" type="CollisionShape3D" parent="." unique_id=1726787063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("CylinderShape3D_tph5w")

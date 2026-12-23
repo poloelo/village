@@ -36,9 +36,13 @@ func _ready() -> void:
 	_slow.toggled.connect(set_slow)
 	_freeze.text = "Figer les bots"
 	_freeze.toggled.connect(func(on: bool) -> void: Bot.frozen = on)
+	var toggles := HBoxContainer.new()
+	column.add_child(toggles)
 	for toggle: CheckButton in [_slow, _freeze]:
 		toggle.focus_mode = Control.FOCUS_NONE
-		column.add_child(toggle)
+		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		toggles.add_child(toggle)
+	_add_works(column)
 	_add_button(column, "Remettre à zéro (joueurs et objets)", func() -> void:
 		_solo.restart()
 		_show_mouse())
@@ -48,6 +52,20 @@ func _ready() -> void:
 		_read())
 	_add_button(column, "Retour au menu", _solo.quit)
 	column.add_child(_notice)
+
+
+## Liste des gestes de travail ; bouger ou agir les arrête.
+func _add_works(column: Control) -> void:
+	var menu := MenuButton.new()
+	menu.text = "Jouer un geste…"
+	menu.flat = false
+	menu.focus_mode = Control.FOCUS_NONE
+	for work: Array in PlayerAnim.WORKS:
+		menu.get_popup().add_item(work[1])
+	menu.get_popup().index_pressed.connect(func(k: int) -> void:
+		if _session.me != null:
+			_session.me.start_work(PlayerAnim.WORKS[k][0]))
+	column.add_child(menu)
 
 
 func _add_grid(column: Control, settings: Array[Array]) -> void:

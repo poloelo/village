@@ -9,6 +9,8 @@ const CLIMB: int = 4 ## liens du sol vers un toit
 const DROP: int = 8 ## liens d'un toit vers le sol
 const ROOF: float = 1.5 ## m, au-delà on est en hauteur
 
+@export var reach: int = 18 ## m, du milieu au bord de la zone jouable
+
 var points: PackedVector3Array = [] ## lieux à fouiller ou où fuir, au sol et sur les toits
 var is_ready: bool = false
 
@@ -44,12 +46,13 @@ func prepare() -> void:
 	var roofs := _link_roofs()
 	# La carte se met à jour en tâche de fond : on attend qu'elle réponde.
 	var middle := Vector3(0, 0, 8)
-	for frame: int in 300:
+	var limit := Time.get_ticks_msec() + 15000 # en temps réel : une grande carte prend quelques secondes
+	while Time.get_ticks_msec() < limit:
 		await get_tree().physics_frame
 		if NavigationServer3D.map_get_iteration_id(_map) > 0 and NavigationServer3D.map_get_closest_point(_map, middle).distance_to(middle) < 1.0:
 			break
-	for x: int in range(-18, 19, 4):
-		for z: int in range(-18, 19, 4):
+	for x: int in range(-reach, reach + 1, 4):
+		for z: int in range(-reach, reach + 1, 4):
 			var at := NavigationServer3D.map_get_closest_point(_map, Vector3(x, 0, z))
 			if at.y < 0.4 and at.distance_to(Vector3(x, 0, z)) < 1.5:
 				points.append(at * Vector3(1, 0, 1))
@@ -93,12 +96,12 @@ func _link(from: Vector3, to: Vector3, layer: int, cost: float, both_ways: bool)
 ## Renvoie le milieu des toits.
 func _link_roofs() -> PackedVector3Array:
 	var middles := PackedVector3Array()
-	for node: Node in get_parent().get_children():
-		var roof := node.get_node_or_null("ToitShape") as CollisionShape3D
-		if roof == null:
-			continue
+	for node: Node in get_parent().find_children("ToitShape", "CollisionShape3D", true, false):
+		var roof := node as CollisionShape3D
+		if not roof.get_parent() is StaticBody3D:
+			continue # la lanterne a aussi un petit toit
 		var half: Vector3 = (roof.shape as BoxShape3D).size * 0.5
-		middles.append(roof.global_transform * Vector3(0, half.y, 0))
+		middles.append(roof.global_transform * Vector3(0, half.y + float(roof.get_meta(&"faite", 0.0)), 0))
 		for side: int in 4:
 			var out := Vector3.RIGHT.rotated(Vector3.UP, side * PI * 0.5)
 			var along := out.cross(Vector3.UP).abs()

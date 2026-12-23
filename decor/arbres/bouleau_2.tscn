@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/arbres/bouleau_2.res" id="1_isbh0"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_hy4r8"]
+height = 4.0
+radius = 0.16
+
+[node name="Bouleau2" type="StaticBody3D" unique_id=192451738]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1201018175]
+mesh = ExtResource("1_isbh0")
+
+[node name="Tronc" type="CollisionShape3D" parent="." unique_id=1449539038]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("CylinderShape3D_hy4r8")

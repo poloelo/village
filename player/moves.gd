@@ -20,11 +20,16 @@ const CLIMB_UP_AHEAD: Array[float] = [0.0, 0.0, 0.0, 0.002, 0.006, 0.014, 0.025,
 const VAULT_RISE: float = 0.66
 const ROLL_TIME: float = 0.62
 const ROLL_SPEED: float = 3.6
+const PIVOT_FROM: float = 2.5 ## m/s, vitesse à partir de laquelle un demi-tour se freine d'abord
+const PIVOT_END: float = 0.9 ## m/s, vitesse à laquelle il se retourne
+const PIVOT_TIME: float = 0.35 ## s au plus
+const PIVOT_GRIP: float = 1.35 ## freinage multiplié pendant le demi-tour
 const POSES: Dictionary[StringName, float] = {&"Jump": 0.42, &"WallJump": 0.45, &"Land": 0.38, &"RunStop": 0.48}
 
 var kind := Kind.FREE
 var pose: StringName = &"" ## geste qui accompagne le mouvement libre
 var pose_time: float = 0.0
+var pivoting: bool = false ## demi-tour en courant : il freine face à sa course avant de se retourner
 var control: float = 1.0 ## prise sur sa trajectoire, réduite juste après un saut mural
 var rescues: int = 0 ## fois où il a fallu le sortir du décor ; doit rester à 0
 var done: Dictionary[StringName, int] = {} ## mouvements faits, pour les tests
@@ -234,7 +239,16 @@ func _land(wanted: Vector3) -> void:
 func _end_pose(wanted: Vector3) -> void:
 	if kind != Kind.FREE:
 		return
-	if pose != &"" and (pose_time >= POSES[pose] or (pose == &"RunStop" and wanted != Vector3.ZERO) \
+	if pivoting and (pose != &"RunStop" or pose_time > PIVOT_TIME or wanted.dot(_way) > -0.1 or _p.velocity.dot(_way) < PIVOT_END):
+		pivoting = false
+		if pose == &"RunStop":
+			pose = &""
+	if _can_pivot(wanted):
+		_way = _flat(_p.velocity).normalized()
+		_set_pose(&"RunStop")
+		pivoting = true
+		_count(&"PIVOT")
+	if pose != &"" and (pose_time >= POSES[pose] or (pose == &"RunStop" and wanted != Vector3.ZERO and not pivoting) \
 			or (pose == &"Land" and wanted != Vector3.ZERO and pose_time >= 0.1)):
 		pose = &""
 	# Arrêt après une course : dérapage, abandonné dès qu'on repart.
@@ -242,6 +256,14 @@ func _end_pose(wanted: Vector3) -> void:
 			and _flat(_p.velocity).length() > 2.8:
 		_set_pose(&"RunStop")
 		_count(&"STOP")
+
+
+## Le loup garde son demi-tour immédiat ; celui qui vise ou porte lourd aussi.
+func _can_pivot(wanted: Vector3) -> bool:
+	if pivoting or _p.is_wolf or _p.loaded or _p.charge >= 0.0 or wanted == Vector3.ZERO or not _p.is_on_floor() or not pose in [&"", &"RunStop"]:
+		return false
+	var flat := _flat(_p.velocity)
+	return flat.length() > PIVOT_FROM and flat.normalized().dot(wanted.normalized()) < -0.5
 
 
 func _free_choices(wanted: Vector3) -> void:

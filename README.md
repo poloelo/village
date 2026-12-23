@@ -19,6 +19,14 @@ La latence simulée se choisit dans le menu de l'hôte, avant d'héberger ; elle
 ## Essayer à plusieurs PC
 Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par Internet : l'hôte ouvre le port UDP 24567.
 
+## Les deux cartes
+- `main.tscn` (F5) : la cour de test. Les tests automatiques s'y déroulent.
+- `village.tscn` (l'ouvrir puis F6) : le village et sa forêt, mêmes menus et mêmes règles.
+  En ligne, tout le monde doit lancer la même scène.
+- `decor/` : textures, arbres et maisons, à glisser dans une scène. Les PNG de `decor/textures/` se repeignent à la main.
+- `sources/` : fichiers de départ des animations et scènes Cascadeur. Ignoré par Godot et par git.
+- `tools/village/` : fabrique tout cela (`layout.gd` est le plan). Relancer `build.gd` écrase `village.tscn`.
+
 ## Règles
 - Loup : clic gauche pour frapper (1 PV). Il gagne s'il élimine les villageois.
 - Villageois : 3 PV. Un objet lourd (bûche, marmite) lancé sur le loup l'assomme 6 s.
@@ -54,7 +62,7 @@ F corde ou capture, Échap libère la souris.
 - `player/moves.gd` : clôture, glissade, escalade, saut mural, réception ; `player/player_anim.gd` : l'AnimationTree.
 - `player/gait_cycles.gd` mesure la foulée de chaque corps au chargement ; `player/body_motion.gd` garde les pieds
   posés à leur place et ajoute les ressorts de la tête et des mains.
-- Trois corps (`Player.BODIES`), tirés par l'hôte pour chaque joueur et gardés toute la partie. Le loup garde `perso.glb`.
+- Un seul corps de villageois, `perso_meshy.glb` ; en ajouter un à `Player.BODIES` suffit pour que l'hôte tire au sort. Le loup garde `perso.glb`.
   Vitesses et durées des clips : `assets/perso/ANIMATIONS.md`.
 - `simulated` = calculé sur cette machine ; `is_me` = ma caméra et mon écran.
 - `bots/` : `bot.gd` voit, se souvient et marche ; `wolf_mind.gd` et `villager_mind.gd` décident ;
@@ -67,8 +75,10 @@ F corde ou capture, Échap libère la souris.
 ## Tests automatiques (commandes en tête de chaque fichier)
 - `tools/bot_check.gd` : manches de bots en accéléré, avec le score.
 - `tools/solo_check.gd` : les cinq situations et le panneau.
+- `tools/village_check.gd` : la carte du village, toits, portes, lisière, objets.
 - `tools/move_check.gd` : chaque mouvement, les toits, et 5 minutes de touches au hasard.
 - `tools/feel_check.gd` : glisse des pieds, ressorts, et 15 minutes de touches au hasard, pour chaque corps.
+- `tools/work_check.gd` : chaque geste Mixamo, pour chaque corps.
 - `tools/body_check.gd` : deux instances en ligne, même corps pour le même joueur sur chaque écran.
 - `tools/round_check.gd` : trois instances en ligne. `tools/net_check.gd` : ses outils ;
   ses propres scénarios à deux visaient l'ancienne pièce.

@@ -8,7 +8,19 @@ extends AnimationTree
 const STATES: Array[StringName] = [&"Idle", &"CarryIdle", &"HeavyIdle", &"WolfIdle",
 	&"Move", &"CarryMove", &"HeavyMove", &"WolfMove",
 	&"Jump", &"Fall", &"Land", &"Roll", &"RunStop", &"Slide", &"WallJump", &"Climb", &"Hang", &"ClimbUp", &"Vault",
-	&"KnockBack", &"Down", &"GetUp", &"Capture"]
+	&"KnockBack", &"Down", &"GetUp", &"Capture",
+	&"CowMilking", &"CrouchIdleMixamo", &"Digging", &"Dropping", &"IdleMixamo", &"JogForward", &"PickFruit", &"PlantTree",
+	&"PullRope", &"RunForward", &"SitDown", &"SitIdle", &"ThrowObject", &"Watering", &"WheelbarrowWalk", &"SitTalking", &"CrouchedWalk"]
+## Gestes venus de Mixamo, joués sur place : [état, nom affiché]. Convertis par tools/import_mixamo.gd
+const WORKS: Array[Array] = [[&"Digging", "Creuser"], [&"PlantTree", "Planter un arbre"], [&"Watering", "Arroser"],
+	[&"PickFruit", "Cueillir un fruit"], [&"CowMilking", "Traire"], [&"PullRope", "Tirer une corde"],
+	[&"WheelbarrowWalk", "Pousser une brouette"], [&"Dropping", "Poser un objet"], [&"ThrowObject", "Lancer un objet"],
+	[&"SitDown", "S'asseoir"], [&"SitIdle", "Assis"], [&"SitTalking", "Assis, discuter"], [&"CrouchIdleMixamo", "Accroupi"],
+	[&"CrouchedWalk", "Marche accroupie"], [&"IdleMixamo", "Attente"],
+	[&"JogForward", "Trot"], [&"RunForward", "Course"]]
+const WORK_LIBRARY: StringName = &"mixamo"
+## Geste qui suit tout seul un geste terminé.
+const NEXT_WORK: Dictionary[StringName, StringName] = {&"SitDown": &"SitIdle"}
 ## Cycles de marche et de course : [clip, vitesse du jeu en m/s à laquelle on le voit seul].
 ## La vitesse du sol de chaque clip est mesurée par GaitCycles, elle ne se règle pas ici.
 const GAITS: Dictionary[StringName, Array] = {
@@ -32,8 +44,11 @@ const LOOSE: Array[StringName] = [&"Idle", &"WolfIdle", &"Jump", &"Fall", &"Land
 const HOLDS: Array[StringName] = [&"CarryIdle", &"HeavyIdle", &"ThrowReady"]
 ## Gestes brefs : [clip, début]. Le jeu agit dès l'appui, le geste commence donc juste avant son moment utile.
 const ACTIONS: Array[Array] = [[&"PickUp", 0.05], [&"Throw", 0.1], [&"WolfAttack", 0.1], [&"Hit", 0.0]]
-const UPPER: Array[String] = ["Spine", "Chest", "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand", "Neck", "Head",
+const BACK: Array[String] = ["Spine", "Chest"]
+const ARMS: Array[String] = ["LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand", "Neck", "Head",
 	"RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"]
+## Part du dos prise à la pose de visée ; le reste suit les pas, pour que le haut et le bas restent liés.
+const AIM_BACK: float = 0.65
 const FADE: float = 0.13 ## s
 const QUICK_FADE: float = 0.06
 const QUICK: Array[StringName] = [&"Jump", &"Roll", &"WallJump", &"ClimbUp", &"Vault", &"KnockBack", &"Slide"]
@@ -51,8 +66,10 @@ var _left: int
 var _right: int
 var _body := AnimationNodeTransition.new()
 var _arms := AnimationNodeBlend2.new()
+var _spine := AnimationNodeBlend2.new()
 var _act := AnimationNodeOneShot.new()
 var _hold: float = 0.0
+var _aim: float = 0.0 ## 1 en armant un lancer
 var _backing: bool = false
 var _back: float = 0.0 ## 0 : bassin vers le déplacement, 1 : à reculons
 var _held: StringName = &""
@@ -66,9 +83,11 @@ static func make(model: Node3D) -> PlayerAnim:
 	made._skeleton = model.find_children("*", "Skeleton3D")[0]
 	made._left = made._skeleton.find_bone("LeftHand")
 	made._right = made._skeleton.find_bone("RightHand")
+	PoseFixes.apply(model) # avant la mesure des pas
 	made.cycles = GaitCycles.of(model)
 	if not made._player.has_animation_library(GaitCycles.LIBRARY):
 		made._player.add_animation_library(GaitCycles.LIBRARY, made.cycles.library)
+	made._player.add_animation_library(WORK_LIBRARY, load(model.scene_file_path.get_basename().replace("perso/perso", "perso/mixamo") + ".res"))
 	made.motion = BodyMotion.make(model, made.cycles)
 	made.tree_root = made._build()
 	model.add_child(made)
@@ -84,22 +103,21 @@ func _build() -> AnimationNodeBlendTree:
 	for k: int in STATES.size():
 		var title := STATES[k]
 		_body.set_input_name(k, title)
-		tree.add_node(title, _gait(title) if GAITS.has(title) else _clip(title))
+		var clip: StringName = "%s/%s" % [WORK_LIBRARY, title] if is_work(title) else String(title)
+		tree.add_node(title, _gait(title) if GAITS.has(title) else _clip(clip))
 		tree.connect_node(&"corps", k, title)
 		if GAITS.has(title):
 			_body.set_input_reset(k, false) # on ne change pas de pied en prenant un objet
 	tree.add_node(&"allure", AnimationNodeTimeScale.new())
 	tree.connect_node(&"allure", 0, &"corps")
-	var holds := AnimationNodeTransition.new()
-	holds.input_count = HOLDS.size()
-	holds.xfade_time = 0.12
-	tree.add_node(&"prise", holds)
-	for k: int in HOLDS.size():
-		holds.set_input_name(k, HOLDS[k])
-		tree.add_node("tenir%d" % k, _clip(HOLDS[k]))
-		tree.connect_node(&"prise", k, "tenir%d" % k)
+	# Le dos et les bras prennent la même pose, mais le dos peut n'en prendre qu'une part.
+	_add_holds(tree, &"prise_dos", "dos_tenir")
+	tree.add_node(&"dos", _spine)
+	tree.connect_node(&"dos", 0, &"allure")
+	tree.connect_node(&"dos", 1, &"prise_dos")
+	_add_holds(tree, &"prise", "tenir")
 	tree.add_node(&"bras", _arms)
-	tree.connect_node(&"bras", 0, &"allure")
+	tree.connect_node(&"bras", 0, &"dos")
 	tree.connect_node(&"bras", 1, &"prise")
 	var actions := AnimationNodeTransition.new()
 	actions.input_count = ACTIONS.size()
@@ -114,11 +132,27 @@ func _build() -> AnimationNodeBlendTree:
 	tree.connect_node(&"geste", 0, &"bras")
 	tree.connect_node(&"geste", 1, &"choix")
 	tree.connect_node(&"output", 0, &"geste")
-	for layer: AnimationNode in [_arms, _act]:
-		layer.filter_enabled = true
-		for bone: String in UPPER:
-			layer.set_filter_path(NodePath("Squelette/Skeleton3D:" + bone), true)
+	_filter(_spine, BACK)
+	_filter(_arms, ARMS)
+	_filter(_act, BACK + ARMS)
 	return tree
+
+
+func _filter(layer: AnimationNode, bones: Array[String]) -> void:
+	layer.filter_enabled = true
+	for bone: String in bones:
+		layer.set_filter_path(NodePath("Squelette/Skeleton3D:" + bone), true)
+
+
+func _add_holds(tree: AnimationNodeBlendTree, title: StringName, clips: String) -> void:
+	var holds := AnimationNodeTransition.new()
+	holds.input_count = HOLDS.size()
+	holds.xfade_time = 0.12
+	tree.add_node(title, holds)
+	for k: int in HOLDS.size():
+		holds.set_input_name(k, HOLDS[k])
+		tree.add_node("%s%d" % [clips, k], _clip(HOLDS[k]))
+		tree.connect_node(title, k, "%s%d" % [clips, k])
 
 
 func _clip(title: StringName, from: float = 0.0) -> AnimationNodeAnimation:
@@ -254,10 +288,14 @@ func show_hold(carrying: bool, heavy: bool, charging: bool, delta: float) -> voi
 	if wanted != &"" and wanted != _held:
 		_held = wanted
 		set("parameters/prise/transition_request", String(wanted))
+		set("parameters/prise_dos/transition_request", String(wanted))
 	motion.hands_free = wanted == &"" and (GAITS.has(state) or LOOSE.has(state))
 	_hold = move_toward(_hold, 1.0 if wanted != &"" else 0.0, delta * 9.0)
+	_aim = move_toward(_aim, 1.0 if charging else 0.0, delta * 7.0)
 	set("parameters/bras/blend_amount", _hold)
+	set("parameters/dos/blend_amount", _hold * lerpf(1.0, AIM_BACK, _aim))
 	motion.untwist = _hold
+	motion.gaze = _aim
 
 
 ## En marchant, seul le haut du corps fait le geste.
@@ -269,6 +307,16 @@ func act(title: StringName) -> void:
 
 func stop_act() -> void:
 	set("parameters/geste/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+
+
+static func is_work(title: StringName) -> bool:
+	return WORKS.any(func(work: Array) -> bool: return work[0] == title)
+
+
+## Durée d'un geste, ou INF s'il tourne en boucle.
+func work_length(title: StringName) -> float:
+	var clip := _player.get_animation("%s/%s" % [WORK_LIBRARY, title])
+	return INF if clip.loop_mode != Animation.LOOP_NONE else clip.length
 
 
 func is_on_ground() -> bool:

@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://decor/textures/paille.png" id="1_bv0w7"]
+
+[resource]
+albedo_color = Color(0.369, 0.275, 0.188, 1)
+albedo_texture = ExtResource("1_bv0w7")
+roughness = 0.9
+uv1_scale = Vector3(0.8, 0.8, 0.8)
+uv1_triplanar = true
+texture_filter = 2

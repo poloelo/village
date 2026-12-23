@@ -4,7 +4,7 @@ extends "res://tools/move_check.gd"
 ## [--graine=1] [--minutes=15] : durée des touches au hasard ; [--photos] avec une fenêtre, sans --headless.
 
 const STEP_LIMIT: float = 0.02 ## m
-const NAMES: Array[String] = ["meshy", "jeune", "rond"]
+const NAMES: Array[String] = ["meshy"]
 
 var _slides: Array[float] = [] ## glisse de chaque pas terminé
 var _last: Array[PackedVector3Array] = [[], []]

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/arbres/buisson_1.res" id="1_ggb10"]
+
+[node name="Buisson1" type="Node3D" unique_id=2142621316]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=790359336]
+mesh = ExtResource("1_ggb10")

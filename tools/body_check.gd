@@ -25,8 +25,8 @@ func _run() -> void:
 		g.back_to_lobby()
 		await _wait(pause)
 		await _same("Retour au salon", guest, drawn)
-	for mine: int in 3:
-		for theirs: int in 3:
+	for mine: int in Player.BODIES.size():
+		for theirs: int in Player.BODIES.size():
 			g.bodies[1] = mine
 			g.bodies[guest] = theirs
 			await _wait(pause)

@@ -17,10 +17,18 @@ const TURNED: Dictionary[StringName, Array] = {
 	&"GaucheArriere": [&"MocapWalkLeft", 20.0], &"DroiteArriere": [&"MocapWalkRight", -20.0],
 	&"ReculDroite": [&"MocapWalkBack", 45.0], &"ReculGauche": [&"MocapWalkBack", -45.0],
 	&"ReculDroiteToute": [&"MocapWalkBack", 75.0], &"ReculGaucheToute": [&"MocapWalkBack", -75.0]}
+## Marches capturées, trop accroupies pour nos corps : le bassin remonte jusqu'à ce que la jambe d'appui soit
+## presque tendue. Part de la jambe utilisée au plus long ; 0,996 laisse 10° au genou.
+const UPRIGHT: Dictionary[StringName, float] = {&"Walk": 0.996, &"MocapWalkBack": 0.98, &"MocapWalkLeft": 0.98, &"MocapWalkRight": 0.98,
+	&"Run": 0.95, &"MocapDash": 0.95}
+## Dans ces mêmes clips, le pied posé pique du nez, orteils sous le sol : degrés à relever.
+const TOES: Dictionary[StringName, float] = {&"Walk": 15.0, &"MocapWalkBack": 15.0, &"MocapWalkLeft": 15.0, &"MocapWalkRight": 15.0,
+	&"Run": 16.0, &"MocapDash": 13.0}
+const MAX_LIFT: float = 0.14 ## m
 const LEGS: Array[String] = ["Left", "Right"]
 const SAMPLES: int = 60 ## images par cycle
 const LOW: float = 0.035 ## m au-dessus du point le plus bas : le pied peut être posé
-const CLEAR: float = 0.04 ## m, hauteur de semelle voulue au milieu du pas en l'air : le pied ne traîne pas
+const CLEAR: float = 0.05 ## m, hauteur de semelle voulue au milieu du pas en l'air : le pied ne traîne pas
 const NO_STEP: float = 0.12 ## part du cycle sous laquelle un appui n'est qu'un frottement
 
 static var _known: Dictionary[String, GaitCycles] = {}
@@ -247,6 +255,10 @@ func _add_cycle(clip: StringName, toward: Vector3) -> void:
 					cycle.position_track_insert_key(track, phase, pose.origin)
 				else:
 					cycle.rotation_track_insert_key(track, phase, pose.basis.get_rotation_quaternion())
+	if UPRIGHT.has(clip) and _player.has_animation(&"MocapWalkBack"): # pas le loup
+		for side: String in LEGS: # après la recherche des appuis, qui lit le clip d'origine
+			_raise_toes(cycle, side + "Foot", TOES[clip])
+		_raise_hips(cycle, starts, ends, UPRIGHT[clip])
 	_add_contacts(cycle, clip, toward, starts, ends)
 	_ends[clip] = ends
 	length[clip] = time
@@ -260,6 +272,49 @@ func _cut_pose(source: Animation, track: Vector2i, bone: int, from: float, at: f
 		var before := _pose(source, track, bone, fposmod(from + at - time, source.length))
 		pose = pose.interpolate_with(before, smoothstep(0.7, 1.0, at / time))
 	return pose
+
+
+## Tourne le pied autour de sa propre cheville, toujours du même angle.
+func _raise_toes(cycle: Animation, title: String, degrees: float) -> void:
+	var bone := _skeleton.find_bone(title)
+	var track := _tracks(cycle)[bone].y
+	var rest := _skeleton.get_bone_global_rest(bone).basis.get_rotation_quaternion()
+	var turn := rest.inverse() * Quaternion(Vector3.RIGHT, -deg_to_rad(degrees)) * rest
+	for key: int in cycle.track_get_key_count(track):
+		cycle.track_set_key_value(track, key, ((cycle.track_get_key_value(track, key) as Quaternion) * turn).normalized())
+
+
+## À chaque instant, la hauteur du bassin que permet la jambe posée la plus courte, une fois la semelle au sol.
+func _raise_hips(cycle: Animation, starts: Array[float], ends: Array[float], part: float) -> void:
+	var tracks := _tracks(cycle)
+	var lifts := PackedFloat32Array()
+	for k: int in SAMPLES:
+		var world: Dictionary[int, Transform3D] = {-1: Transform3D.IDENTITY}
+		for bone: int in _bones:
+			world[bone] = world[_skeleton.get_bone_parent(bone)] * _pose(cycle, tracks[bone], bone, float(k) / SAMPLES)
+		var lift := MAX_LIFT
+		for foot: int in 2:
+			if posmod(k - roundi(starts[foot] * SAMPLES), SAMPLES) > roundi((ends[foot] - starts[foot]) * SAMPLES):
+				continue
+			var thigh := world[_skeleton.find_bone(LEGS[foot] + "UpperLeg")].origin
+			var knee := world[_skeleton.find_bone(LEGS[foot] + "LowerLeg")].origin
+			var ankle := world[_skeleton.find_bone(LEGS[foot] + "Foot")]
+			var size := (thigh.distance_to(knee) + knee.distance_to(ankle.origin)) * part
+			var low := minf((ankle * (soles[foot][0] as Vector3)).y, (ankle * (soles[foot][1] as Vector3)).y)
+			var far := Vector2(ankle.origin.x - thigh.x, ankle.origin.z - thigh.z).length()
+			lift = minf(lift, ankle.origin.y - low + sqrt(maxf(size * size - far * far, 0.0)) - thigh.y)
+		lifts.append(lift)
+	var hips := _skeleton.find_bone("Hips")
+	var above := _skeleton.get_bone_global_rest(_skeleton.get_bone_parent(hips)).basis.inverse()
+	var track := tracks[hips].x
+	for key: int in cycle.track_get_key_count(track):
+		var sum := 0.0
+		var weight := 0.0
+		for near: int in range(-9, 10): # lissé sur un tiers du cycle : le bassin ondule, il ne saute pas
+			var share := 1.0 + cos(PI * near / 10.0)
+			sum += lifts[posmod(key + near, SAMPLES)] * share
+			weight += share
+		cycle.track_set_key_value(track, key, (cycle.track_get_key_value(track, key) as Vector3) + above * (Vector3.UP * sum / weight))
 
 
 func _add_diagonal(clip: StringName, ahead: StringName, aside: StringName) -> void:
@@ -370,7 +425,7 @@ func _add_contacts(cycle: Animation, clip: StringName, toward: Vector3, starts: 
 				var next := fixes[0] - middle
 				next.y = -height.call(first)
 				fix = fix.lerp(next, smoothstep(0.0, 1.0, part))
-				fix.y = maxf(fix.y, CLEAR * pow(sin(PI * part), 0.5) - height.call(k))
+				fix.y = maxf(fix.y, CLEAR * pow(sin(PI * part), 0.35) - height.call(k))
 			tall = maxf(tall, absf(fix.y))
 			cycle.track_insert_key(shift, float(k) / SAMPLES, fix)
 	if Session.arg("cycles") != "":

@@ -1,31 +1,29 @@
-# Personnages : 4 modèles, même squelette de 20 os
+# Personnages : 2 modèles, même squelette de 20 os
 
 | Fichier | Pour | Animations |
 |---|---|---|
 | perso_meshy.glb | joueurs et bots, corps 0 | 51 |
-| perso_jeune.glb | joueurs et bots, corps 1 | 51 |
-| perso_rond.glb | joueurs et bots, corps 2 | 51 |
 | perso.glb | le loup seulement, avec texture_*.png | 38 |
 
 Animations sur place, avant vers +Z, 1 unité = 1 m. Les boucles sont réglées à l'import (noms sans « -loop » dans Godot).
-Textures des trois corps : linéaires avec mipmaps. Celle du loup reste au plus proche.
+Texture de perso_meshy : linéaire avec mipmaps. Celle du loup reste au plus proche.
 
 ## Vitesse du sol, mesurée au chargement
 `player/gait_cycles.gd` mesure le recul des pieds posés ; rien n'est à régler ici. Mesures actuelles, en m/s :
 
-| Clip | perso_meshy | perso_jeune | perso_rond | perso |
-|---|---|---|---|---|
-| Walk | 1,57 | 1,51 | 1,00 | 1,39 |
-| Run | 3,21 | 2,26 | 2,06 | 3,77 |
-| MocapDash | 4,24 | 4,09 | 3,77 | - |
-| MocapWalkBack | 1,19 | 1,11 | 1,00 | - |
-| MocapWalkLeft | 1,30 | 1,17 | 1,14 | - |
-| MocapWalkRight | 1,16 | 1,08 | 1,00 | - |
-| CarryWalk | 1,38 | 1,34 | 1,36 | 1,37 |
-| CarryRun | 3,66 | 3,75 | 3,75 | 3,76 |
-| HeavyWalk | 1,59 | 1,55 | 1,59 | 1,59 |
-| WolfWalk | 1,58 | 1,54 | 1,56 | 1,53 |
-| WolfRun | 4,39 | 4,46 | 4,39 | 4,44 |
+| Clip | perso_meshy | perso |
+|---|---|---|
+| Walk | 1,53 | 1,39 |
+| Run | 3,10 | 3,77 |
+| MocapDash | 4,14 | - |
+| MocapWalkBack | 1,15 | - |
+| MocapWalkLeft | 1,26 | - |
+| MocapWalkRight | 1,12 | - |
+| CarryWalk | 1,38 | 1,37 |
+| CarryRun | 3,66 | 3,76 |
+| HeavyWalk | 1,59 | 1,59 |
+| WolfWalk | 1,58 | 1,53 |
+| WolfRun | 4,39 | 4,44 |
 
 Chaque clip est recopié en un cycle d'une seconde, pied gauche posé à 0 et pied droit à 0,5 : tous se mélangent sur
 le même pied. Cadence = vitesse réelle / foulée du mélange. Le Run de perso_meshy contient plusieurs foulées :
@@ -39,6 +37,28 @@ une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cy
 - Un pied posé ne bouge plus : la jambe se plie pour rattraper l'écart (`player/body_motion.gd`).
 - Dans les fichiers, mais pas encore utilisées : MocapRunTired, MocapWalkNormal, MocapWalkTired, MocapWalkOld,
   MocapWalkProud, MocapWalkSad, MocapWalkGiant, MocapWalkHappy, MocapWalkNotConfident, CrouchIdle, CrouchWalk.
+
+## Gestes Mixamo
+`mixamo_*.res` : 17 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
+Joués sur place par `Player.start_work()`, liste dans `PlayerAnim.WORKS` ; bouger ou agir les arrête. À essayer en solo :
+F1 > « Jouer un geste… ». Pour les refaire depuis un nouveau GLB :
+`godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb --clip=JogForward-loop@60:CHEMIN/Jogging_miroir_60fps.fbx --clip="SitTalking-loop:CHEMIN/Sitting Talking.fbx" --clip="CrouchedWalk-loop:CHEMIN/Crouched Walking.fbx"`
+`--clip` ajoute ou remplace un clip (Trot vient de la version retouchée dans Cascadeur, à 60 images par seconde).
+Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis discuter, Attente, Trot et Course bouclent ; S'asseoir enchaîne sur Assis.
+
+## Visée et retouches
+- `player/pose_fixes.gd` : degrés ajoutés aux pistes de certains os, au chargement, sur tous les corps. Les .glb ne changent pas.
+- Le dos ne prend que 65 % de la pose ThrowReady (`PlayerAnim.AIM_BACK`, nœuds « dos » et « prise_dos » de l'arbre), les bras 100 %.
+- La torsion des pas de côté est retirée par étage : bassin 50 %, bas du dos 20 %, haut du dos 20 % (`BodyMotion.UNTWIST`).
+- Regard : deux LookAtModifier3D, RegardNeck (35 %) et RegardHead (75 %), actifs seulement en visant, avec 0,12 s de retard.
+- Mesure : `--headless --fixed-fps 60 --path . -- --part=visee --check=DOSSIER [--corps=0]`.
+
+## Marche et demi-tour
+- Dans les clips capturés (Walk, Run, Mocap*), le pied posé pique du nez de 15°, orteils sous le sol. `GaitCycles` relève le pied
+  (`TOES`), puis remonte le bassin jusqu'à ce que la jambe d'appui soit presque tendue (`UPRIGHT`). Les .glb ne changent pas.
+- Demi-tour en courant (`Moves.pivoting`) : il freine face à sa course avec RunStop, puis se retourne vite. Pas pour le loup, ni en
+  visant ou en portant lourd. Réglages : `PIVOT_FROM`, `PIVOT_END`, `PIVOT_TIME`, `PIVOT_GRIP` dans `player/moves.gd`.
+- Mesure : `--headless --fixed-fps 60 --path . -- --part=marche --check=DOSSIER [--corps=0]`.
 
 ## Mouvement secondaire
 SpringBoneSimulator3D sur Neck -> Head et LowerArm -> Hand, après l'AnimationTree. Réglable au panneau F1. Les ressorts ne

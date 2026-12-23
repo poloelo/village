@@ -1,1 +1,7 @@
 .godot/
+
+# Fichiers de travail, gardés seulement sur ce PC
+/sources/
+/maybefinalmodel_*
+/textures/
+/面板入口.html

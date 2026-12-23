@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/arbres/chene_1.res" id="1_dfucu"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_irka8"]
+height = 4.0
+radius = 0.27
+
+[node name="Chene1" type="StaticBody3D" unique_id=1762229004]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1623752601]
+mesh = ExtResource("1_dfucu")
+
+[node name="Tronc" type="CollisionShape3D" parent="." unique_id=1241607205]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("CylinderShape3D_irka8")

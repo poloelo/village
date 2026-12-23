@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/maisons/maison_4.res" id="1_alvpd"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7qs2n"]
+size = Vector3(3.65, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_dddb4"]
+size = Vector3(1.25, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_op41g"]
+size = Vector3(1.5, 0.55, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7ffng"]
+size = Vector3(1.65, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_popm8"]
+size = Vector3(3.25, 2.7, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gh1x1"]
+size = Vector3(1.5, 0.55, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_i6ste"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tilmc"]
+size = Vector3(0.2, 2.7, 4.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tgngb"]
+size = Vector3(7.2, 0.2, 5.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_tthdp"]
+points = PackedVector3Array(-2.75, 2.9, -2.05, 2.75, 2.9, -2.05, 2.75, 2.9, 2.05, -2.75, 2.9, 2.05, -1.11, 4.704, 0, 1.11, 4.704, 0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uduxv"]
+size = Vector3(0.8, 0.8, 0.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mmm1q"]
+size = Vector3(0.9, 0.44, 1.7)
+
+[node name="Maison4" type="StaticBody3D" unique_id=851418403]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1483553196]
+mesh = ExtResource("1_alvpd")
+
+[node name="GaucheA" type="CollisionShape3D" parent="." unique_id=317704241]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.375, 1.35, -2.5)
+shape = SubResource("BoxShape3D_7qs2n")
+
+[node name="DroiteA" type="CollisionShape3D" parent="." unique_id=689872850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.575, 1.35, -2.5)
+shape = SubResource("BoxShape3D_dddb4")
+
+[node name="LinteauA" type="CollisionShape3D" parent="." unique_id=349042999]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.425, -2.5)
+shape = SubResource("BoxShape3D_op41g")
+
+[node name="GaucheB" type="CollisionShape3D" parent="." unique_id=930455867]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.375, 1.35, 2.5)
+shape = SubResource("BoxShape3D_7ffng")
+
+[node name="DroiteB" type="CollisionShape3D" parent="." unique_id=1061225905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.575, 1.35, 2.5)
+shape = SubResource("BoxShape3D_popm8")
+
+[node name="LinteauB" type="CollisionShape3D" parent="." unique_id=2063857609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 2.425, 2.5)
+shape = SubResource("BoxShape3D_gh1x1")
+
+[node name="CoteO" type="CollisionShape3D" parent="." unique_id=637339915]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 1.35, 0)
+shape = SubResource("BoxShape3D_i6ste")
+
+[node name="CoteE" type="CollisionShape3D" parent="." unique_id=1768406721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 1.35, 0)
+shape = SubResource("BoxShape3D_tilmc")
+
+[node name="ToitShape" type="CollisionShape3D" parent="." unique_id=901885232]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 0)
+shape = SubResource("BoxShape3D_tgngb")
+metadata/faite = 1.8039999999999998
+
+[node name="PentesShape" type="CollisionShape3D" parent="." unique_id=1133390881]
+shape = SubResource("ConvexPolygonShape3D_tthdp")
+
+[node name="Caisse" type="CollisionShape3D" parent="." unique_id=527667542]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.4, 0)
+shape = SubResource("BoxShape3D_uduxv")
+
+[node name="Lit" type="CollisionShape3D" parent="." unique_id=894289708]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.22, 0)
+shape = SubResource("BoxShape3D_mmm1q")

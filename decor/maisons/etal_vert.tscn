@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/maisons/etal_vert.res" id="1_nl1un"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fme3i"]
+size = Vector3(2.8, 0.9, 0.8)
+
+[node name="EtalVert" type="StaticBody3D" unique_id=1730631701]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1971885814]
+mesh = ExtResource("1_nl1un")
+
+[node name="Comptoir" type="CollisionShape3D" parent="." unique_id=227744958]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0.35)
+shape = SubResource("BoxShape3D_fme3i")

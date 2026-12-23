@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/maisons/charrette.res" id="1_yhcpk"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y5glb"]
+size = Vector3(1.6, 1.2, 2.2)
+
+[node name="Charrette" type="StaticBody3D" unique_id=108778534]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=751530174]
+mesh = ExtResource("1_yhcpk")
+
+[node name="Caisse" type="CollisionShape3D" parent="." unique_id=1789075537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("BoxShape3D_y5glb")

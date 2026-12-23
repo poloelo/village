@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decor/feuillage.gdshader" id="1_g82m6"]
+[ext_resource type="Texture2D" path="res://decor/textures/herbe.png" id="2_rq4ao"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_g82m6")
+shader_parameter/dessin = ExtResource("2_rq4ao")
+shader_parameter/vent = 0.05
+shader_parameter/vitesse = 1.3
+shader_parameter/variation = 0.16
+shader_parameter/transparence = Color(0.2, 0.24, 0.1, 1)
+shader_parameter/rasant = 1.0
+shader_parameter/recul = 3.2

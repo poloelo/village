@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/arbres/sapin_3.res" id="1_v7of2"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ps5n4"]
+height = 4.0
+radius = 0.22
+
+[node name="Sapin3" type="StaticBody3D" unique_id=2140398475]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1897602154]
+mesh = ExtResource("1_v7of2")
+
+[node name="Tronc" type="CollisionShape3D" parent="." unique_id=407024092]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("CylinderShape3D_ps5n4")

@@ -2,7 +2,7 @@ class_name BodyMotion
 extends Node
 ## Ce qui s'ajoute à l'animation, une fois l'AnimationTree passé : les pieds posés restent où ils
 ## sont, la tête et les mains suivent avec un léger retard. Dans l'ordre, sur le squelette :
-## pieds -> ressorts de la tête et des mains -> limites.
+## pieds et torsion du dos -> regard (cou, puis tête) -> ressorts de la tête et des mains -> limites.
 ## Les jambes sont pliées ici et non par TwoBoneIK3D : il lit sa cible avec une image de retard,
 ## soit 7 cm de glisse à 4 m/s.
 
@@ -18,6 +18,13 @@ const GAIN: float = 0.35 ## part de l'angle des ressorts gardée : le mouvement 
 ## Plus grand angle ajouté à chaque os par les ressorts, en degrés.
 const LIMITS: Dictionary[String, float] = {"Neck": 9.0, "Head": 13.0,
 	"LeftLowerArm": 12.0, "LeftHand": 16.0, "RightLowerArm": 12.0, "RightHand": 16.0}
+## Torsion des pas de côté pendant la visée, retirée à chaque étage : bassin, bas du dos, haut du dos.
+const UNTWIST: Array[float] = [0.5, 0.2, 0.2]
+## Part du regard prise par le cou et par la tête ; le reste vient de l'animation.
+const GAZE: Dictionary[String, float] = {"Neck": 0.35, "Head": 0.75}
+const GAZE_YAW: float = 50.0 ## degrés, de chaque côté
+const GAZE_PITCH: float = 25.0
+const GAZE_LAG: float = 0.12 ## s, retard du regard sur la visée
 const HEAD_LENGTH: float = 0.2
 const HAND_LENGTH: float = 0.12
 
@@ -30,6 +37,8 @@ var twist: float = 0.0 ## angle du bassin dans les pas de côté
 
 var untwist: float = 0.0 ## 1 quand les bras ont leur propre pose : le buste reste alors face à la cible
 
+var gaze: float = 0.0 ## 1 quand la tête doit regarder la cible
+var aim := Vector3.BACK ## direction de la cible, dans le monde
 var hands_free: bool = true ## faux quand elles portent, grimpent ou se battent
 var head := SpringBoneSimulator3D.new()
 var hands := SpringBoneSimulator3D.new()
@@ -50,6 +59,9 @@ var _fresh: bool = true
 var _limited: Dictionary[int, float] = {}
 var _before: Dictionary[int, Quaternion] = {}
 var _tuned := PackedFloat32Array()
+var _target := Node3D.new() ## point regardé, suit la visée avec un peu de retard
+var _looking := Vector3.ZERO
+var _looks: Array[LookAtModifier3D] = [] ## [cou, tête]
 
 
 static func make(model: Node3D, cycles: GaitCycles) -> BodyMotion:
@@ -70,6 +82,13 @@ func _build(torso: float) -> void:
 	_center.top_level = true
 	_center.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_center)
+	_target.name = "CibleDuRegard"
+	_target.top_level = true
+	_target.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_target)
+	for bone: String in GAZE:
+		_look_with(bone)
+	_skeleton.add_child(PoseStep.make("AvantRessorts", _remember))
 	head.name = "RessortTete"
 	hands.name = "RessortMains"
 	_skeleton.add_child(head)
@@ -85,6 +104,29 @@ func _build(torso: float) -> void:
 	_skeleton.add_child(PoseStep.make("Limites", _limit))
 	for bone: String in LIMITS:
 		_limited[_skeleton.find_bone(bone)] = deg_to_rad(LIMITS[bone])
+
+
+## Regard d'un os vers la cible, limité, avec un amorti avant la limite.
+func _look_with(bone: String) -> void:
+	var look := LookAtModifier3D.new()
+	look.name = "Regard" + bone
+	_skeleton.add_child(look)
+	var id := _skeleton.find_bone(bone)
+	var rest := _skeleton.get_bone_global_rest(id).basis.orthonormalized().inverse()
+	var ahead := rest * Vector3.BACK # l'avant du personnage est +Z
+	var up := rest * Vector3.UP
+	look.bone = id
+	look.forward_axis = (ahead.abs().max_axis_index() * 2 + int(ahead[ahead.abs().max_axis_index()] < 0.0)) as SkeletonModifier3D.BoneAxis
+	look.primary_rotation_axis = up.abs().max_axis_index() as Vector3.Axis
+	look.use_angle_limitation = true
+	look.symmetry_limitation = true
+	look.primary_limit_angle = deg_to_rad(GAZE_YAW * 2.0)
+	look.primary_damp_threshold = 0.6
+	look.secondary_limit_angle = deg_to_rad(GAZE_PITCH * 2.0)
+	look.secondary_damp_threshold = 0.6
+	look.target_node = look.get_path_to(_target)
+	look.influence = 0.0
+	_looks.append(look)
 
 
 func _chain(springs: SpringBoneSimulator3D, k: int, root: String, end: String, tip: float) -> void:
@@ -154,9 +196,12 @@ func _place_feet(delta: float) -> void:
 		hands.reset()
 	_follow(world.origin, delta)
 	var feet: Array[Transform3D] = []
+	for k: int in 2:
+		feet.append(_skeleton.get_bone_global_pose(_legs[k][2]))
+	_face_target()
 	var need := 0.0
 	for k: int in 2:
-		var foot := _skeleton.get_bone_global_pose(_legs[k][2])
+		var foot := feet[k]
 		foot.origin += [left_shift, right_shift][k]
 		var points := PackedVector3Array([world * (foot * (_soles[k][0] as Vector3)), world * (foot * (_soles[k][1] as Vector3))])
 		var down: bool = [left, right][k] > 0.5
@@ -168,7 +213,7 @@ func _place_feet(delta: float) -> void:
 		_down[k] = down
 		_last[k] = points
 		foot.origin += world.basis.inverse() * _slip[k]
-		feet.append(foot)
+		feet[k] = foot
 		if down:
 			var to := foot.origin - _skeleton.get_bone_global_pose(_legs[k][0]).origin
 			var far := Vector2(to.x, to.z).length()
@@ -179,20 +224,43 @@ func _place_feet(delta: float) -> void:
 		_skeleton.set_bone_pose_position(_hips, _skeleton.get_bone_pose_position(_hips) + above.inverse() * (Vector3.DOWN * _drop))
 	for k: int in 2:
 		_bend_leg(k, feet[k])
-	_face_target()
+	_aim_gaze(delta)
+
+
+## Dernière pose avant les ressorts : leurs limites se comptent à partir d'elle.
+func _remember(_delta: float) -> void:
 	for bone: int in _limited:
 		_before[bone] = _skeleton.get_bone_pose_rotation(bone)
 
 
-## Le bassin part de côté, le buste non : le bas et le haut du dos se partagent la torsion.
+## Les pas de côté tournent le bassin, le buste vise : la torsion se répartit du bassin au haut du dos.
+## Les cuisses gardent leur direction, donc les genoux et les pieds aussi.
 func _face_target() -> void:
 	var angle := -twist * untwist
 	if absf(angle) < 0.01:
 		return
-	for bone: int in [_skeleton.find_bone("Spine"), _skeleton.find_bone("Chest")]:
-		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone)).basis.get_rotation_quaternion()
-		var turn := above.inverse() * Quaternion(Vector3.UP, angle * 0.5) * above
-		_skeleton.set_bone_pose_rotation(bone, turn * _skeleton.get_bone_pose_rotation(bone))
+	var thighs: Array[Basis] = []
+	for k: int in 2:
+		thighs.append(_skeleton.get_bone_global_pose(_legs[k][0]).basis)
+	var chain: Array[int] = [_hips, _skeleton.find_bone("Spine"), _skeleton.find_bone("Chest")]
+	for k: int in 3:
+		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(chain[k])).basis.get_rotation_quaternion()
+		var turn := above.inverse() * Quaternion(Vector3.UP, angle * UNTWIST[k]) * above
+		_skeleton.set_bone_pose_rotation(chain[k], turn * _skeleton.get_bone_pose_rotation(chain[k]))
+	var hips := _skeleton.get_bone_global_pose(_hips).basis
+	for k: int in 2:
+		_skeleton.set_bone_pose_rotation(_legs[k][0], (hips.inverse() * thighs[k]).get_rotation_quaternion())
+
+
+## Le point regardé rejoint la visée avec un léger retard ; le cou n'en prend qu'une petite part.
+func _aim_gaze(delta: float) -> void:
+	var where := _skeleton.get_global_transform_interpolated() * _skeleton.get_bone_global_pose(_looks[1].bone).origin
+	if gaze <= 0.0 or _looking == Vector3.ZERO:
+		_looking = aim
+	_looking = _looking.slerp(aim, 1.0 - exp(-delta / GAZE_LAG)).normalized()
+	_target.global_position = where + _looking * 10.0
+	for k: int in 2:
+		_looks[k].influence = gaze * (GAZE.values()[k] as float)
 
 
 func _leg_length(k: int) -> float:

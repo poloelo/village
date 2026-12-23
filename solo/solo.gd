@@ -73,6 +73,8 @@ func quit() -> void:
 
 ## Le parcours, derrière le mur sud, n'existe que dans le bac à sable.
 func _show_course(on: bool) -> void:
+	if not _session.has_node("Cour/MurSud"):
+		return # la carte du village n'a pas de parcours
 	if on and _course == null:
 		_course = Course.new()
 		_session.add_child(_course)

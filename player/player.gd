@@ -13,8 +13,7 @@ signal prop_pushed(prop: Prop, direction: Vector3, speed: float)
 const KNOCK_TIME: float = 0.62 ## s, durée de KnockBack
 const GET_UP_TIME: float = 0.98 ## s, durée de GetUp, comprise dans le temps au sol
 const WOLF_BODY: int = -1
-const BODIES: Array[PackedScene] = [preload("res://assets/perso/perso_meshy.glb"),
-	preload("res://assets/perso/perso_jeune.glb"), preload("res://assets/perso/perso_rond.glb")]
+const BODIES: Array[PackedScene] = [preload("res://assets/perso/perso_meshy.glb")]
 const WOLF: PackedScene = preload("res://assets/perso/perso.glb")
 const STRIKE_TIME: float = 0.35 ## s pendant lesquelles frapper ralentit le loup
 
@@ -52,6 +51,7 @@ var buffer := NetBuffer.new()
 var moves: Moves ## mouvements agiles, seulement si simulé ici
 var anim: PlayerAnim
 var ground_speed: float = 0.0 ## m/s réellement parcourus à plat
+var work: StringName = &"" ## geste en cours, parmi PlayerAnim.WORKS ; bouger l'arrête
 
 var _zoom: float
 var _paint: StandardMaterial3D
@@ -60,6 +60,7 @@ var _flash: float = 0.0
 var _hp: int = 0
 var _last_attack: float = -INF
 var _was_using: bool = false
+var _turning: float = 0.0 ## s de retournement rapide restantes
 var _was_charging: bool = false
 var _air_time: float = 0.0
 var _strike_left: float = 0.0
@@ -239,6 +240,25 @@ func _play_strike() -> void:
 
 # --- Commandes -----------------------------------------------------------
 
+## Commence un geste de travail, si le personnage est libre et debout.
+func start_work(title: StringName) -> void:
+	if not is_down() and is_on_floor() and not carrying and moves.clip() == &"":
+		if work == title: # déjà en cours : on le reprend du début
+			anim.show_state(&"Idle", 1.0, 0.0)
+		work = title
+
+
+## Un geste s'arrête dès qu'on bouge ou qu'on agit ; terminé, il laisse la place au suivant.
+func _keep_work() -> void:
+	if work == &"":
+		return
+	if intent.direction != Vector3.ZERO or intent.jump or intent.grab or intent.use or intent.charge or intent.strike \
+			or is_down() or carrying or capturing or _air_time > 0.12:
+		work = &""
+	elif anim.state == work and anim.elapsed >= anim.work_length(work) - PlayerAnim.FADE:
+		work = PlayerAnim.NEXT_WORK.get(work, &"")
+
+
 ## Transforme les intentions en gestes ; les demandes partent vers la session.
 func _act() -> void:
 	_arm.rotation = Vector3(intent.pitch, intent.yaw, 0)
@@ -282,6 +302,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if controller != null:
 		controller.think(intent, delta)
+	_keep_work()
 	_act()
 	_down_left = maxf(_down_left - delta, 0.0)
 	_down_for += delta
@@ -316,6 +337,8 @@ func _walk(direction: Vector3, delta: float) -> void:
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var brakes := is_on_floor() and (direction == Vector3.ZERO or flat.dot(direction) < 0.0 or flat.length() > speed + 0.1)
 	var grip := settings.braking if brakes else settings.acceleration
+	if moves.pivoting:
+		grip *= Moves.PIVOT_GRIP
 	grip *= 0.25 if is_down() else maxf(moves.control, 0.0)
 	flat = flat.move_toward(direction * speed, grip * delta)
 	velocity = Vector3(flat.x, velocity.y + get_gravity().y * delta, flat.z)
@@ -332,6 +355,12 @@ func _face(direction: Vector3, delta: float) -> void:
 		quick = turn_speed * 2.0
 	elif moves.pose == &"WallJump":
 		return
+	elif moves.pivoting:
+		look = moves.heading()
+		_turning = 0.3
+	elif _turning > 0.0: # sorti du demi-tour : il se retourne vite
+		_turning -= delta
+		quick = turn_speed * 2.2
 	elif charge >= 0.0 or (is_wolf and _strike_left > 0.0):
 		look = aim() * Vector3(1, 0, 1) # on se tourne vers la cible en armant
 	if look != Vector3.ZERO:
@@ -394,6 +423,8 @@ func _choose_state(speed: float) -> StringName:
 		return &"Fall"
 	if capturing and speed < 0.3:
 		return &"Capture"
+	if work != &"":
+		return work
 	var still := speed < 0.15
 	if is_wolf:
 		return &"WolfIdle" if still else &"WolfMove"
@@ -409,6 +440,7 @@ func _dress_arms(delta: float) -> void:
 	if carrying and not _had_prop:
 		anim.act(&"PickUp")
 	_had_prop = carrying
+	anim.motion.aim = aim()
 	anim.show_hold(carrying, loaded, charge >= 0.0, delta)
 
 
