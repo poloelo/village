@@ -21,6 +21,9 @@ enum Phase { LOBBY, PLAY, OVER }
 @export_group("Capture")
 @export var capture_time: float = 2.0
 @export var capture_radius: float = 2.2
+@export_group("Rondes")
+@export var patrols: int = 2 ## par villageois ; seulement sur la carte générée
+@export var work_time: float = 8.0 ## s à chaque étape
 @export_group("Départs")
 @export var wolf_start: Vector3 = Vector3(0, 0.1, -17)
 @export var villager_starts: Array[Vector3] = [Vector3(-3, 0.1, 17), Vector3(4, 0.1, 17)]
@@ -38,6 +41,7 @@ var order: Array[int] = [] ## joueurs par ordre d'arrivée
 var hp: Dictionary[int, int] = {}
 var bodies: Dictionary[int, int] = {} ## corps de chacun, tiré par l'hôte, gardé toute la partie
 
+var patrol: Patrol ## les rondes, ou rien si la carte n'a pas de lieux de travail
 var endless: bool = false ## bac à sable : ni chrono ni fin
 
 var session: Session
@@ -65,6 +69,7 @@ func _ready() -> void:
 func reset() -> void:
 	phase = Phase.LOBBY
 	endless = false
+	patrol = null
 	number = 0
 	_shown_number = 0
 	_shown_phase = -1
@@ -107,7 +112,7 @@ func player_left(id: int) -> void:
 
 
 func start(wolf_peer: int) -> void:
-	if not session.is_host() or phase != Phase.LOBBY or order.size() < 2 or not order.has(wolf_peer):
+	if not session.is_host() or phase != Phase.LOBBY or not session.loading.is_empty() or order.size() < 2 or not order.has(wolf_peer):
 		return
 	for prop: Prop in session.props:
 		prop.reset()
@@ -115,7 +120,11 @@ func start(wolf_peer: int) -> void:
 	for id: int in order:
 		hp[id] = villager_hp
 	number += 1
-	time_left = duration
+	time_left = duration if session.map == null else session.map.settings.day_length
+	patrol = null if session.map == null else Patrol.new(session.map)
+	if patrol != null:
+		patrol.draw(patrols * (order.size() - 1))
+		patrol.share(_villagers_left())
 	result = ""
 	capture = 0.0
 	stun_left = 0.0
@@ -154,7 +163,11 @@ func _physics_process(delta: float) -> void:
 		stun_left = maxf(stun_left - delta, 0.0)
 	for player: Player in session.players.values():
 		if player.simulated:
-			player.capturing = can_capture(player) and player.intent.use
+			var at_work := can_work(player) and not can_capture(player) and player.intent.direction == Vector3.ZERO
+			player.capturing = player.intent.use and (at_work or can_capture(player))
+			player.task = patrol.deed(patrol.trips[player.peer], patrol.trips[player.peer].step)[1] if at_work and player.intent.use else &""
+			if at_work:
+				player.task_at = patrol.middle(patrol.trips[player.peer])
 	if session.is_host():
 		if phase == Phase.PLAY:
 			_record()
@@ -180,8 +193,26 @@ func _referee(delta: float) -> void:
 			_finish("Les villageois ont capturé le loup !")
 	else:
 		capture = 0.0
+	if phase == Phase.PLAY and patrol != null:
+		_run_patrols(delta)
 	if phase == Phase.PLAY and time_left <= 0.0:
-		_finish("Temps écoulé : les villageois ont survécu !")
+		_finish("Temps écoulé : les villageois ont survécu !" if patrol == null else "La nuit tombe avant la fin des rondes : le loup a gagné !")
+
+
+func _run_patrols(delta: float) -> void:
+	for id: int in patrol.trips.keys():
+		if session.players.has(id) and can_work(session.players[id]) and not can_capture(session.players[id]) and session.players[id].latest_capturing():
+			patrol.work(id, delta / work_time)
+	patrol.share(_villagers_left())
+	if patrol.is_finished():
+		if endless:
+			patrol.draw(patrol.total)
+		else:
+			_finish("Toutes les rondes sont faites : les villageois ont gagné !")
+
+
+func _villagers_left() -> Array[int]:
+	return order.filter(func(id: int) -> bool: return id != wolf and hp[id] > 0)
 
 
 func _check_eliminated() -> void:
@@ -197,6 +228,12 @@ func can_capture(player: Player) -> bool:
 		return false
 	var to := player.latest_position() - session.players[wolf].latest_position()
 	return to.length() <= capture_radius
+
+
+## Villageois les mains vides, sur le lieu de son étape.
+func can_work(player: Player) -> bool:
+	return phase == Phase.PLAY and patrol != null and not is_wolf(player) and not is_dead(player) and not player.is_down() \
+		and patrol.is_there(player.peer, player.latest_position()) and session.held_by(player) == null
 
 
 # --- Assommer (hôte) -----------------------------------------------------
@@ -301,7 +338,7 @@ func _broadcast() -> void:
 	for id: int in order:
 		points.append(hp[id])
 		worn.append(bodies[id])
-	var state := [phase, number, time_left, result, capture, stun_left, wolf, PackedInt32Array(order), points, worn]
+	var state := [phase, number, time_left, result, capture, stun_left, wolf, PackedInt32Array(order), points, worn, patrol.pack() if patrol != null else []]
 	for id: int in multiplayer.get_peers():
 		session.post(self, id, &"_sync", state)
 	_apply()
@@ -309,7 +346,7 @@ func _broadcast() -> void:
 
 @rpc("authority", "unreliable_ordered", "call_remote", 3)
 func _sync(new_phase: int, new_number: int, left: float, text: String, progress: float, stun: float,
-		wolf_peer: int, peers: PackedInt32Array, points: PackedInt32Array, worn: PackedInt32Array) -> void:
+		wolf_peer: int, peers: PackedInt32Array, points: PackedInt32Array, worn: PackedInt32Array, rounds: Array) -> void:
 	phase = new_phase as Phase
 	number = new_number
 	time_left = left
@@ -318,6 +355,12 @@ func _sync(new_phase: int, new_number: int, left: float, text: String, progress:
 	stun_left = stun
 	wolf = wolf_peer
 	order.assign(peers)
+	if rounds.is_empty() or session.map == null:
+		patrol = null
+	else:
+		if patrol == null:
+			patrol = Patrol.new(session.map)
+		patrol.unpack(rounds)
 	hp.clear()
 	bodies.clear()
 	for k: int in peers.size():

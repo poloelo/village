@@ -68,8 +68,10 @@ func _place_posts() -> void:
 			if not walk(i):
 				continue
 			var here := hm[i]
-			if o.natural_posts and (not near(x, y, 2, func(j: int) -> bool: return hm[j] - here >= 9.0)
+			if o.natural_posts == 1 and (not near(x, y, 2, func(j: int) -> bool: return hm[j] - here >= 9.0)
 					or near(x, y, 2, func(j: int) -> bool: return here - hm[j] >= 5.0)):
+				continue
+			if o.natural_posts == 2 and not near(x, y, 2, func(j: int) -> bool: return here - hm[j] >= 4.5):
 				continue
 			var seen := 0
 			var seen_far := 0
@@ -107,7 +109,7 @@ func _place_posts() -> void:
 		_add_post("guetProche", "Poste de guet", close, "proche", float(close.seen) / targets.size())
 	for k: int in away.size():
 		_add_post(["guetLoin", "guetLoin2"][k], "Guet reculé", away[k], "loin", float(away[k].seen_far) / targets.size())
-	if o.natural_posts:
+	if o.natural_posts > 0:
 		for key: String in ["guetProche", "guetLoin", "guetLoin2"]:
 			_build("place", key, 2)
 

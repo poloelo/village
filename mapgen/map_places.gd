@@ -229,15 +229,15 @@ func _place_by_water() -> void:
 	for b: Dictionary in bank:
 		var i := at(b.x, b.y)
 		var s := -absf(from_c[i] - 16.0 * k_far) - slope[i] * 10.0
-		if from_c[i] >= 11.0 * k_far and from_c[i] <= 26.0 * k_far and s > best:
+		if from_c[i] >= 11.0 * k_far and from_c[i] <= maxf(26.0 * k_far, 16.0) and s > best:
 			best = s
 			mill = b
 	if not mill.is_empty():
 		_put("moulin", "Moulin", mill, {"maisonIsolee": true})
 		var up := bank.filter(func(b: Dictionary) -> bool:
-			return b.k < mill.k - 6.0 * k_far and dist(b, mill) >= 8.0 * k_far and dist(b, mill) <= 22.0 * k_far)
+			return b.k < mill.k - 6.0 * k_far and dist(b, mill) >= 8.0 * k_far and dist(b, mill) <= maxf(22.0 * k_far, 14.0))
 		var down := bank.filter(func(b: Dictionary) -> bool:
-			return b.k > mill.k + 6.0 * k_far and dist(b, mill) >= 8.0 * k_far and dist(b, mill) <= 24.0 * k_far)
+			return b.k > mill.k + 6.0 * k_far and dist(b, mill) >= 8.0 * k_far and dist(b, mill) <= maxf(24.0 * k_far, 15.0))
 		if up.is_empty():
 			up = bank.filter(func(b: Dictionary) -> bool: return b.k < mill.k - 2)
 		if down.is_empty():
@@ -248,11 +248,17 @@ func _place_by_water() -> void:
 			_put("nassesBas", "Nasses du bas", down[down.size() >> 1])
 	var pier := {}
 	best = INF
+	var lake := INF
+	for i: int in n:
+		if water[i] == Water.LAKE:
+			lake = minf(lake, hm[i])
 	for i: int in n:
 		@warning_ignore("integer_division")
 		var y := i / w
 		if walk(i) and water[i] == Water.NONE and near(i % w, y, 1, func(j: int) -> bool: return water[j] == Water.LAKE):
 			var d := from_c[i] + dice.next() * 3.0
+			if o.strata > 0.0: # pas en haut d'une falaise
+				d += maxf(0.0, hm[i] - lake - 2.0) * 3.0
 			if d < best:
 				best = d
 				pier = {"x": i % w, "y": y}

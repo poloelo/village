@@ -66,6 +66,9 @@ var anim: PlayerAnim
 var ground_speed: float = 0.0 ## m/s réellement parcourus à plat
 var work: StringName = &"" ## geste en cours, parmi PlayerAnim.WORKS ; bouger l'arrête
 
+var task: StringName = &"" ## geste de l'étape de ronde, tant qu'on y travaille ; fixé par la manche
+var task_at: Vector3 ## ce qu'il regarde en travaillant
+
 var _zoom: float
 var _paint: StandardMaterial3D
 var _tint := Color.WHITE
@@ -307,6 +310,8 @@ func start_work(title: StringName) -> void:
 
 ## Un geste s'arrête dès qu'on bouge ou qu'on agit ; terminé, il laisse la place au suivant.
 func _keep_work() -> void:
+	if task != &"" and anim.state == task and anim.elapsed >= anim.work_length(task) - PlayerAnim.FADE:
+		anim.show_state(&"Idle", 1.0, 0.0) # il recommence
 	if work == &"":
 		return
 	if intent.direction != Vector3.ZERO or intent.crouch or intent.jump or intent.grab or intent.use or intent.charge or intent.strike \
@@ -478,6 +483,8 @@ func _face(direction: Vector3, delta: float) -> void:
 		quick = turn_speed * 2.2
 	elif is_aiming() or (is_wolf and _strike_left > 0.0):
 		look = aim() * Vector3(1, 0, 1) # on se tourne vers la cible en armant
+	elif task != &"" and (task_at - global_position).length() > 1.0:
+		look = (task_at - global_position) * Vector3(1, 0, 1)
 	elif is_wolf:
 		pass
 	else:
@@ -568,6 +575,8 @@ func _choose_state(speed: float) -> StringName:
 		return moves.clip()
 	if _air_time > 0.12:
 		return &"Fall"
+	if task != &"" and speed < 0.3:
+		return task
 	if capturing and speed < 0.3:
 		return &"Capture"
 	if work != &"":

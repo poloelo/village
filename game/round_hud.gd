@@ -10,6 +10,7 @@ var _top := Label.new()
 var _alert := Label.new()
 var _gauge := ProgressBar.new()
 var _panel := PanelContainer.new()
+var _patrol := PatrolHud.new()
 var _title := Label.new()
 var _pick := OptionButton.new()
 var _start := Button.new()
@@ -20,6 +21,7 @@ var _listed: Array[int] = []
 
 func _ready() -> void:
 	visible = false
+	add_child(_patrol)
 	for label: Label in [_top, _alert]:
 		label.add_theme_constant_override("outline_size", 8)
 		label.add_theme_color_override("font_outline_color", Color("1a1410"))
@@ -79,14 +81,19 @@ func refresh(state: Round) -> void:
 	_panel.visible = lobby or over
 	_pick.visible = lobby and host
 	_start.visible = lobby and host
-	_start.disabled = state.order.size() < 2
+	var late := state.session.loading.size()
+	_start.disabled = state.order.size() < 2 or late > 0
 	_replay.visible = over and host
 	_quit.visible = over and state.session.solo.active
-	_gauge.visible = state.capture > 0.0
-	_gauge.value = state.capture
+	_patrol.refresh(state)
+	var work := 0.0
+	if me != null and state.can_work(me):
+		work = state.patrol.trips[me.peer].progress
+	_gauge.value = maxf(state.capture, work)
+	_gauge.visible = _gauge.value > 0.0
 	if lobby:
 		_title.text = "%d joueur%s sur 3\n%s" % [state.order.size(), "s" if state.order.size() > 1 else "",
-			"Qui est le loup ?" if host else "L'hôte choisit le loup..."]
+			"L'hôte choisit le loup..." if not host else ("Qui est le loup ?" if late == 0 else "%d en train de charger la partie..." % late)]
 		if _listed != state.order:
 			_list_players(state)
 	elif over:
@@ -114,6 +121,8 @@ func _scoreboard(state: Round) -> String:
 	var seconds := ceili(state.time_left)
 	@warning_ignore("integer_division")
 	var clock := "Bac à sable" if state.endless else "%d:%02d" % [seconds / 60, seconds % 60]
+	if state.patrol != null:
+		clock += "     Rondes : %d/%d" % [state.patrol.done, state.patrol.total]
 	return "%s\n%s" % [clock, "     ".join(parts)]
 
 
@@ -130,4 +139,9 @@ func _advice(state: Round, me: Player) -> String:
 		return "Maintenez F à deux, dont un avec la corde (%.1f s)" % state.stun_left
 	if state.stun_left > 0.0:
 		return "Le loup est assommé ! %.1f s" % state.stun_left
+	if state.patrol != null and state.patrol.is_there(me.peer, me.global_position):
+		if me.carrying:
+			return "E : pose d'abord ce que tu tiens"
+		var trip := state.patrol.trips[me.peer]
+		return "Maintiens F : %s" % (state.patrol.deed(trip, trip.step)[0] as String).to_lower()
 	return ""

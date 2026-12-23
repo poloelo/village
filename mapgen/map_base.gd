@@ -138,6 +138,10 @@ func heap_clear() -> void:
 	_heap_n = 0
 
 
+func heap_is_empty() -> bool:
+	return _heap_n == 0
+
+
 func heap_push(key: int, cost: float) -> void:
 	_heap_n += 1
 	if _heap_n >= _heap_k.size():

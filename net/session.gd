@@ -20,15 +20,18 @@ var players: Dictionary[int, Player] = {}
 var props: Array[Prop] = []
 var me: Player
 var running: bool = false ## une partie est en cours sur cette machine
+var loading: Dictionary[int, bool] = {} ## chez l'hôte : invités qui fabriquent encore la carte
 var settings: Settings ## valeurs en vigueur ; `saved_settings` est le fichier
 
 var _outbox: Dictionary[int, Array] = {} ## par destinataire : [échéance, nœud, méthode, arguments]
 var _last_push: Dictionary[int, float] = {}
 var _last_knock: Dictionary[int, float] = {}
+var _is_invited: bool = false ## l'hôte a répondu
 
 @onready var hud: Hud = $Hud
 @onready var game: Round = $Round
 @onready var solo: Solo = $Solo
+@onready var map: MapWorld = get_node_or_null("Carte") ## seulement dans `carte.tscn`
 
 
 static func arg(key: String, fallback: String = "") -> String:
@@ -47,7 +50,7 @@ func _ready() -> void:
 		prop.id = props.size()
 		prop.session = self
 		props.append(prop)
-	multiplayer.peer_connected.connect(_add_player)
+	multiplayer.peer_connected.connect(_meet)
 	multiplayer.peer_disconnected.connect(_remove_player)
 	multiplayer.connection_failed.connect(leave.bind("Connexion impossible"))
 	multiplayer.server_disconnected.connect(leave.bind("L'hôte a quitté la partie"))
@@ -61,7 +64,7 @@ func _ready() -> void:
 	elif arg("solo") != "":
 		solo.start(int(arg("solo")) as Solo.Kind, int(arg("level", "1")))
 	if arg("check") != "":
-		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check", "mouvements": "move_check", "ressenti": "feel_check", "corps": "body_check", "gestes": "work_check", "visee": "aim_check", "marche": "walk_check", "village": "village_check", "virages": "turn_check", "tremble": "shake_check"}.get(arg("part"), "net_check")).new()
+		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check", "mouvements": "move_check", "ressenti": "feel_check", "corps": "body_check", "gestes": "work_check", "visee": "aim_check", "marche": "walk_check", "village": "village_check", "virages": "turn_check", "tremble": "shake_check", "carte": "map_net_check"}.get(arg("part"), "net_check")).new()
 		check.name = "Check"
 		add_child(check)
 
@@ -77,6 +80,8 @@ func is_host() -> bool:
 # --- Connexion -----------------------------------------------------------
 
 func host(lag: float = 0.0) -> void:
+	if map != null:
+		await map.settle()
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_server(_port(), 2) != OK:
 		hud.show_menu("Impossible d'héberger : le port %d est déjà pris" % _port())
@@ -94,10 +99,11 @@ func join(address: String) -> void:
 		hud.show_menu("Adresse invalide")
 		return
 	multiplayer.multiplayer_peer = peer
+	_is_invited = false
 	hud.show_menu("Connexion à %s..." % address)
 	var attempt := multiplayer.multiplayer_peer
 	await get_tree().create_timer(6.0).timeout
-	if me == null and multiplayer.multiplayer_peer == attempt:
+	if not _is_invited and multiplayer.multiplayer_peer == attempt:
 		leave("Pas de réponse : adresse fausse, partie complète ou manche en cours")
 
 
@@ -122,18 +128,33 @@ func clear() -> void:
 		_remove_player(id)
 	_outbox.clear()
 	_last_knock.clear()
+	loading.clear()
 	game.reset()
 	for prop: Prop in props:
 		prop.reset()
 
 
-func _add_player(id: int) -> void:
-	if players.has(id):
+## Quelqu'un se connecte. L'hôte lui décrit la partie ; il n'y entre qu'une fois sa carte prête.
+func _meet(id: int) -> void:
+	if not is_host():
+		_add_player(id)
+		players[id].visible = id == 1 # les autres se montrent à leur premier message
 		return
-	var mine := id == multiplayer.get_unique_id()
-	spawn(id, Keyboard.new() if mine else null)
-	if not mine and is_host():
-		_welcome.rpc_id(id, lag_ms, jitter_ms, settings.values())
+	loading[id] = true
+	_be_patient(id, true)
+	_welcome.rpc_id(id, scene_file_path, lag_ms, jitter_ms, settings.values(), map.map.o.pack() if map != null else [], map.proof() if map != null else [])
+
+
+## Fabriquer la carte fige la fenêtre un instant : ENet ne doit pas y voir un départ.
+func _be_patient(id: int, on: bool) -> void:
+	var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id)
+	if line != null:
+		line.set_timeout(0, 60000 if on else 0, 90000 if on else 0) # 0 : la valeur d'ENet
+
+
+func _add_player(id: int) -> void:
+	if not players.has(id):
+		spawn(id, Keyboard.new() if id == multiplayer.get_unique_id() else null)
 
 
 ## Avec un clavier ou un bot, le personnage est simulé ici ; sans rien, il vient du réseau.
@@ -165,6 +186,7 @@ func spawn(id: int, controller: Controller) -> Player:
 
 
 func _remove_player(id: int) -> void:
+	loading.erase(id)
 	if not players.has(id):
 		return
 	for prop: Prop in props:
@@ -230,8 +252,8 @@ func _release(player: Player, direction: Vector3, power: float) -> void:
 
 
 func _on_rope(player: Player) -> void:
-	if player.is_wolf or game.can_capture(player):
-		return # près du loup assommé, F sert à la capture
+	if player.is_wolf or game.can_capture(player) or game.can_work(player):
+		return # près du loup assommé, F sert à la capture ; sur un lieu de ronde, à travailler
 	_request(player, "rope", player.target.id if player.target != null else -1)
 
 
@@ -362,6 +384,8 @@ func _physics_process(delta: float) -> void:
 	var frame := Engine.get_physics_frames()
 	if frame % SEND_EVERY == 0:
 		for id: int in multiplayer.get_peers():
+			if loading.has(id):
+				continue
 			_post(id, &"_player_state", [NetBuffer.now(), me.net_state()])
 			if is_host():
 				_post(id, &"_snapshot", _make_snapshot())
@@ -437,11 +461,36 @@ func _send(id: int, node: Node, method: StringName, args: Array) -> void:
 
 ## L'invité n'entre qu'ici : refusé en cours de manche, il peut se croire connecté.
 @rpc("authority", "reliable")
-func _welcome(lag: float, jitter: float, values: PackedFloat32Array) -> void:
+func _welcome(scene: String, lag: float, jitter: float, values: PackedFloat32Array, map_values: Array, proof: Array) -> void:
+	_is_invited = true
+	if scene != scene_file_path:
+		leave("L'hôte joue sur une autre carte : lance la scène %s" % scene.get_file())
+		return
+	var party := multiplayer.multiplayer_peer
+	if map != null:
+		_be_patient(1, true)
+		hud.show_menu("Fabrication de la carte de l'hôte...")
+		await map.use(MapGenSettings.unpack(map_values))
+		if multiplayer.multiplayer_peer != party or party.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+			return # l'hôte est parti entre-temps
+		if not map.agrees(proof):
+			leave("Ta carte ne sort pas comme celle de l'hôte : prenez tous la même version du projet")
+			return
+		_be_patient(1, false)
 	lag_ms = lag
 	jitter_ms = jitter
 	settings.apply(values)
 	_add_player(multiplayer.get_unique_id())
+	_entered.rpc_id(1)
+
+
+## L'invité a la bonne carte : il entre dans la partie.
+@rpc("any_peer", "reliable")
+func _entered() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if is_host() and loading.erase(id):
+		_be_patient(id, false)
+		_add_player(id)
 
 
 @rpc("any_peer", "unreliable_ordered", "call_remote", 1)
@@ -449,6 +498,7 @@ func _player_state(sent: float, state: Array) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if players.has(id):
 		players[id].buffer.push(sent, state)
+		players[id].visible = true
 
 
 @rpc("authority", "unreliable_ordered", "call_remote", 2)

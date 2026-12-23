@@ -2,12 +2,16 @@ class_name MapPaths
 extends MapPlaces
 ## Routes, sentiers, rampes, passerelles et temps de marche.
 
+const WOVEN: Array[String] = ["coupeA", "coupeB", "lisiere", "piegesA", "piegesB", "mine", "galerie", "carreau", "noyeraie", "noyers", "moulin", "lac", "etang",
+	"nassesBas", "nassesHaut", "champA", "champB"]
+
 var roads: Array[PackedInt32Array] = []
 var trails: Array[PackedInt32Array] = []
 var passages: Array[Dictionary] = [] ## rampes et passerelles
 var ramp := PackedByteArray()
 
 var _strat: bool
+var _reuse: float = 0.45 ## coût d'une route déjà tracée quand on en trace une autre
 var _spans: Dictionary[int, Array] = {} ## passerelles possibles : case -> [[case, longueur], ...]
 var _links: Dictionary[int, Array] = {} ## passerelles construites
 var _ease := PackedFloat64Array() ## allure selon la pente, par case et direction ; -1 : pas encore calculée
@@ -37,6 +41,21 @@ func _build_paths() -> void:
 	for key: String in ["coupeA", "coupeB", "piegesA", "piegesB", "noyeraie", "galerie", "etang", "autel", "prairie", "nassesHaut", "nassesBas", "noyers"]:
 		var by_edge := places.has("lisiere") and (key.begins_with("coupe") or key.begins_with("pieges"))
 		_build("lisiere" if by_edge else "place", key, 2)
+	_weave()
+
+
+## Des sentiers d'un lieu de travail à l'autre, en faisant le tour : ils recoupent les routes qui partent de la place.
+func _weave() -> void:
+	var around: Array[Array] = []
+	for key: String in WOVEN:
+		if places.has(key):
+			around.append([_angle_of(places[key].x, places[key].y), around.size(), key])
+	around.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	_reuse = 1.0 # sinon ils repasseraient tous par la place
+	for turn: int in range(1, o.loops + 1):
+		for k: int in around.size():
+			_build(around[k][2], around[(k + turn) % around.size()][2], 2)
+	_reuse = 0.45
 
 
 ## Une passerelle enjambe un vide de 5 m ou plus entre deux bords à la même hauteur.
@@ -163,7 +182,7 @@ func _find_path(a: Dictionary, b: Dictionary, building: bool) -> Dictionary:
 			if extra > 0.0:
 				step += extra
 			if building:
-				step *= 0.45 if way else 1.0
+				step *= _reuse if way else 1.0
 			if here + step < cost[i]:
 				cost[i] = here + step
 				before[i] = c

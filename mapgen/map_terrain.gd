@@ -73,7 +73,7 @@ func _cut_strata() -> void:
 			var v := (high[i] - base) / step + 0.22 * nc.at(x / (9.0 * k_size) + 3.0, y / (9.0 * k_size) + 5.0)
 			var f := floorf(v)
 			var t := v - f
-			var flat := base + step * (f + 0.18 * t + 0.82 * smoothstep(0.86, 1.0, t))
+			var flat := base + step * (f + 0.18 * t + 0.82 * smoothstep(1.0 - o.cliff_width, 1.0, t))
 			high[i] = high[i] + (flat - high[i]) * o.strata
 			i += 1
 

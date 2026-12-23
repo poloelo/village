@@ -144,6 +144,10 @@ func nearest_roof(at: Vector3) -> Vector3:
 	return best
 
 
+func is_roof(at: Vector3) -> bool:
+	return at.y > ROOF
+
+
 ## Rien du décor entre les deux points.
 func clear(a: Vector3, b: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1)).is_empty()

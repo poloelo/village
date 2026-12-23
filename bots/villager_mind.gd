@@ -85,7 +85,7 @@ func _flee(wolf: Bot.Sight) -> void:
 		var chosen := me
 		for spot: Vector3 in b.yard.points:
 			var mine := b.flat_distance(spot)
-			var is_roof := spot.y > YardMap.ROOF
+			var is_roof := b.yard.is_roof(spot)
 			if mine < (1.5 if is_roof and not b.is_high() else 4.0) or mine > 24.0:
 				continue
 			if is_roof and (b.player.loaded or b.is_high() or threat.distance_to(me) < 4.0):
@@ -114,6 +114,10 @@ func _flee(wolf: Bot.Sight) -> void:
 # --- S'équiper -----------------------------------------------------------
 
 func _prepare(held: Prop) -> void:
+	var game := b.session.game
+	if game.patrol != null and game.patrol.trips.has(b.player.peer):
+		_patrol(held)
+		return
 	if held == null:
 		var wanted := _nearest(_wants_rope())
 		if wanted != null:
@@ -132,6 +136,19 @@ func _prepare(held: Prop) -> void:
 	else:
 		b.blocked = false
 		b.scan()
+
+
+## Sa ronde d'abord : il lâche ce qu'il tient, va sur place et travaille en surveillant autour de lui.
+func _patrol(held: Prop) -> void:
+	var game := b.session.game
+	b.blocked = false
+	if held != null:
+		b.player.intent.grab = true
+	elif game.can_work(b.player):
+		b.player.intent.use = true
+		b.scan()
+	else:
+		b.go_to(game.patrol.front(game.patrol.trips[b.player.peer]), true)
 
 
 ## La corde si l'autre est déjà armé ; un objet lourd s'il a déjà la corde.

@@ -45,7 +45,8 @@ func _run() -> void:
 		for player: Player in _s.players.values():
 			player.throw_released.connect(_on_throw.bind(player))
 		var frames := 0
-		while _s.game.phase == Round.Phase.PLAY and frames < 60 * 160:
+		var limit := int(60 * (_s.game.time_left + 10.0))
+		while _s.game.phase == Round.Phase.PLAY and frames < limit:
 			await get_tree().physics_frame
 			frames += 1
 			_measure()

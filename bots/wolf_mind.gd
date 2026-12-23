@@ -6,6 +6,7 @@ var b: Bot
 var _next_strike: float = 0.0
 var _reach_guess: float = 1.0
 var _hunch := Vector3.INF ## où la proie a sans doute filé
+var _haunts: Array[Vector3] = [] ## lieux de ronde, le dernier visité à la fin
 
 
 func _init(bot: Bot) -> void:
@@ -19,7 +20,7 @@ func decide() -> void:
 			b.go_to(_hunch, true)
 		else:
 			_hunch = Vector3.INF
-			b.search()
+			_prowl()
 		return
 	var spot := prey.guess(b.now)
 	var distance := b.flat_distance(spot)
@@ -41,6 +42,29 @@ func decide() -> void:
 		b.player.intent.strike = true
 		_next_strike = b.now + b.session.game.attack_delay + randf() * b.profile.strike_pause
 		_reach_guess = clampf(randfn(0.95, 0.08), 0.7, 1.1) # il juge mal la distance
+
+
+## Sur la carte générée, il rôde d'un lieu de ronde à l'autre : un des trois plus proches parmi ceux qu'il n'a pas vus depuis longtemps.
+func _prowl() -> void:
+	var patrol := b.session.game.patrol
+	if patrol == null:
+		b.search()
+		return
+	if _haunts.is_empty():
+		_haunts = patrol.fronts()
+		_next_haunt()
+	elif b.flat_distance(_haunts[0]) < 4.0 or b.blocked:
+		b.blocked = false
+		_haunts.append(_haunts.pop_front())
+		_next_haunt()
+	b.go_to(_haunts[0], true)
+
+
+func _next_haunt() -> void:
+	@warning_ignore("integer_division")
+	var old := range(_haunts.size() * 2 / 3)
+	old.sort_custom(func(i: int, j: int) -> bool: return b.flat_distance(_haunts[i]) < b.flat_distance(_haunts[j]))
+	_haunts.push_front(_haunts.pop_at(old[randi() % mini(3, old.size())]))
 
 
 ## La plus proche, de préférence vue à l'instant.
