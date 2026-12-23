@@ -225,6 +225,25 @@ func _panel() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("res://reglages_essai.tres"))
 	_s.saved_settings = real
 	_s.settings.apply(real.values())
+	# Vol : monter, traverser un mur, ne pas rester sous le sol.
+	_s.me.place(Vector3(0, 0.05, 6))
+	await _wait(0.3)
+	_tap(KEY_F3)
+	_key(KEY_SPACE, true)
+	await _wait(1.0)
+	_key(KEY_SPACE, false)
+	await _wait(0.5)
+	var high := _s.me.global_position.y
+	await _wait(0.5)
+	_expect("F3 : il vole et reste en l'air (%.1f m)" % high, high > 5.0 and absf(_s.me.global_position.y - high) < 0.1 and _s.me.flying, true)
+	_expect("  case cochée", panel._fly.button_pressed, true)
+	_key(KEY_CTRL, true)
+	await _wait(2.5)
+	_key(KEY_CTRL, false)
+	_expect("Il traverse le sol (%.1f m)" % _s.me.global_position.y, _s.me.global_position.y < -3.0, true)
+	panel._fly.button_pressed = false
+	await _wait(1.5)
+	_expect("Arrêté sous le sol : reposé dessus (%.2f m)" % _s.me.global_position.y, _s.me.is_on_floor() and _s.me.global_position.y > -0.1 and not _s.me.flying, true)
 	# Bots figés.
 	_s.solo.quit()
 	await _open(Solo.Kind.SPECTATOR)

@@ -10,7 +10,8 @@ var yaw: float = 0.0 ## visée, en radians
 var pitch: float = -0.22
 var charge: bool = false ## maintenu : arme le lancer ; relâché : lance
 var use: bool = false ## F maintenu
-var crouch: bool = false ## maintenu : accroupi
+var crouch: bool = false ## maintenu : accroupi ; en vol, descendre
+var rise: bool = false ## maintenu, en vol : monter
 # Impulsions : remises à faux par le personnage une fois lues.
 var jump: bool = false
 var grab: bool = false
@@ -25,6 +26,7 @@ func stop() -> void:
 	charge = false
 	use = false
 	crouch = false
+	rise = false
 	clear_pulses()
 
 

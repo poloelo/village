@@ -112,7 +112,7 @@ func refresh(session: Session) -> void:
 	var me := session.me
 	var role := "Hôte" if session.is_host() else "Invité, aller-retour %d ms" % session.ping_ms
 	if session.solo.active:
-		_status.text = "%s   F1 : panneau de test\n%s" % [session.solo.title(), HELP if me != null else "Clic : changer de bot"]
+		_status.text = "%s   F1 : panneau de test   F3 : voler\n%s" % [session.solo.title(), HELP if me != null else "Clic : changer de bot"]
 	else:
 		_status.text = "%s   %d/3 joueurs   latence simulée %d ms\n%s" % [role, session.players.size(), session.lag_ms, HELP]
 	_charge.visible = me != null and me.charge >= 0.0
@@ -126,6 +126,8 @@ func refresh(session: Session) -> void:
 	_stamina.modulate = Color(1.0, 0.45, 0.35) if me.is_winded() else Color.WHITE
 	if Time.get_ticks_msec() < _flash_until:
 		_hint.text = _flash_text
+	elif me.flying:
+		_hint.text = "Vol   Espace : monter   Ctrl : descendre   Maj : vite   F3 : arrêter"
 	elif held != null and held.est_corde and me.target != null:
 		_hint.text = "F : attacher à %s" % me.target.title
 	elif held != null:

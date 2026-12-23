@@ -59,6 +59,7 @@ var charge: float = -1.0 ## 0-1 pendant l'appui, -1 sinon
 var buffer := NetBuffer.new()
 var stamina: float = 1.0 ## 0-1
 var sprinting: bool = false
+var flying: bool = false ## outil de test : vole et traverse tout, voir `fly`
 var moves: Moves ## mouvements agiles, seulement si simulé ici
 var anim: PlayerAnim
 var ground_speed: float = 0.0 ## m/s réellement parcourus à plat
@@ -76,6 +77,7 @@ var _turning_still: bool = false ## il se tourne sur place vers la caméra
 var _turning: float = 0.0 ## s de retournement rapide restantes
 var _was_charging: bool = false
 var _air_time: float = 0.0
+var _landing := Vector3.ZERO ## dernier endroit survolé où se poser sans risque
 var _exhausted: bool = false ## vidé : il faut relâcher et souffler avant de resprinter
 var _breath: float = 0.0 ## s depuis le dernier sprint
 var _strike_left: float = 0.0
@@ -348,21 +350,55 @@ func _physics_process(delta: float) -> void:
 	var direction := _wanted_direction()
 	_spend_breath(direction, delta)
 	var before := global_position
-	if is_down():
+	if flying and is_down():
+		fly(false)
+	if flying:
+		_fly(direction, delta)
+	elif is_down():
 		moves.rest()
 		_walk(direction, delta)
 	elif not moves.tick(direction, delta):
 		_walk(direction, delta)
 	var travel := (global_position - before) * Vector3(1, 0, 1) / delta
-	ground_speed = travel.length()
-	moves.check_inside(delta)
-	_air_time = 0.0 if is_on_floor() else _air_time + delta
+	ground_speed = 0.0 if flying else travel.length()
+	if not flying:
+		moves.check_inside(delta)
+	_air_time = 0.0 if flying or is_on_floor() else _air_time + delta
 	_face(direction, delta)
 	intent.clear_pulses()
 	_turn_steps(travel, delta)
 	_animate(delta)
 	_arm.global_position = (watched if dead and is_instance_valid(watched) else self).global_position + Vector3.UP * 1.5
 	_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
+
+
+## Commence ou arrête de voler. Arrêté dans un mur ou sous le sol, il revient au dernier endroit sûr.
+func fly(on: bool) -> void:
+	if on == flying or (on and is_down()):
+		return
+	if on:
+		moves.cancel()
+		_landing = global_position
+	flying = on
+	velocity = Vector3.ZERO
+	if not on and not _can_land():
+		global_position = _landing
+		reset_physics_interpolation()
+	moves.reset()
+
+
+func _fly(direction: Vector3, delta: float) -> void:
+	var way := direction + Vector3.UP * (float(intent.rise) - float(intent.crouch))
+	velocity = velocity.lerp(way * settings.fly_speed * (3.0 if intent.run else 1.0), 1.0 - exp(-10.0 * delta))
+	global_position += velocity * delta
+	if _can_land():
+		_landing = global_position
+
+
+## Vrai s'il y a la place de tenir ici et un sol quelque part en dessous.
+func _can_land() -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 500.0, 1)
+	return moves.is_free(global_position + Vector3.UP * 0.05, 1, 0.08) and not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 ## Endurance : le sprint la vide, le reste la remplit après un court répit.
@@ -504,6 +540,8 @@ func _choose_state(speed: float) -> StringName:
 		if _down_for < KNOCK_TIME:
 			return &"KnockBack"
 		return &"Down" if dead or _down_left > GET_UP_TIME else &"GetUp"
+	if flying:
+		return &"Fall"
 	if moves.clip() != &"":
 		return moves.clip()
 	if _air_time > 0.12:

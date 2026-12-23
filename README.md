@@ -4,7 +4,7 @@ Prototype séparé de « royaume ». But : savoir si une poursuite à trois en l
 
 ## Test solo, avec des bots
 F5, puis choisir le niveau des bots et une situation : bac à sable, un loup me chasse, je suis le loup,
-capture, bots seuls. **F1** ouvre le panneau : réglages en direct, ralenti, figer les bots, remettre à zéro,
+capture, bots seuls. **F1** ouvre le panneau : réglages en direct, ralenti, figer les bots, voler (F3 : traverse tout, Espace monte, Ctrl descend, Maj accélère), remettre à zéro,
 enregistrer. « Enregistrer » écrit `reglages.tres`, relu à chaque lancement, en ligne aussi.
 
 Les bots n'ont que des moyens humains : ils voient devant eux et pas à travers les murs, réagissent en

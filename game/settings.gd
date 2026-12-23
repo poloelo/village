@@ -23,6 +23,7 @@ const SLIDERS: Array[Array] = [
 	[&"wall_jump_height", "Saut mural, haut (m)", 0.3, 2.5, 0.05],
 	[&"wall_jump_push", "Saut mural, élan (m/s)", 1.0, 8.0, 0.1],
 	[&"big_fall", "Grosse chute dès (m)", 0.8, 6.0, 0.1],
+	[&"fly_speed", "Vol (m/s)", 2.0, 40.0, 1.0],
 ]
 ## Section « Mouvement secondaire » : ressorts de la tête et des mains.
 const SPRINGS: Array[Array] = [
@@ -52,6 +53,7 @@ const SPRINGS: Array[Array] = [
 @export var wall_jump_height: float = 1.1
 @export var wall_jump_push: float = 4.0
 @export var big_fall: float = 2.2 ## roulade ou réception appuyée à partir de cette hauteur
+@export var fly_speed: float = 10.0 ## outil de test, en solo ; trois fois plus avec Maj
 @export_group("Mouvement secondaire")
 @export var secondary_motion: bool = true
 @export var head_stiffness: float = 8.0
