@@ -180,8 +180,8 @@ func _panel() -> void:
 	await _wait(0.1)
 	_expect("F1 ouvre le panneau", panel._box.visible, true)
 	await _photo("panneau")
-	for change: Array in [[1, 6.0], [3, 2.0], [4, 1.5], [6, 3.0]]:
-		panel._sliders[change[0]].value = change[1]
+	for change: Array in [[&"run_speed", 6.0], [&"jump_height", 2.0], [&"throw_factor", 1.5], [&"stun_time", 3.0]]:
+		panel._sliders[Settings.SLIDERS.find_custom(func(s: Array) -> bool: return s[0] == change[0])].value = change[1]
 	_expect("Course réglée à 6 (m/s)", snappedf(await _run_speed(), 0.1), 6.0)
 	_s.me.place(Vector3(0, 0.05, 16))
 	await _wait(0.3)

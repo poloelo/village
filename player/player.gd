@@ -19,6 +19,8 @@ const RUN_SPIN: float = 480.0
 const STILL_SPIN: float = 170.0
 const STILL_GAP: float = 60.0 ## degrés entre le corps et la caméra avant de se tourner sur place
 const SPIN_GAIN: float = 60.0 ## rad par s²
+const BREATH: float = 0.8 ## s sans sprinter avant que l'endurance remonte
+const SECOND_WIND: float = 0.3 ## part à retrouver pour repartir après l'avoir vidée
 const BODIES: Array[PackedScene] = [preload("res://assets/perso/perso_meshy.glb")]
 const WOLF: PackedScene = preload("res://assets/perso/perso.glb")
 const STRIKE_TIME: float = 0.35 ## s pendant lesquelles frapper ralentit le loup
@@ -55,6 +57,8 @@ var props: Array[Prop] = []
 var body: int = 0 ## numéro dans BODIES, ou WOLF_BODY ; fixé par la manche
 var charge: float = -1.0 ## 0-1 pendant l'appui, -1 sinon
 var buffer := NetBuffer.new()
+var stamina: float = 1.0 ## 0-1
+var sprinting: bool = false
 var moves: Moves ## mouvements agiles, seulement si simulé ici
 var anim: PlayerAnim
 var ground_speed: float = 0.0 ## m/s réellement parcourus à plat
@@ -72,6 +76,8 @@ var _turning_still: bool = false ## il se tourne sur place vers la caméra
 var _turning: float = 0.0 ## s de retournement rapide restantes
 var _was_charging: bool = false
 var _air_time: float = 0.0
+var _exhausted: bool = false ## vidé : il faut relâcher et souffler avant de resprinter
+var _breath: float = 0.0 ## s depuis le dernier sprint
 var _strike_left: float = 0.0
 var _down_left: float = 0.0
 var _down_for: float = 0.0 ## s depuis le choc
@@ -139,6 +145,9 @@ func place(at: Vector3) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
 	moves.reset()
+	stamina = 1.0
+	_exhausted = false
+	sprinting = false
 	anim.motion.restart()
 	reset_physics_interpolation()
 
@@ -230,6 +239,11 @@ func turn_to(toward: Vector3) -> void:
 
 func is_down() -> bool:
 	return dead or (_down_left > 0.0 if simulated else anim.is_on_ground())
+
+
+## Endurance vidée, pas encore de quoi resprinter.
+func is_winded() -> bool:
+	return _exhausted
 
 
 ## Accroupi tant que Ctrl est tenu, au sol. Pas le loup, ni en portant lourd, ni en armant un lancer.
@@ -332,6 +346,7 @@ func _physics_process(delta: float) -> void:
 	if charge >= 0.0:
 		charge = minf(charge + delta / charge_time, 1.0) if carrying else -1.0
 	var direction := _wanted_direction()
+	_spend_breath(direction, delta)
 	var before := global_position
 	if is_down():
 		moves.rest()
@@ -350,9 +365,27 @@ func _physics_process(delta: float) -> void:
 	_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
 
 
-## Marche, course et chute libre. Il freine plus fort qu'il n'accélère.
+## Endurance : le sprint la vide, le reste la remplit après un court répit.
+func _spend_breath(direction: Vector3, delta: float) -> void:
+	sprinting = intent.sprint and not _exhausted and direction != Vector3.ZERO and not is_wolf and not carrying \
+		and not loaded and not capturing and charge < 0.0 and not intent.crouch
+	if sprinting and ground_speed > settings.walk_speed:
+		stamina = maxf(stamina - delta / settings.sprint_time, 0.0)
+		_breath = 0.0
+		_exhausted = stamina <= 0.0
+		return
+	_breath += delta
+	if _breath > BREATH:
+		stamina = minf(stamina + delta / settings.sprint_rest, 1.0)
+	if stamina >= SECOND_WIND and not intent.sprint:
+		_exhausted = false
+
+
+## Marche, course, sprint et chute libre. Il freine plus fort qu'il n'accélère.
 func _walk(direction: Vector3, delta: float) -> void:
 	var speed := settings.run_speed if intent.run else settings.walk_speed
+	if sprinting:
+		speed = maxf(settings.sprint_speed, speed)
 	if is_crouched():
 		speed = minf(CROUCH_SPEED, settings.walk_speed)
 	speed *= speed_factor * (attack_slow if is_wolf and _strike_left > 0.0 else 1.0)

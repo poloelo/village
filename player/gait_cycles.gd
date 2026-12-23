@@ -6,9 +6,9 @@ extends RefCounted
 ## autres de combien le décaler pour qu'il recule à vitesse constante. Une seule mesure par corps.
 
 const LIBRARY: StringName = &"cycles"
-const FORWARD: Array[StringName] = [&"Walk", &"Run", &"JogForward", &"CrouchedWalk", &"CarryWalk", &"CarryRun", &"HeavyWalk", &"WolfWalk", &"WolfRun"]
+const FORWARD: Array[StringName] = [&"Walk", &"Run", &"JogForward", &"RunForward", &"CrouchedWalk", &"CarryWalk", &"CarryRun", &"HeavyWalk", &"WolfWalk", &"WolfRun"]
 ## Cycles lus ailleurs que dans le .glb du corps : [nom du cycle, clip].
-const ELSEWHERE: Dictionary[StringName, StringName] = {&"JogForward": &"mixamo/JogForward", &"CrouchedWalk": &"mixamo/CrouchedWalk"}
+const ELSEWHERE: Dictionary[StringName, StringName] = {&"JogForward": &"mixamo/JogForward", &"RunForward": &"mixamo/RunForward", &"CrouchedWalk": &"mixamo/CrouchedWalk"}
 const AROUND: Dictionary[StringName, Vector3] = {
 	&"MocapWalkBack": Vector3.BACK * -1.0, &"MocapWalkLeft": Vector3.RIGHT, &"MocapWalkRight": Vector3.LEFT}
 ## Biais fabriqués en mélangeant deux cycles : mesurés eux aussi, car leur foulée n'est pas la moyenne des deux.
@@ -26,16 +26,8 @@ const UPRIGHT: Dictionary[StringName, float] = {&"Walk": 0.996, &"MocapWalkBack"
 ## Dans ces mêmes clips, le pied posé pique du nez, orteils sous le sol : degrés à relever.
 const TOES: Dictionary[StringName, float] = {&"Walk": 15.0, &"MocapWalkBack": 15.0, &"MocapWalkLeft": 15.0, &"MocapWalkRight": 15.0,
 	&"Run": 16.0}
-## Jambes droites vues de face : [m entre la cheville et le milieu du corps, degrés d'ouverture du pied], pied posé.
-const STRAIGHT: Dictionary[StringName, Array] = {&"JogForward": [0.055, 5.0]}
-const SWING_SIDE: float = 0.35 ## part gardée des écarts de côté du pied en l'air : il passe droit devant, pas en arc de cercle
-const SWING_TURN: float = 0.5 ## idem pour son orientation
-const KNEE_SHARE: float = 0.5 ## part de cette rotation prise à la hanche : le genou suit le pied
 ## Le pied prend la vitesse du sol avant de le toucher, au lieu de racler : part du temps en l'air où ça commence et finit.
-const LANDING: Dictionary[StringName, Vector2] = {&"JogForward": Vector2(0.68, 0.93)}
-## Rebond du bassin gardé. Joué plus vite que l'original, le rebond entier fait trembler tout le corps.
-const BOUNCE: Dictionary[StringName, float] = {&"JogForward": 0.5}
-const TRUNK: Array[String] = ["Hips", "Spine", "Chest", "Neck", "Head"]
+const LANDING: Dictionary[StringName, Vector2] = {&"JogForward": Vector2(0.68, 0.93), &"RunForward": Vector2(0.68, 0.93)}
 const MAX_LIFT: float = 0.14 ## m
 const LEGS: Array[String] = ["Left", "Right"]
 const SAMPLES: int = 60 ## images par cycle
@@ -50,7 +42,6 @@ var length: Dictionary[StringName, float] = {} ## s, durée d'origine du cycle
 var library := AnimationLibrary.new()
 ## Dessous de chaque pied dans le repère de son os : [talon, pointe]
 var soles: Array[Array] = []
-var turnout: Array[float] = [0.0, 0.0] ## radians, ouverture de chaque pied dans le maillage au repos
 var torso_radius: float = 0.12 ## m, épaisseur du torse
 
 var _ends: Dictionary[StringName, Array] = {} ## fin des deux appuis
@@ -116,12 +107,10 @@ func _measure_body(model: Node3D) -> void:
 	var low := _skeleton.get_bone_global_rest(_skeleton.find_bone("Spine")).origin.y
 	var high := _skeleton.get_bone_global_rest(_skeleton.find_bone("Neck")).origin.y
 	var depths := PackedFloat32Array()
-	var prints: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
 	var mesh: MeshInstance3D = model.find_children("*", "MeshInstance3D")[0]
 	for point: Vector3 in mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		if point.y < 0.05:
 			var k := 0 if point.x > 0.0 else 1
-			prints[k].append(Vector2(point.x, point.z))
 			ends[k] = Vector2(minf(ends[k].x, point.z), maxf(ends[k].y, point.z))
 		elif point.y > low and point.y < high and absf(point.x) < 0.06:
 			depths.append(absf(point.z))
@@ -130,27 +119,9 @@ func _measure_body(model: Node3D) -> void:
 		# Un peu en retrait : on pose le pied sur le talon et sur la plante, pas sur les bords.
 		soles.append([feet[k].affine_inverse() * Vector3(at.x, 0, lerpf(ends[k].x, ends[k].y, 0.12)),
 			feet[k].affine_inverse() * Vector3(at.x, 0, lerpf(ends[k].x, ends[k].y, 0.8))])
-	for k: int in 2:
-		turnout[k] = _long_axis(prints[k])
 	if not depths.is_empty():
 		depths.sort()
 		torso_radius = clampf(depths[depths.size() / 2], 0.08, 0.25)
-
-
-## Angle de la plus grande longueur d'une empreinte, par rapport à l'avant, positif vers la gauche.
-static func _long_axis(points: PackedVector2Array) -> float:
-	var middle := Vector2.ZERO
-	for point: Vector2 in points:
-		middle += point / points.size()
-	var xx := 0.0
-	var zz := 0.0
-	var xz := 0.0
-	for point: Vector2 in points:
-		var gap := point - middle
-		xx += gap.x * gap.x
-		zz += gap.y * gap.y
-		xz += gap.x * gap.y
-	return 0.5 * atan2(2.0 * xz, zz - xx)
 
 
 # --- Lecture d'un clip ---------------------------------------------------
@@ -289,10 +260,6 @@ func _add_cycle(clip: StringName, toward: Vector3) -> void:
 				else:
 					cycle.rotation_track_insert_key(track, phase, pose.basis.get_rotation_quaternion())
 	_center_hips(cycle, clip)
-	if BOUNCE.has(clip):
-		_calm(cycle, BOUNCE[clip])
-	if STRAIGHT.has(clip):
-		_straighten(cycle, starts, ends, deg_to_rad(STRAIGHT[clip][1]))
 	if UPRIGHT.has(clip) and _player.has_animation(&"MocapWalkBack"): # pas le loup
 		for side: String in LEGS: # après la recherche des appuis, qui lit le clip d'origine
 			_raise_toes(cycle, side + "Foot", TOES[clip])
@@ -319,86 +286,6 @@ func _center_hips(cycle: Animation, clip: StringName) -> void:
 		print("%s : bassin recentré de %.0f cm de côté, %.0f cm en avant" % [clip, -gap.x * 100.0, -gap.z * 100.0])
 	for key: int in cycle.track_get_key_count(track):
 		cycle.track_set_key_value(track, key, (cycle.track_get_key_value(track, key) as Vector3) - above.basis.inverse() * gap)
-
-
-## Bassin : une onde douce au lieu de paliers, et moins haute. Tronc : rotations lissées.
-func _calm(cycle: Animation, part: float) -> void:
-	var tracks := _tracks(cycle)
-	var hips := _skeleton.find_bone("Hips")
-	var above := _skeleton.get_bone_global_rest(_skeleton.get_bone_parent(hips)).basis
-	var track := tracks[hips].x
-	var places: Array[Vector3] = []
-	var mean := Vector3.ZERO
-	for k: int in SAMPLES:
-		places.append(above * (cycle.track_get_key_value(track, k) as Vector3))
-		mean += places[k] / SAMPLES
-	# Deux ondes par axe suffisent : le reste, ce sont les secousses d'avant en arrière à chaque appui.
-	var smooth: Array[Vector3] = []
-	smooth.resize(SAMPLES)
-	smooth.fill(mean)
-	for order: int in [1, 2]:
-		var a := Vector3.ZERO
-		var b := Vector3.ZERO
-		for k: int in SAMPLES:
-			a += places[k] * cos(TAU * order * k / SAMPLES) * 2.0 / SAMPLES
-			b += places[k] * sin(TAU * order * k / SAMPLES) * 2.0 / SAMPLES
-		for k: int in SAMPLES:
-			smooth[k] += (a * cos(TAU * order * k / SAMPLES) + b * sin(TAU * order * k / SAMPLES)) * Vector3(1, part, 1)
-	for key: int in SAMPLES + 1:
-		cycle.track_set_key_value(track, key, above.inverse() * smooth[key % SAMPLES])
-	for title: String in TRUNK:
-		var turns := tracks[_skeleton.find_bone(title)].y
-		if turns < 0:
-			continue
-		var before: Array[Quaternion] = []
-		for k: int in SAMPLES:
-			before.append(cycle.track_get_key_value(turns, k))
-		for key: int in SAMPLES + 1:
-			var here := before[key % SAMPLES]
-			var sum := Vector4.ZERO
-			for near: int in range(-5, 6):
-				var other := before[posmod(key + near, SAMPLES)]
-				var share := (1.0 + cos(PI * near / 6.0)) * (1.0 if other.dot(here) >= 0.0 else -1.0)
-				sum += Vector4(other.x, other.y, other.z, other.w) * share
-			sum = sum.normalized()
-			cycle.track_set_key_value(turns, key, Quaternion(sum.x, sum.y, sum.z, sum.w))
-
-
-## Ramène les pieds vers l'avant ; la hanche prend sa part de la rotation, donc le genou suit.
-func _straighten(cycle: Animation, starts: Array[float], ends: Array[float], open: float) -> void:
-	var tracks := _tracks(cycle)
-	for foot: int in 2:
-		var side := 1.0 if foot == 0 else -1.0
-		var thigh := _skeleton.find_bone(LEGS[foot] + "UpperLeg")
-		var shin := _skeleton.find_bone(LEGS[foot] + "LowerLeg")
-		var ankle := _skeleton.find_bone(LEGS[foot] + "Foot")
-		var across := _skeleton.get_bone_global_rest(ankle).basis.inverse() * Vector3.RIGHT
-		var worlds: Array[Dictionary] = []
-		var angles := PackedFloat32Array()
-		var mean := 0.0
-		var count := 0
-		for k: int in SAMPLES + 1:
-			var world: Dictionary[int, Transform3D] = {-1: Transform3D.IDENTITY}
-			for bone: int in _bones:
-				world[bone] = world[_skeleton.get_bone_parent(bone)] * _pose(cycle, tracks[bone], bone, float(k) / SAMPLES)
-			worlds.append(world)
-			var ahead := (world[ankle].basis * across).cross(Vector3.UP)
-			angles.append(atan2(ahead.x, ahead.z) + turnout[foot])
-			if k < SAMPLES and posmod(k - roundi(starts[foot] * SAMPLES), SAMPLES) <= roundi((ends[foot] - starts[foot]) * SAMPLES):
-				mean += angles[k]
-				count += 1
-		mean /= maxi(count, 1)
-		for k: int in SAMPLES + 1:
-			var world: Dictionary = worlds[k]
-			var turn := side * open + (angles[k] - mean) * SWING_TURN - angles[k]
-			var hip: Transform3D = world[thigh]
-			var end: Transform3D = world[ankle]
-			var line := (hip.origin - end.origin).normalized() # vers le haut : la cheville ne bouge pas
-			var thigh_turn := Quaternion(line, turn * KNEE_SHARE)
-			var above: Basis = world[_skeleton.get_bone_parent(thigh)].basis
-			cycle.track_set_key_value(tracks[thigh].y, k, (above.inverse() * Basis(thigh_turn) * hip.basis).get_rotation_quaternion())
-			cycle.track_set_key_value(tracks[ankle].y, k, ((Basis(thigh_turn) * (world[shin] as Transform3D).basis).inverse()
-				* Basis(Vector3.UP, turn) * end.basis).get_rotation_quaternion())
 
 
 ## Foulée prélevée dans un clip plus long : sa fin rejoint en douceur ce qui précède son début.
@@ -509,13 +396,6 @@ func _add_twist(cycle: Animation) -> void:
 	cycle.track_insert_key(track, 0.0, atan2(ahead.x, ahead.z))
 
 
-func _ankle_side(cycle: Animation, tracks: Dictionary[int, Vector2i], foot: int, at: float) -> float:
-	var world: Dictionary[int, Transform3D] = {-1: Transform3D.IDENTITY}
-	for bone: int in _bones:
-		world[bone] = world[_skeleton.get_bone_parent(bone)] * _pose(cycle, tracks[bone], bone, at)
-	return world[_skeleton.find_bone(LEGS[foot] + "Foot")].origin.x
-
-
 func _add_contacts(cycle: Animation, clip: StringName, toward: Vector3, starts: Array[float], ends: Array[float]) -> void:
 	var tracks := _tracks(cycle)
 	var feet: Array[Array] = []
@@ -549,13 +429,6 @@ func _add_contacts(cycle: Animation, clip: StringName, toward: Vector3, starts: 
 			fixes.append(-path[k] - toward * stride[clip] * k / SAMPLES)
 			middle += fixes[-1] / (size + 1)
 		var side: String = ["left", "right"][foot]
-		var aside := 0.0 # écart de côté de la cheville pendant l'appui
-		var ankles := PackedFloat32Array()
-		if STRAIGHT.has(clip):
-			for k: int in SAMPLES:
-				ankles.append(_ankle_side(cycle, tracks, foot, float(k) / SAMPLES))
-			for k: int in size + 1:
-				aside += (ankles[(first + k) % SAMPLES] + fixes[k].x - middle.x) / (size + 1)
 		var contact := cycle.add_track(Animation.TYPE_VALUE)
 		cycle.track_set_path(contact, "Appuis:" + side)
 		var shift := cycle.add_track(Animation.TYPE_VALUE)
@@ -583,9 +456,6 @@ func _add_contacts(cycle: Animation, clip: StringName, toward: Vector3, starts: 
 					fix.z = lerpf(fix.z, goal_z - ahead.call(k), smoothstep(LANDING[clip].x, LANDING[clip].y, part))
 				fix.y = maxf(fix.y, CLEAR * pow(sin(PI * part), 0.35) - height.call(k))
 			tall = maxf(tall, absf(fix.y))
-			if STRAIGHT.has(clip):
-				var goal: float = STRAIGHT[clip][0] * (1.0 if foot == 0 else -1.0)
-				fix.x += goal - aside if step <= size else goal + (ankles[k % SAMPLES] + fix.x - aside) * SWING_SIDE - ankles[k % SAMPLES] - fix.x
 			cycle.track_insert_key(shift, float(k) / SAMPLES, fix)
 	if Session.arg("cycles") != "":
 		var worst: Array[float] = []

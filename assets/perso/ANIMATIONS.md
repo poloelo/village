@@ -16,7 +16,7 @@ Texture de perso_meshy : linéaire avec mipmaps. Celle du loup reste au plus pro
 |---|---|---|
 | Walk | 1,53 | 1,39 |
 | Run | 3,10 | 3,77 |
-| JogForward | 2,32 | 2,51 |
+| JogForward | 2,23 | 2,34 |
 | MocapWalkBack | 1,15 | - |
 | MocapWalkLeft | 1,26 | - |
 | MocapWalkRight | 1,12 | - |
@@ -31,7 +31,7 @@ le même pied. Cadence = vitesse réelle / foulée du mélange. Le Run de perso_
 une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cycles`.
 
 ## Qui joue quand
-- Vers l'avant : Walk jusqu'à 1,5 m/s, JogForward (trot Mixamo, lu dans `mixamo_*.res`) dès 2,7 (`PlayerAnim.GAITS`). Run et MocapDash ne servent plus au déplacement.
+- Vers l'avant : Walk jusqu'à 1,5 m/s, JogForward (trot Mixamo, lu dans `mixamo_*.res`) de 2,7 à 4,2, puis RunForward (`Run Forward.fbx`) dès 5,2 pour le sprint (`PlayerAnim.GAITS`). Run et MocapDash ne servent plus au déplacement.
 - En armant un lancer, le corps regarde la cible et les jambes suivent le déplacement. MocapWalkLeft et
   MocapWalkRight sont des marches vers l'avant, bassin tourné de 80° : le buste compense. Les biais sont fabriqués à partir
   de ces clips, de Walk et de MocapWalkBack. Au-delà de 109°, le bassin passe de l'autre côté et le perso recule.
@@ -46,9 +46,9 @@ une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cy
 `mixamo_*.res` : 19 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
 Joués sur place par `Player.start_work()`, liste dans `PlayerAnim.WORKS` ; bouger ou agir les arrête. À essayer en solo :
 F1 > « Jouer un geste… ». Pour les refaire depuis un nouveau GLB :
-`godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb --clip=JogForward-loop@60:CHEMIN/Jogging_miroir_60fps.fbx --clip="SitTalking-loop:CHEMIN/Sitting Talking.fbx" --clip="CrouchedWalk-loop:CHEMIN/Crouched Walking.fbx"`
+`godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb --clip="SitTalking-loop:CHEMIN/Sitting Talking.fbx" --clip="CrouchedWalk-loop:CHEMIN/Crouched Walking.fbx"`
 `--garder` ne touche pas aux autres clips et n'ajoute que ceux de `--clip`. Les fichiers de départ sont dans `Bureau/projet village`.
-`--clip` ajoute ou remplace un clip (Trot vient de la version retouchée dans Cascadeur, à 60 images par seconde).
+`--clip` ajoute ou remplace un clip. Trot vient du GLB : `Jog Forward.fbx` seul donne une pose cassée.
 Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis discuter, Attente, Trot, Course et Envie pressante bouclent ; S'asseoir enchaîne sur Assis.
 `i_need_to_pee_animation` (« Envie pressante ») est une blague : l'essai de marche à jambes serrées, figé en geste.
 Il ne vient pas de Mixamo : sans `--garder`, l'import le perdrait.
@@ -67,10 +67,9 @@ Il ne vient pas de Mixamo : sans `--garder`, l'import le perdrait.
   visant ou en portant lourd. Réglages : `PIVOT_FROM`, `PIVOT_END`, `PIVOT_TIME`, `PIVOT_GRIP` dans `player/moves.gd`.
 - Mesure : `--headless --fixed-fps 60 --path . -- --part=marche --check=DOSSIER [--corps=0]`.
 
-## Jambes droites et trot
-- `GaitCycles.STRAIGHT` : écart des chevilles et ouverture des pieds, pour JogForward seulement ; la hanche prend la moitié de la rotation.
-- `GaitCycles.BOUNCE` : le trot est joué 1,7 fois plus vite que l'original, donc son rebond est réduit de moitié et le bassin lissé.
-  Sans cela tout le corps tremble. `LANDING` : le pied prend la vitesse du sol avant de se poser.
+## Trot et sprint
+- Trot et sprint gardent les clés Mixamo d'origine : seul le placement des pieds est corrigé (appuis, hauteur). Ni lissage ni jambes redressées.
+- `LANDING` : le pied prend la vitesse du sol avant de se poser.
 
 ## Escalade
 - ClimbWall (Mixamo « Climbing Up Wall ») boucle en 2 s, prises à 0,5 m/s. `WallGrips.prepare` le rapproche du mur et note les prises.

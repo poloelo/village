@@ -5,6 +5,7 @@ extends RefCounted
 
 var direction := Vector3.ZERO ## à plat, dans le monde, longueur 0-1
 var run: bool = false
+var sprint: bool = false ## maintenu ; sans endurance, il court
 var yaw: float = 0.0 ## visée, en radians
 var pitch: float = -0.22
 var charge: bool = false ## maintenu : arme le lancer ; relâché : lance
@@ -20,6 +21,7 @@ var slide: bool = false ## glisser ; suspendu à un rebord : lâcher
 func stop() -> void:
 	direction = Vector3.ZERO
 	run = false
+	sprint = false
 	charge = false
 	use = false
 	crouch = false

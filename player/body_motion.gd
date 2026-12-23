@@ -34,7 +34,7 @@ const STANCE: float = 0.3 ## part du cycle entre la pose du pied et le milieu de
 const MAX_LEAD: float = 35.0 ## degrés d'avance au plus
 const APART: float = 0.19 ## m, écart de côté gardé entre les chevilles en tournant : les jambes ne se croisent pas
 const WIDER: float = 0.02 ## m, écart de côté permis en plus de celui de l'animation quand un pied se pose : il revient près de l'autre dès le premier pas
-const MAX_YAW: float = 42.0 ## degrés entre un pied posé et l'animation ; au-delà il pivote
+const MAX_YAW: float = 30.0 ## degrés entre un pied posé et l'animation ; au-delà il pivote
 ## Petits pas sur place, quand le corps tourne ou vient de s'arrêter.
 const STEP_AT: float = 12.0 ## degrés d'écart qui font lever le pied pendant qu'il tourne
 const SETTLE_AT: float = 7.0 ## degrés, une fois arrêté

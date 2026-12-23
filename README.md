@@ -61,7 +61,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - Bac à sable : le parcours est derrière le mur sud, ouvert dans cette situation seulement.
 
 ## Commandes
-ZQSD marcher, Maj courir, Espace sauter, Ctrl s'accroupir ou glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
+ZQSD marcher, Maj courir, Z deux fois (garder appuyé) sprinter tant qu'il reste de l'endurance, Espace sauter, Ctrl s'accroupir ou glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
 F corde ou capture, Échap libère la souris.
 
 ## Réglages dans l'inspecteur

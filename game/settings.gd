@@ -7,6 +7,9 @@ extends Resource
 const SLIDERS: Array[Array] = [
 	[&"walk_speed", "Marche (m/s)", 0.5, 4.0, 0.1],
 	[&"run_speed", "Course (m/s)", 2.0, 9.0, 0.1],
+	[&"sprint_speed", "Sprint (m/s)", 2.0, 10.0, 0.1],
+	[&"sprint_time", "Sprint, durée (s)", 0.5, 20.0, 0.5],
+	[&"sprint_rest", "Sprint, repos complet (s)", 1.0, 30.0, 0.5],
 	[&"acceleration", "Accélération (m/s²)", 2.0, 40.0, 1.0],
 	[&"jump_height", "Saut (m)", 0.4, 2.5, 0.05],
 	[&"throw_factor", "Force de lancer (x)", 0.3, 2.5, 0.05],
@@ -33,6 +36,9 @@ const SPRINGS: Array[Array] = [
 
 @export var walk_speed: float = 1.4
 @export var run_speed: float = 4.0
+@export var sprint_speed: float = 5.6 ## villageois seulement, les mains vides
+@export var sprint_time: float = 4.0 ## pour vider toute l'endurance
+@export var sprint_rest: float = 7.0 ## pour la remplir
 @export var acceleration: float = 12.0
 @export var jump_height: float = 1.1
 @export var throw_factor: float = 1.0 ## multiplie la force de lancer de chaque objet

@@ -27,7 +27,7 @@ const NEXT_WORK: Dictionary[StringName, StringName] = {&"SitDown": &"SitIdle"}
 ## Cycles de marche et de course : [clip, vitesse du jeu en m/s à laquelle on le voit seul].
 ## La vitesse du sol de chaque clip est mesurée par GaitCycles, elle ne se règle pas ici.
 const GAITS: Dictionary[StringName, Array] = {
-	&"Move": [[&"Walk", 1.5], [&"JogForward", 2.7]],
+	&"Move": [[&"Walk", 1.5], [&"JogForward", 2.7], [&"JogForward", 4.2], [&"RunForward", 5.2]], # trot seul de 2,7 à 4,2, puis sprint
 	&"CrouchMove": [[&"CrouchedWalk", 1.0]],
 	&"CarryMove": [[&"CarryWalk", 1.4], [&"CarryRun", 4.0]],
 	&"HeavyMove": [[&"HeavyWalk", 1.6]],
@@ -204,7 +204,7 @@ func _gait(gait: StringName) -> AnimationRootNode:
 	ahead.max_space = 10.0
 	ahead.sync = true
 	for cycle: Array in _known(GAITS[gait]):
-		ahead.add_blend_point(_cycle(cycle[0]), cycle[1], -1, cycle[0])
+		ahead.add_blend_point(_cycle(cycle[0]), cycle[1], -1, "%s%d" % [cycle[0], ahead.get_blend_point_count()])
 	if not _has_around():
 		return ahead
 	var both := AnimationNodeBlendTree.new()

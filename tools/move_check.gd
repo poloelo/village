@@ -26,6 +26,7 @@ func _run() -> void:
 	if scenes.contains("sol"):
 		await _ground()
 		await _crouch()
+		await _sprint()
 		await _reactive()
 	if scenes.contains("murs"):
 		await _walls()
@@ -161,6 +162,42 @@ func _reactive() -> void:
 
 
 ## Accroupi tant que Ctrl est tenu ; en courant, Ctrl glisse toujours, puis il reste accroupi.
+func _sprint() -> void:
+	var set_up := _s.settings
+	_put(Vector3(1, 0.02, 41), Vector3.FORWARD)
+	await _wait(0.4)
+	_hold([KEY_W])
+	await _wait(0.1)
+	_release()
+	await _wait(0.05)
+	_hold([KEY_W])
+	await _wait(1.0)
+	_expect("Avancer deux fois : %.2f m/s, endurance %.2f" % [_speed(), _s.me.stamina], absf(_speed() - set_up.sprint_speed) < 0.1 and _s.me.stamina < 0.85 and _s.me.stamina > 0.65)
+	_release()
+	await _wait(0.5)
+	_put(Vector3(1, 0.02, 41), Vector3.FORWARD)
+	await _wait(0.3)
+	_hold([KEY_W])
+	await _wait(0.1)
+	_release()
+	await _wait(0.05)
+	_hold([KEY_W])
+	await _wait(0.2)
+	_s.me.stamina = 0.05
+	await _wait(1.0)
+	_expect("Endurance vidée : %.2f m/s" % _speed(), absf(_speed() - set_up.run_speed) < 0.1 and _s.me.is_winded())
+	_release()
+	await _wait(Player.BREATH + set_up.sprint_rest * (Player.SECOND_WIND + 0.05))
+	_expect("Après une pause : endurance %.2f" % _s.me.stamina, _s.me.stamina > Player.SECOND_WIND and not _s.me.is_winded())
+	_put(Vector3(1, 0.02, 41), Vector3.FORWARD)
+	await _wait(0.3)
+	_hold([KEY_W])
+	await _wait(0.8)
+	_expect("Avancer une fois : marche à %.2f m/s" % _speed(), absf(_speed() - set_up.walk_speed) < 0.1)
+	_release()
+	await _wait(0.4)
+
+
 func _crouch() -> void:
 	_put(Vector3(0, 0.02, 17), Vector3.FORWARD)
 	await _wait(0.3)

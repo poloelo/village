@@ -6,13 +6,14 @@ signal host_pressed(lag: float)
 signal join_pressed(address: String)
 signal solo_pressed(kind: Solo.Kind, level: int)
 
-const HELP := "ZQSD : marcher   Maj : courir   Espace : sauter, grimper   Ctrl : s'accroupir, glisser en courant   E : prendre / lâcher   Clic droit : lancer   F : corde, capture   Échap : souris"
+const HELP := "ZQSD : marcher   Maj : courir   Z deux fois : sprinter   Espace : sauter, grimper   Ctrl : s'accroupir, glisser en courant   E : prendre / lâcher   Clic droit : lancer   F : corde, capture   Échap : souris"
 
 var _menu := VBoxContainer.new()
 var _notice := Label.new()
 var _status := Label.new()
 var _hint := Label.new()
 var _charge := ProgressBar.new()
+var _stamina := ProgressBar.new()
 var _flash_until: int = 0
 var _flash_text: String = ""
 
@@ -64,6 +65,13 @@ func _ready() -> void:
 	_charge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 36)
 	_charge.visible = false
 	add_child(_charge)
+	_stamina.max_value = 1.0
+	_stamina.step = 0.005
+	_stamina.show_percentage = false
+	_stamina.custom_minimum_size = Vector2(220, 8)
+	_stamina.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 20)
+	_stamina.visible = false
+	add_child(_stamina)
 
 
 func _add_solo_menu() -> void:
@@ -88,6 +96,7 @@ func show_menu(text: String) -> void:
 	_status.text = ""
 	_hint.text = ""
 	_charge.visible = false
+	_stamina.visible = false
 
 
 func show_game() -> void:
@@ -107,11 +116,14 @@ func refresh(session: Session) -> void:
 	else:
 		_status.text = "%s   %d/3 joueurs   latence simulée %d ms\n%s" % [role, session.players.size(), session.lag_ms, HELP]
 	_charge.visible = me != null and me.charge >= 0.0
+	_stamina.visible = me != null and me.stamina < 1.0 # pleine, elle ne sert à rien
 	if me == null:
 		_hint.text = ""
 		return
 	var held := session.held_by(me)
 	_charge.value = me.charge
+	_stamina.value = me.stamina
+	_stamina.modulate = Color(1.0, 0.45, 0.35) if me.is_winded() else Color.WHITE
 	if Time.get_ticks_msec() < _flash_until:
 		_hint.text = _flash_text
 	elif held != null and held.est_corde and me.target != null:
