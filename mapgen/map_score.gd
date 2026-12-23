@@ -61,10 +61,11 @@ func _place_posts() -> void:
 			var d := from_c[i]
 			if d < 6.0 * k_mid or d > 64.0 * k_far or bio[i] == Bio.DEEP or bio[i] == Bio.FIELD or bio[i] == Bio.MARSH:
 				continue
-			if not walk(i) and not (o.natural_posts and wall[i] and near(x, y, 1, walk)):
+			if not walk(i):
 				continue
 			var here := hm[i]
-			if o.natural_posts and not near(x, y, 2, func(j: int) -> bool: return here - hm[j] >= 9.0):
+			if o.natural_posts and (not near(x, y, 2, func(j: int) -> bool: return hm[j] - here >= 9.0)
+					or near(x, y, 2, func(j: int) -> bool: return here - hm[j] >= 5.0)):
 				continue
 			var seen := 0
 			var seen_far := 0
@@ -111,8 +112,6 @@ func _add_post(key: String, title: String, spot: Dictionary, kind: String, share
 	_put(key, title, spot, {} if kind == "proche" else {"sombre": true})
 	measures[key] = share
 	var made := {"type": "guet", "x": spot.x, "y": spot.y, "poste": kind, "voit": DetMath.round_up(share * 100.0) / 100.0}
-	if o.natural_posts:
-		made["sorte"] = "mont" if wall[at(spot.x, spot.y)] else "strate"
 	posts.append(made)
 	structures.append(made)
 
