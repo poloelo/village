@@ -122,3 +122,11 @@ func refresh(session: Session) -> void:
 		_hint.text = "E : prendre %s" % me.target.title
 	else:
 		_hint.text = ""
+
+
+## F11 : plein écran ou fenêtre.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F11:
+		var full := get_window().mode == Window.MODE_FULLSCREEN
+		get_window().mode = Window.MODE_MAXIMIZED if full else Window.MODE_FULLSCREEN

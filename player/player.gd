@@ -13,6 +13,11 @@ signal prop_pushed(prop: Prop, direction: Vector3, speed: float)
 const KNOCK_TIME: float = 0.62 ## s, durée de KnockBack
 const GET_UP_TIME: float = 0.98 ## s, durée de GetUp, comprise dans le temps au sol
 const WOLF_BODY: int = -1
+const WALK_SPIN: float = 330.0 ## degrés par s, le corps se tourne en marchant
+const RUN_SPIN: float = 480.0
+const STILL_SPIN: float = 170.0
+const STILL_GAP: float = 60.0 ## degrés entre le corps et la caméra avant de se tourner sur place
+const SPIN_GAIN: float = 60.0 ## rad par s²
 const BODIES: Array[PackedScene] = [preload("res://assets/perso/perso_meshy.glb")]
 const WOLF: PackedScene = preload("res://assets/perso/perso.glb")
 const STRIKE_TIME: float = 0.35 ## s pendant lesquelles frapper ralentit le loup
@@ -60,6 +65,8 @@ var _flash: float = 0.0
 var _hp: int = 0
 var _last_attack: float = -INF
 var _was_using: bool = false
+var _spin: float = 0.0 ## rad par s, vitesse à laquelle le corps se tourne
+var _turning_still: bool = false ## il se tourne sur place vers la caméra
 var _turning: float = 0.0 ## s de retournement rapide restantes
 var _was_charging: bool = false
 var _air_time: float = 0.0
@@ -97,7 +104,7 @@ func _wear() -> void:
 	_paint = mesh.get_active_material(0).duplicate()
 	_paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS if body == WOLF_BODY \
 		else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	mesh.material_override = _paint
+	mesh.set_surface_override_material(0, _paint) # la peau seulement : les yeux gardent leur matière
 
 
 func set_body(number: int) -> void:
@@ -363,8 +370,38 @@ func _face(direction: Vector3, delta: float) -> void:
 		quick = turn_speed * 2.2
 	elif charge >= 0.0 or (is_wolf and _strike_left > 0.0):
 		look = aim() * Vector3(1, 0, 1) # on se tourne vers la cible en armant
+	elif is_wolf:
+		pass
+	else:
+		_face_smoothly(direction, delta)
+		return
+	_spin = 0.0
 	if look != Vector3.ZERO:
 		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(look.x, look.z), 1.0 - exp(-quick * delta))
+
+
+## En marchant, le corps tourne avec de l'élan et les jambes partent déjà dans la nouvelle direction.
+## Immobile, il ne se tourne vers la caméra que si elle s'est assez éloignée.
+func _face_smoothly(direction: Vector3, delta: float) -> void:
+	var look := direction
+	var top := deg_to_rad(RUN_SPIN if ground_speed > settings.walk_speed + 0.3 else WALK_SPIN)
+	if direction == Vector3.ZERO:
+		look = aim() * Vector3(1, 0, 1)
+		top = deg_to_rad(STILL_SPIN)
+		var gap := facing().angle_to(look)
+		if not PlayerAnim.STILL.has(anim.state) or capturing or gap < deg_to_rad(4.0):
+			_turning_still = false
+		elif gap > deg_to_rad(STILL_GAP):
+			_turning_still = true
+		if not _turning_still:
+			look = Vector3.ZERO
+	else:
+		_turning_still = false
+	var wanted := 0.0
+	if look != Vector3.ZERO:
+		wanted = clampf(angle_difference(_model.rotation.y, atan2(look.x, look.z)) * turn_speed, -top, top)
+	_spin = move_toward(_spin, wanted, SPIN_GAIN * delta)
+	_model.rotation.y = wrapf(_model.rotation.y + _spin * delta, -PI, PI)
 
 
 ## Un personnage bute contre les objets : on transmet la poussée à l'hôte.

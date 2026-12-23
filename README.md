@@ -66,6 +66,7 @@ F corde ou capture, Échap libère la souris.
 - `player/moves.gd` : clôture, glissade, escalade, saut mural, réception ; `player/player_anim.gd` : l'AnimationTree.
 - `player/gait_cycles.gd` mesure la foulée de chaque corps au chargement ; `player/body_motion.gd` garde les pieds
   posés à leur place et ajoute les ressorts de la tête et des mains.
+- Plein écran 1920×1080 ; F11 passe en fenêtre. Deux instances côte à côte : ajouter `--windowed`.
 - Un seul corps de villageois, `perso_meshy.glb` ; en ajouter un à `Player.BODIES` suffit pour que l'hôte tire au sort. Le loup garde `perso.glb`.
   Vitesses et durées des clips : `assets/perso/ANIMATIONS.md`.
 - `simulated` = calculé sur cette machine ; `is_me` = ma caméra et mon écran.
@@ -82,6 +83,8 @@ F corde ou capture, Échap libère la souris.
 - `tools/village_check.gd` : la carte du village, toits, portes, lisière, objets.
 - `tools/move_check.gd` : chaque mouvement, les toits, et 5 minutes de touches au hasard.
 - `tools/feel_check.gd` : glisse des pieds, ressorts, et 15 minutes de touches au hasard, pour chaque corps.
+- `tools/turn_check.gd` : marche et course en virage, rotation sur place : glisse, pivot et croisement des pieds.
+- `tools/shake_check.gd` : tremblements et sauts du corps, à la cadence d'un écran 144 Hz.
 - `tools/work_check.gd` : chaque geste Mixamo, pour chaque corps.
 - `tools/body_check.gd` : deux instances en ligne, même corps pour le même joueur sur chaque écran.
 - `tools/round_check.gd` : trois instances en ligne. `tools/net_check.gd` : ses outils ;

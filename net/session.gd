@@ -61,7 +61,7 @@ func _ready() -> void:
 	elif arg("solo") != "":
 		solo.start(int(arg("solo")) as Solo.Kind, int(arg("level", "1")))
 	if arg("check") != "":
-		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check", "mouvements": "move_check", "ressenti": "feel_check", "corps": "body_check", "gestes": "work_check", "visee": "aim_check", "marche": "walk_check", "village": "village_check"}.get(arg("part"), "net_check")).new()
+		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check", "mouvements": "move_check", "ressenti": "feel_check", "corps": "body_check", "gestes": "work_check", "visee": "aim_check", "marche": "walk_check", "village": "village_check", "virages": "turn_check", "tremble": "shake_check"}.get(arg("part"), "net_check")).new()
 		check.name = "Check"
 		add_child(check)
 

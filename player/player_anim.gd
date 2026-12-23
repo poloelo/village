@@ -24,7 +24,7 @@ const NEXT_WORK: Dictionary[StringName, StringName] = {&"SitDown": &"SitIdle"}
 ## Cycles de marche et de course : [clip, vitesse du jeu en m/s à laquelle on le voit seul].
 ## La vitesse du sol de chaque clip est mesurée par GaitCycles, elle ne se règle pas ici.
 const GAITS: Dictionary[StringName, Array] = {
-	&"Move": [[&"Walk", 1.5], [&"Run", 2.7], [&"MocapDash", 3.8]],
+	&"Move": [[&"Walk", 1.5], [&"JogForward", 2.7]],
 	&"CarryMove": [[&"CarryWalk", 1.4], [&"CarryRun", 4.0]],
 	&"HeavyMove": [[&"HeavyWalk", 1.6]],
 	&"WolfMove": [[&"WolfWalk", 1.6], [&"WolfRun", 4.6]],
@@ -49,7 +49,12 @@ const ARMS: Array[String] = ["LeftShoulder", "LeftUpperArm", "LeftLowerArm", "Le
 	"RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"]
 ## Part du dos prise à la pose de visée ; le reste suit les pas, pour que le haut et le bas restent liés.
 const AIM_BACK: float = 0.65
+const STILL: Array[StringName] = [&"Idle", &"CarryIdle", &"HeavyIdle", &"WolfIdle"]
+## Part du regard tournée vers la caméra hors de la visée : la tête annonce la direction.
+const GLANCE: float = 0.55
+const PACE_LAG: float = 0.07 ## s, retard du mélange des allures sur la vitesse
 const FADE: float = 0.13 ## s
+const STOP_FADE: float = 0.26 ## entrer et sortir du freinage, où le corps s'accroupit beaucoup
 const QUICK_FADE: float = 0.06
 const QUICK: Array[StringName] = [&"Jump", &"Roll", &"WallJump", &"ClimbUp", &"Vault", &"KnockBack", &"Slide"]
 
@@ -70,6 +75,9 @@ var _spine := AnimationNodeBlend2.new()
 var _act := AnimationNodeOneShot.new()
 var _hold: float = 0.0
 var _aim: float = 0.0 ## 1 en armant un lancer
+var _glance: float = 0.0
+var _fading: float = 0.0 ## s restantes du fondu en cours
+var _shown: float = 0.0 ## m/s, allure affichée : suit la vraie vitesse en douceur
 var _backing: bool = false
 var _back: float = 0.0 ## 0 : bassin vers le déplacement, 1 : à reculons
 var _held: StringName = &""
@@ -83,11 +91,11 @@ static func make(model: Node3D) -> PlayerAnim:
 	made._skeleton = model.find_children("*", "Skeleton3D")[0]
 	made._left = made._skeleton.find_bone("LeftHand")
 	made._right = made._skeleton.find_bone("RightHand")
+	made._player.add_animation_library(WORK_LIBRARY, load(model.scene_file_path.get_basename().replace("perso/perso", "perso/mixamo") + ".res"))
 	PoseFixes.apply(model) # avant la mesure des pas
 	made.cycles = GaitCycles.of(model)
 	if not made._player.has_animation_library(GaitCycles.LIBRARY):
 		made._player.add_animation_library(GaitCycles.LIBRARY, made.cycles.library)
-	made._player.add_animation_library(WORK_LIBRARY, load(model.scene_file_path.get_basename().replace("perso/perso", "perso/mixamo") + ".res"))
 	made.motion = BodyMotion.make(model, made.cycles)
 	made.tree_root = made._build()
 	model.add_child(made)
@@ -99,6 +107,10 @@ static func make(model: Node3D) -> PlayerAnim:
 func _build() -> AnimationNodeBlendTree:
 	var tree := AnimationNodeBlendTree.new()
 	_body.input_count = STATES.size()
+	var ease := Curve.new() # part et arrive en douceur : un fondu droit donne un à-coup à chaque bout
+	ease.add_point(Vector2.ZERO, 0.0, 0.0)
+	ease.add_point(Vector2.ONE, 0.0, 0.0)
+	_body.xfade_curve = ease
 	tree.add_node(&"corps", _body)
 	for k: int in STATES.size():
 		var title := STATES[k]
@@ -221,9 +233,10 @@ func _stride_ahead(gait: StringName, speed: float) -> float:
 
 ## Cadence (cycles par seconde) et mélange pour que les pieds reculent juste à cette vitesse.
 func _set_gait(speed: float, delta: float) -> void:
-	var ahead := _stride_ahead(state, speed)
+	_shown = lerpf(_shown, speed, 1.0 - exp(-delta / PACE_LAG))
+	var ahead := _stride_ahead(state, _shown) # la cadence suit la vraie vitesse, avec la foulée affichée
 	if not _has_around():
-		set("parameters/%s/blend_position" % state, speed)
+		set("parameters/%s/blend_position" % state, _shown)
 		set("parameters/allure/scale", speed / ahead)
 		return
 	var turn := rad_to_deg(heading)
@@ -232,7 +245,7 @@ func _set_gait(speed: float, delta: float) -> void:
 	elif absf(turn) < 106.0:
 		_backing = false
 	_back = move_toward(_back, 1.0 if _backing else 0.0, delta * 7.0)
-	set("parameters/%s/face/avant/blend_position" % state, speed)
+	set("parameters/%s/face/avant/blend_position" % state, _shown)
 	var face := _between(FACING, clampf(turn, -110.0, 110.0), ahead)
 	var back := _between(BACKING, clampf(turn if turn < 0.0 else turn - 360.0, -255.0, -105.0), ahead)
 	set("parameters/%s/face/blend_position" % state, face.x)
@@ -260,22 +273,34 @@ func _between(list: Array[Array], turn: float, ahead: float) -> Vector2:
 ## `since` : temps déjà passé dans l'état chez celui qui l'envoie ; -1 s'il est décidé ici.
 func show_state(new_state: StringName, new_pace: float, delta: float, since: float = -1.0) -> void:
 	elapsed += delta
+	_fading = maxf(_fading - delta, 0.0)
 	var again := since >= 0.0 and since + 0.05 < elapsed - 0.15 and not GAITS.has(new_state)
 	if new_state != state or again:
-		_body.xfade_time = QUICK_FADE if QUICK.has(new_state) else FADE
+		_body.xfade_time = QUICK_FADE if QUICK.has(new_state) else STOP_FADE if new_state == &"RunStop" or state == &"RunStop" else FADE
+		if _fading > 0.0:
+			motion.settle(_body.xfade_time)
+		_fading = _body.xfade_time
 		if new_state == state: # même geste, recommencé : on le relance
 			set("parameters/corps/transition_request", "Fall")
 			advance(0.0)
+		if not GAITS.has(state):
+			_shown = new_pace
 		state = new_state
 		elapsed = maxf(since, 0.0)
 		set("parameters/corps/transition_request", String(state))
 	elif since >= 0.0:
 		elapsed = since
 	pace = new_pace
+	motion.still = STILL.has(state)
+	if not GAITS.has(state):
+		set("parameters/allure/scale", pace)
+
+
+## À chaque image affichée, et non à chaque pas physique : sinon le mélange avance par paliers et le corps tremble.
+func _process(delta: float) -> void:
 	if GAITS.has(state):
 		_set_gait(pace, delta)
-	else:
-		set("parameters/allure/scale", pace)
+		motion.cadence = get("parameters/allure/scale")
 
 
 ## Bras qui portent pendant que les jambes font autre chose.
@@ -295,7 +320,10 @@ func show_hold(carrying: bool, heavy: bool, charging: bool, delta: float) -> voi
 	set("parameters/bras/blend_amount", _hold)
 	set("parameters/dos/blend_amount", _hold * lerpf(1.0, AIM_BACK, _aim))
 	motion.untwist = _hold
-	motion.gaze = _aim
+	# Au-delà de 100° il ne se dévisse pas le cou : il regarde devant lui.
+	var ahead := _skeleton.global_basis.z.angle_to(motion.aim * Vector3(1, 0, 1)) < deg_to_rad(100.0)
+	_glance = move_toward(_glance, GLANCE if ahead and (GAITS.has(state) or STILL.has(state) or state == &"RunStop") else 0.0, delta * 3.0)
+	motion.gaze = maxf(_aim, _glance)
 
 
 ## En marchant, seul le haut du corps fait le geste.

@@ -6,6 +6,7 @@
 | perso.glb | le loup seulement, avec texture_*.png | 38 |
 
 Animations sur place, avant vers +Z, 1 unité = 1 m. Les boucles sont réglées à l'import (noms sans « -loop » dans Godot).
+perso_meshy a deux surfaces : 0 la peau (`D_corrige`), 1 les yeux, fixés à l'os Head. Ses poids viennent de l'ancien corps, os et clips inchangés.
 Texture de perso_meshy : linéaire avec mipmaps. Celle du loup reste au plus proche.
 
 ## Vitesse du sol, mesurée au chargement
@@ -15,7 +16,7 @@ Texture de perso_meshy : linéaire avec mipmaps. Celle du loup reste au plus pro
 |---|---|---|
 | Walk | 1,53 | 1,39 |
 | Run | 3,10 | 3,77 |
-| MocapDash | 4,14 | - |
+| JogForward | 2,32 | 2,51 |
 | MocapWalkBack | 1,15 | - |
 | MocapWalkLeft | 1,26 | - |
 | MocapWalkRight | 1,12 | - |
@@ -30,7 +31,7 @@ le même pied. Cadence = vitesse réelle / foulée du mélange. Le Run de perso_
 une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cycles`.
 
 ## Qui joue quand
-- Vers l'avant : Walk jusqu'à 1,5 m/s, Run vers 2,7, MocapDash dès 3,8 (`PlayerAnim.GAITS`).
+- Vers l'avant : Walk jusqu'à 1,5 m/s, JogForward (trot Mixamo, lu dans `mixamo_*.res`) dès 2,7 (`PlayerAnim.GAITS`). Run et MocapDash ne servent plus au déplacement.
 - En armant un lancer, le corps regarde la cible et les jambes suivent le déplacement. MocapWalkLeft et
   MocapWalkRight sont des marches vers l'avant, bassin tourné de 80° : le buste compense. Les biais sont fabriqués à partir
   de ces clips, de Walk et de MocapWalkBack. Au-delà de 109°, le bassin passe de l'autre côté et le perso recule.
@@ -98,3 +99,20 @@ Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, Thro
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | haut | 0 | -.02 | -.04 | .064 | .313 | .615 | .877 | 1.032 | 1.143 | 1.254 | 1.412 | 1.595 | 1.70 | 1.726 | 1.744 | 1.75 |
 | avant | 0 | 0 | 0 | .002 | .006 | .014 | .025 | .049 | .115 | .202 | .315 | .461 | .56 | .605 | .637 | .65 |
+
+## Virages et rotation sur place
+- Aucun clip en plus : tout est calculé par-dessus dans `player/body_motion.gd`, donc aussi chez les autres joueurs.
+- Le pied posé garde sa place et son orientation ; le pied en l'air vise déjà la nouvelle direction (`STANCE`, `MAX_LEAD`)
+  et ne se pose pas en travers de l'autre (`APART`). Le buste part en premier et penche dans le virage (`TURN_AHEAD`, `LEAN`).
+- Un pied reste à 16 cm au plus de sa place normale (`MAX_SLIP`), 20 cm le temps d'un pas ; au bord il se lève et se repose
+  (`CATCH_TIME`, `CATCH_HIGH`) au lieu d'étirer la jambe.
+- Immobile, le villageois se tourne vers la caméra à partir de 60° d'écart (`STILL_GAP` dans `player.gd`), par petits pas
+  (`STEP_AT`, `STEP_TIME`, `STEP_HIGH`). La tête suit la caméra avant le corps (`GLANCE` dans `player_anim.gd`).
+- Mesure : `--headless --fixed-fps 60 --path . -- --part=virages --check=DOSSIER`.
+
+## Pas de tremblement
+- Le bassin descend par un ressort (`DROP_SPEED`) et le genou se tend en douceur (`SOFT`), dans `body_motion.gd`.
+- `Run` porte le bassin 26 cm derrière les autres clips : `GaitCycles` recentre chaque cycle au chargement. Les .glb ne changent pas.
+- Le mélange des allures avance à chaque image affichée (`PlayerAnim._process`), jamais par pas physique.
+- Un geste qui en coupe un autre en plein fondu repart de la pose affichée (`BodyMotion.settle`).
+- Mesure : `--headless --fixed-fps 144 --path . -- --part=tremble --check=DOSSIER`. À 60 images/s, une partie des défauts ne se voit pas.
