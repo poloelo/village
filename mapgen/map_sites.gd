@@ -100,7 +100,7 @@ func _place_all(shape: MapShape) -> void:
 
 
 ## Essaie de plus en plus loin du lieu ; le moins de terrassement gagne, puis le plus près.
-func _settle(shape: MapShape, key: String, title: String, file: String, anchor: Vector3, margin: float) -> bool:
+func _settle(shape: MapShape, key: String, title: String, file: String, anchor: Vector3, margin: float, reach: float = INF) -> bool:
 	var size := _sizes[file]
 	var level := shape.ground(anchor.x, anchor.z)
 	var water := _water_near(shape, key, anchor)
@@ -111,7 +111,7 @@ func _settle(shape: MapShape, key: String, title: String, file: String, anchor: 
 	var chosen: Transform3D
 	for ring: int in 32:
 		var away := ring * 1.25
-		if away * 0.15 >= best:
+		if away * 0.15 >= best or away > reach:
 			break
 		for k: int in (24 if ring else 1):
 			var middle := anchor + Vector3(cos(k * TAU / 24.0), 0, sin(k * TAU / 24.0)) * away

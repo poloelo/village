@@ -3,7 +3,11 @@ extends "res://tools/village/house_maker.gd"
 ## Le plan, les portes et les collisions sont ceux de house_maker.gd : seul ce qui se voit change.
 
 const MATTERS: String = "res://decor/batiments/matieres/"
-const TILE: Dictionary[String, float] = {"enduit": 2.8, "bois": 0.9, "pierre": 2.0, "chaume": 2.0, "tuile": 1.6, "toile": 0.8, "vitre": 1.0, "roche": 2.0} ## m par image
+const FLORE: Dictionary[String, String] = {"roche": "res://decor/flore/matieres/roche.tres", "ecorce_chene": "res://decor/flore/matieres/ecorce_chene.tres",
+	"ecorce_sapin": "res://decor/flore/matieres/ecorce_sapin.tres", "ecorce_bouleau": "res://decor/flore/matieres/ecorce_bouleau.tres",
+	"fougere": "res://decor/flore/matieres/fougere.tres", "ronce": "res://decor/flore/matieres/ronce.tres",
+	"lierre": "res://decor/flore/matieres/lierre.tres", "fleurs": "res://decor/flore/matieres/fleurs.tres"} ## celles de la forêt
+const TILE: Dictionary[String, float] = {"enduit": 2.8, "bois": 0.9, "pierre": 2.0, "chaume": 2.0, "tuile": 1.6, "toile": 0.8, "vitre": 1.0, "roche": 2.0, "ecorce_chene": 2.0, "ecorce_sapin": 2.0, "ecorce_bouleau": 2.0} ## m par image
 ## Ancienne couleur unie -> matière et couleur, un peu éteinte
 var looks: Dictionary[Color, Array] = {
 	PLASTER: ["enduit", Color(0.70, 0.61, 0.47)], CREAM: ["enduit", Color(0.78, 0.74, 0.64)], BEAM: ["bois", Color(0.36, 0.29, 0.22)],
@@ -35,7 +39,7 @@ func commit(title: String) -> void:
 	var mesh := ArrayMesh.new()
 	for matter: String in _tools:
 		var tool := _tools[matter] as SurfaceTool
-		tool.set_material(load("res://decor/flore/matieres/roche.tres" if matter == "roche" else MATTERS + matter + ".tres") as Material)
+		tool.set_material(load(FLORE.get(matter, MATTERS + matter + ".tres") as String) as Material)
 		tool.index()
 		tool.generate_tangents()
 		tool.commit(mesh)

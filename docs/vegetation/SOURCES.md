@@ -39,5 +39,6 @@ Licence du site : <https://docs.ambientcg.com/license/>. Texte : <https://creati
 
 - Les originaux ne sont pas dans le dépôt : les scripts les téléchargent dans `sources/flore/` et refont les images.
 - `tools/flore/ambiance.py` fait `decor/flore/ambiance/` : la photo est repeinte en grandes touches, puis désaturée. Les herbes et les fleurs sont dessinées sans photo.
+- `tools/flore/sous_bois.py` fait `decor/flore/sous_bois/*.png` (fougère, ronce, lierre, fleurs) : dessinés sans photo, puis passés au même pinceau.
 - `tools/village/matieres.py` fait `decor/batiments/matieres/` : même peinture, rendue grise ; la couleur vient des sommets.
 - `tools/flore/textures.py` fait `decor/flore/essais/` : premier essai, pixelisé et très coloré, écarté.

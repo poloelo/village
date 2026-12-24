@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/calvaire.res" id="1_5efis"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hygbj"]
+size = Vector3(1.5, 0.6, 1.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pvo86"]
+size = Vector3(0.24, 1.9, 0.22)
+
+[node name="Calvaire" type="StaticBody3D" unique_id=1015444505]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=772686514]
+mesh = ExtResource("1_5efis")
+
+[node name="Marches" type="CollisionShape3D" parent="." unique_id=1981186500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_hygbj")
+
+[node name="Croix" type="CollisionShape3D" parent="." unique_id=2087063243]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+shape = SubResource("BoxShape3D_pvo86")

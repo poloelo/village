@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/affichage.res" id="1_iac26"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nouta"]
+size = Vector3(1.6, 2.2, 0.14)
+
+[node name="Affichage" type="StaticBody3D" unique_id=1769021679]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=735585578]
+mesh = ExtResource("1_iac26")
+
+[node name="Panneau" type="CollisionShape3D" parent="." unique_id=428742859]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("BoxShape3D_nouta")

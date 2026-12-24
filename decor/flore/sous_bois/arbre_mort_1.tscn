@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/flore/sous_bois/arbre_mort_1.res" id="1_pxcbp"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_743kn"]
+height = 4.0
+radius = 0.276
+
+[node name="ArbreMort1" type="StaticBody3D" unique_id=1423233873]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=133135680]
+mesh = ExtResource("1_pxcbp")
+
+[node name="Tronc" type="CollisionShape3D" parent="." unique_id=873531167]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("CylinderShape3D_743kn")

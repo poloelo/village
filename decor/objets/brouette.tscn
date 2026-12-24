@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/brouette.res" id="1_1veko"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cygbw"]
+size = Vector3(0.76, 0.84, 1.3)
+
+[node name="Brouette" type="StaticBody3D" unique_id=712996524]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1460507362]
+mesh = ExtResource("1_1veko")
+
+[node name="Caisse" type="CollisionShape3D" parent="." unique_id=1808257444]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, -0.1)
+shape = SubResource("BoxShape3D_cygbw")

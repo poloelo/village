@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="MapGenSettings" format=3]
+
+[ext_resource type="Script" path="res://mapgen/map_gen_settings.gd" id="1_r1fnn"]
+
+[resource]
+script = ExtResource("1_r1fnn")
+map_seed = 2096
+width = 50
+height = 44
+scale = 0.36
+deep_forest = 0.66
+forest_start = 3.0
+vertical = 0.45
+strata_step = 8.0
+cliff_width = 0.3
+ridges = 1
+loops = 1
+homes_hamlet = 2
+homes_isolated = 2
+natural_posts = 2
+round_min = 60.0
+round_max = 110.0
+leg_min = 18.0
+weights = Dictionary[String, float]({
+"angles": 1.0,
+"carrefours": 2.0,
+"clairieres": 0.8,
+"degrade": 1.2,
+"foret": 1.0,
+"guet": 1.0,
+"isolement": 0.5,
+"lanternes": 0.6,
+"maisons": 1.0,
+"prison": 0.4,
+"relief": 1.0,
+"rondes": 1.5,
+"sombre": 1.2,
+"traversee": 0.7
+})

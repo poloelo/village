@@ -14,6 +14,7 @@ const FAR: float = 78.0 ## m, au-delà ce sont des silhouettes : une photo sur d
 const EDGE: float = 1.0 ## cases entre le mur invisible et le bord
 
 @export var saved_settings: MapGenSettings ## le fichier ; le panneau F2 y enregistre
+@export var decorated: bool = false ## sous-bois, objets et brume : voir MapDecor
 ## Le mesh de roche du mont, origine au milieu de la place. Vide : une masse provisoire.
 @export var massif_scene: PackedScene
 
@@ -29,6 +30,7 @@ var is_ready: bool = false ## une carte est posée
 var is_busy: bool = false ## une autre se calcule
 
 var _ground: MapGround
+var _decor: MapDecor
 var _parts: Dictionary[Vector2i, Dictionary] = {}
 var _rocks: Array[Array] = []
 var _plants: Dictionary[Vector2i, Dictionary] = {}
@@ -94,6 +96,8 @@ func rebuild(hidden: bool = false) -> void:
 		return
 	is_busy = true
 	MapSites.measure()
+	if decorated:
+		MapDecor.measure()
 	var wait: CanvasLayer = null if is_ready and not hidden else _show_wait()
 	while true:
 		_again = false
@@ -121,6 +125,8 @@ func rebuild(hidden: bool = false) -> void:
 	_build_sites()
 	_build_edge()
 	_build_grass()
+	if _decor != null:
+		_decor.build(self)
 	_set_starts()
 	if wait != null:
 		wait.queue_free()
@@ -154,11 +160,14 @@ func _compute(from: MapGenSettings, made: Array) -> void:
 	var new_map := MapGenerator.make(from)
 	var new_shape := MapShape.new(new_map)
 	made.append_array([new_map, new_shape])
+	_decor = MapDecor.new(new_shape) if decorated else null # avant le sol : la terre est tassée autour des objets
 	_ground = MapGround.new(new_shape)
 	var dice := MapNoise.Dice.new(from.map_seed + 1)
 	_rocks = MapRocks.place(new_shape, dice)
 	_plants = MapForest.plant(new_shape, dice)
 	_far_plants = MapForest.plant_beyond(_ground, dice)
+	if _decor != null:
+		_decor.sow(_plants)
 	_massif = _ground.massif()
 	_horizon = _ground.horizon()
 	_parts.clear()

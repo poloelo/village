@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/citrouilles.res" id="1_2beh8"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_t0ui0"]
+size = Vector3(0.9, 0.4, 0.7)
+
+[node name="Citrouilles" type="StaticBody3D" unique_id=737008600]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1907182851]
+mesh = ExtResource("1_2beh8")
+
+[node name="Tas" type="CollisionShape3D" parent="." unique_id=758130787]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.2, -0.05)
+shape = SubResource("BoxShape3D_t0ui0")

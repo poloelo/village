@@ -26,6 +26,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
   En ligne, tout le monde doit lancer la même scène.
 - `carte.tscn` (l'ouvrir puis F6) : la carte générée, en cours. F2 : panneau de réglages. Valeurs enregistrées : `carte_reglages.tres`.
   Voir « Carte générée » plus bas. `village.tscn` reste la carte de référence tant que celle-ci n'est pas validée.
+- `carte_decoree.tscn` (l'ouvrir puis F6) : la même carte générée, habillée, graine 2096. Réglages : `carte_decoree_reglages.tres`. Voir « Décor » plus bas.
 - `decor/` : textures, arbres et maisons, à glisser dans une scène. Les PNG de `decor/textures/` se repeignent à la main.
 - `sources/` : fichiers de départ des animations et scènes Cascadeur. Ignoré par Godot et par git.
 - `tools/village/` : fabrique tout cela (`layout.gd` est le plan). Relancer `build.gd` écrase `village.tscn`.
@@ -72,6 +73,16 @@ Sur la carte, `tools/flore/fabrique.gd` fabrique les arbres (complet, `_moyen` d
 `decor/flore/` ; `mapgen/map_grass.gd` sème l'herbe de chaque milieu à 46 m autour du joueur. Lumière et brume : nœuds `Soleil` et `Ambiance` de `carte.tscn`.
 Images refaites par `python3 tools/flore/ambiance.py` (couleurs et grosseur du pinceau en tête), photos citées dans `docs/vegetation/SOURCES.md`.
 Premiers essais, pixelisés et écartés : `tools/flore/essais.tscn`.
+
+## Décor
+`Decorated`, sur le nœud `Carte`, habille n'importe quelle graine : coché dans `carte_decoree.tscn`, décoché dans `carte.tscn`. Captures : `docs/decor/`.
+- `mapgen/map_decor.gd` pose tout. En tête du fichier : `SCENES` (la petite scène autour de chaque lieu), `YARDS` (les cours des maisons), `SQUARE` (la place),
+  `SOWN` (combien de fougères, ronces, champignons, troncs couchés... par milieu). Rien sur les chemins ni devant les portes ; un objet sans place se décale, ou manque.
+- Même décor sur chaque PC, il dépend de la graine. Les maisons de la place (`Decor1`, `Decor2`...) ne sont à personne.
+- Objets à glisser dans une scène : `decor/objets/` (banc, table, linge, potager, barque...), faits par `tools/village/objets.gd`, formes dans `objets_maker.gd`.
+- Plantes et bois mort : `decor/flore/sous_bois/`, faits par `tools/flore/sous_bois.gd` ; leurs images sont dessinées par `python3 tools/flore/sous_bois.py`.
+  Relancer ces outils écrase les modèles.
+- Contrôle : `godot --headless --path . --script res://tools/mapgen_check.gd -- --seeds 2096 --settings res://carte_decoree_reglages.tres --decorated`
 
 ## Règles
 - Rondes (`carte.tscn` seulement) : deux par villageois, tirées pour tout le village. Trois étapes chacune : aller au lieu indiqué,

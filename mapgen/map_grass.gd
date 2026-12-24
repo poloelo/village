@@ -17,6 +17,7 @@ const SOWN: Dictionary[int, Array] = {
 	MapBase.Bio.DEEP: [[5, 1.1, 0.95], [7, 3.2, 0.9]],
 	MapBase.Bio.MARSH: [[4, 1.2, 1.05], [1, 0.6, 0.9], [7, 1.6, 0.9]],
 	MapBase.Bio.WATER: [[4, 0.8, 0.85], [1, 0.4, 0.8], [6, 0.8, 0.8]]}
+const LAWN: Array = [[2, 0.5, 0.7], [6, 5.5, 0.95]] ## l'herbe de la place, quand elle en a
 const REEDS: int = 4 ## la seule qui a les pieds dans l'eau
 
 var shape: MapShape
@@ -160,7 +161,8 @@ func _sow(home: Vector2i) -> void:
 		var turn := dice.randf() * TAU
 		if not shape.is_inside(Vector3(x, 0, z), 0.0):
 			continue
-		for kind: Array in SOWN.get(shape.bio_at(x, z), []):
+		var bio := shape.bio_at(x, z)
+		for kind: Array in (LAWN if bio == MapBase.Bio.VILLAGE and shape.is_green(x, z) else SOWN.get(bio, [])):
 			pick -= kind[1]
 			if pick < 0.0:
 				var spot := _spot(x, z, kind[0])
@@ -185,7 +187,7 @@ func _spot(x: float, z: float, herb: int) -> Vector4:
 	var cell := shape.cell_at(x, z)
 	if shape.deck_gap[i] < 0.3 and shape.deck_y[i] - y < 1.3: # elle percerait le tablier
 		return Vector4.ZERO
-	if y < _levels[cell] + (-0.4 if herb == REEDS else 0.04) or shape.river_gap[i] < 0.4:
+	if y < maxf(_levels[cell], shape.river_top[i]) + (-0.4 if herb == REEDS else 0.04) or shape.river_gap[i] < 0.4:
 		return Vector4.ZERO
 	var trampled := 1.0 if herb >= 6 else lerpf(0.35, 1.0, smoothstep(0.6, 3.6, shape.site_gap[i])) # rase au pied des maisons
 	return Vector4(x, y - 0.03, z, clampf(0.75 + maxf(lush, 0.0) * 0.8 + gap * 0.1, 0.6, 1.15) * trampled)

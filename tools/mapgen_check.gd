@@ -1,6 +1,6 @@
 extends SceneTree
 ## Vérifie la carte 3D : collision du sol, chemins praticables de bout en bout, pas de trou.
-## godot --headless --path . --script res://tools/mapgen_check.gd -- --seeds 26,42
+## godot --headless --path . --script res://tools/mapgen_check.gd -- --seeds 26,42 [--settings res://carte_decoree_reglages.tres] [--decorated]
 
 const SLOPE: float = 1.0 ## 45 degrés, la limite du joueur
 
@@ -15,7 +15,8 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	for text: String in args[args.find("--seeds") + 1].split(","):
 		var world := MapWorld.new()
-		world.settings = MapGenSettings.new()
+		world.settings = (load(args[args.find("--settings") + 1]) as MapGenSettings).copy() if args.has("--settings") else MapGenSettings.new()
+		world.decorated = args.has("--decorated")
 		world.settings.map_seed = int(text)
 		var start := Time.get_ticks_msec()
 		root.add_child(world)

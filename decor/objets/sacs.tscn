@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/sacs.res" id="1_dab6x"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8axrd"]
+size = Vector3(1.1, 0.6, 0.85)
+
+[node name="Sacs" type="StaticBody3D" unique_id=1040014554]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=830693089]
+mesh = ExtResource("1_dab6x")
+
+[node name="Tas" type="CollisionShape3D" parent="." unique_id=523070527]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -0.12)
+shape = SubResource("BoxShape3D_8axrd")

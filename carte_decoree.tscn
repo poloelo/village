@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://carte.tscn" id="1_carte"]
+[ext_resource type="Resource" path="res://carte_decoree_reglages.tres" id="2_regl"]
+
+[node name="Main" instance=ExtResource("1_carte")]
+
+[node name="Carte" parent="." index="0"]
+saved_settings = ExtResource("2_regl")
+decorated = true

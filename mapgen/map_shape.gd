@@ -25,9 +25,11 @@ var pond_level: float
 var river_line: Array[Vector3] = [] ## surface de l'eau, de la source au lac
 var decks: Array[Array] = [] ## ponts et passerelles : [début, fin]
 var river_gap := PackedFloat32Array() ## m jusqu'au lit de la rivière
+var river_top := PackedFloat32Array() ## hauteur de la rivière là où elle coule, -INF ailleurs
 var site_gap := PackedFloat32Array() ## m jusqu'au bâtiment le plus proche, négatif dessous
 var sites: Array[Dictionary] = [] ## tout ce qui est posé : voir MapSites
 var cut_off: Array[String] = [] ## lieux de ronde où aucun sentier ne mène
+var green_square: bool = false ## des carrés d'herbe entre les maisons de la place : voir MapDecor
 var homeless: Array[String] = [] ## lieux de la carte restés sans bâtiment, faute de place
 
 var _base: float
@@ -272,11 +274,15 @@ func _carve() -> void:
 	river_line = smooth(points)
 	for k: int in river_line.size() - 1:
 		mark(river_line[k], river_line[k + 1], 1.6, 2.6, river_gap, target)
+	river_top.resize(heights.size())
 	for i: int in heights.size():
+		river_top[i] = target[i] + RIVER_DEPTH if river_gap[i] < 1.7 else -INF
 		if river_gap[i] < 2.6:
 			heights[i] = minf(heights[i], lerpf(target[i], heights[i], smoothstep(0.0, 2.6, river_gap[i])))
 	for k: int in river_line.size():
 		river_line[k].y += RIVER_DEPTH
+		if map.water[cell_at(river_line[k].x, river_line[k].z)] == MapBase.Water.LAKE: # elle se jette dessous, sans marche
+			river_line[k].y = lake_level - 0.05
 	# Après la rivière : un chemin au bord de l'eau reste entier.
 	var done := {}
 	for kind: int in [1, 2]:
@@ -395,11 +401,17 @@ func soil(i: int) -> Color:
 	return made.lerp(Color(0, 0, 1, 0), smoothstep(3.0, 1.0, river_gap[i]))
 
 
+## Un coin d'herbe de la place : loin du milieu, des chemins et des murs.
+func is_green(x: float, z: float) -> bool:
+	var i := fine_at(x, z)
+	return green_square and minf(road_gap[i], site_gap[i]) > 0.7 and Vector2(x, z).length() + _tint.get_noise_2d(x * 3.0, z * 3.0) * 7.0 > 12.5
+
+
 ## Pour `sols.gdshader` : terre battue des chemins et des cours, puis roche nue des pentes.
 func wear(i: int, up: float) -> Vector2:
 	var at := fine_point(i)
 	var kind := bio_at(at.x, at.z)
 	var trodden := 1.0 - smoothstep(0.0, 1.3, minf(road_gap[i], site_gap[i]) + _tint.get_noise_2d(at.x, at.z))
-	if kind == MapBase.Bio.VILLAGE or kind == MapBase.Bio.FIELD:
+	if (kind == MapBase.Bio.VILLAGE and not is_green(at.x, at.z)) or kind == MapBase.Bio.FIELD:
 		trodden = 1.0
 	return Vector2(trodden, smoothstep(0.86, 0.7, up))

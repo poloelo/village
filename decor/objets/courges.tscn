@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/courges.res" id="1_rfv7f"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_elvca"]
+size = Vector3(2.65, 0.3, 1.5)
+
+[node name="Courges" type="StaticBody3D" unique_id=2067606900]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=710620461]
+mesh = ExtResource("1_rfv7f")
+
+[node name="Bac" type="CollisionShape3D" parent="." unique_id=90512997]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+shape = SubResource("BoxShape3D_elvca")

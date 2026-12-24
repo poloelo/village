@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/caisses.res" id="1_047rw"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rmroj"]
+size = Vector3(1.5, 0.66, 0.72)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_28ylv"]
+size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Caisses" type="StaticBody3D" unique_id=547780483]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1528971292]
+mesh = ExtResource("1_047rw")
+
+[node name="Bas" type="CollisionShape3D" parent="." unique_id=1113530586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.33, 0)
+shape = SubResource("BoxShape3D_rmroj")
+
+[node name="Haut" type="CollisionShape3D" parent="." unique_id=806554226]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.95, 0.02)
+shape = SubResource("BoxShape3D_28ylv")

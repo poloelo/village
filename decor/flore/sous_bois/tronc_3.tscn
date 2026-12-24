@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/flore/sous_bois/tronc_3.res" id="1_1oeu5"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_dnj7o"]
+height = 3.8
+radius = 0.184
+
+[node name="Tronc3" type="StaticBody3D" unique_id=746624982]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=871946501]
+mesh = ExtResource("1_1oeu5")
+
+[node name="Tronc" type="CollisionShape3D" parent="." unique_id=214346118]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0.144, 0)
+shape = SubResource("CylinderShape3D_dnj7o")

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/abreuvoir.res" id="1_pg5yt"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y5bpa"]
+size = Vector3(1.75, 0.56, 0.78)
+
+[node name="Abreuvoir" type="StaticBody3D" unique_id=1334115372]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=134440683]
+mesh = ExtResource("1_pg5yt")
+
+[node name="Auge" type="CollisionShape3D" parent="." unique_id=1413135991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
+shape = SubResource("BoxShape3D_y5bpa")

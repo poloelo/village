@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/feu_de_camp.res" id="1_1wh6v"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_6bukc"]
+height = 1.5
+radius = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_1h4ck"]
+height = 1.5
+radius = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_pya6i"]
+height = 0.6
+radius = 0.6
+
+[node name="FeuDeCamp" type="StaticBody3D" unique_id=402114251]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1973966412]
+mesh = ExtResource("1_1wh6v")
+
+[node name="Rondin" type="CollisionShape3D" parent="." unique_id=412226017]
+transform = Transform3D(-3.3432315e-08, -0.7648422, 0.64421767, 1, -4.371139e-08, 0, 2.8159649e-08, 0.64421767, 0.7648422, 0.99853736, 0.2, 1.1855054)
+shape = SubResource("CylinderShape3D_6bukc")
+
+[node name="Rondin2" type="CollisionShape3D" parent="." unique_id=286697457]
+transform = Transform3D(4.244193e-08, 0.9709582, 0.23924924, 1, -4.371139e-08, 0, 1.0457916e-08, 0.23924924, -0.9709582, 0.37083632, 0.2, -1.5049851)
+shape = SubResource("CylinderShape3D_1h4ck")
+
+[node name="Foyer" type="CollisionShape3D" parent="." unique_id=1510975737]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("CylinderShape3D_pya6i")

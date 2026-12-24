@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/bac_1.res" id="1_65vb6"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_t2ce8"]
+height = 0.44
+radius = 0.37
+
+[node name="Bac1" type="StaticBody3D" unique_id=161561703]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=228931813]
+mesh = ExtResource("1_65vb6")
+
+[node name="Bac" type="CollisionShape3D" parent="." unique_id=538222262]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+shape = SubResource("CylinderShape3D_t2ce8")

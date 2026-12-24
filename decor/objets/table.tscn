@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/objets/table.res" id="1_u7d0a"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sgkc5"]
+size = Vector3(2.1, 0.8, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kwxyn"]
+size = Vector3(2, 0.46, 0.28)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nvhax"]
+size = Vector3(2, 0.46, 0.28)
+
+[node name="Table" type="StaticBody3D" unique_id=1409838477]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1502839289]
+mesh = ExtResource("1_u7d0a")
+
+[node name="Plateau" type="CollisionShape3D" parent="." unique_id=1575808349]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("BoxShape3D_sgkc5")
+
+[node name="Assise" type="CollisionShape3D" parent="." unique_id=647903089]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, -0.78)
+shape = SubResource("BoxShape3D_kwxyn")
+
+[node name="Assise2" type="CollisionShape3D" parent="." unique_id=2062011135]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0.78)
+shape = SubResource("BoxShape3D_nvhax")
