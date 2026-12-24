@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/flore/essais.gd" id="1"]
+
+[sub_resource type="ProceduralSkyMaterial" id="s0"]
+sky_top_color = Color(0.31, 0.5, 0.72, 1)
+sky_horizon_color = Color(0.8, 0.86, 0.88, 1)
+ground_bottom_color = Color(0.35, 0.4, 0.35, 1)
+ground_horizon_color = Color(0.8, 0.86, 0.88, 1)
+
+[sub_resource type="Sky" id="s1"]
+sky_material = SubResource("s0")
+
+[sub_resource type="Environment" id="Environment_qwr7g"]
+background_mode = 2
+sky = SubResource("s1")
+ambient_light_source = 3
+ambient_light_energy = 0.7
+tonemap_mode = 2
+ssao_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.74, 0.8, 0.8, 1)
+fog_density = 0.001
+fog_sky_affect = 0.0
+
+[node name="Essais" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Ambiance" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_qwr7g")
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.81915, 0.42625, -0.3838, 0, 0.66913, 0.74314, 0.57358, -0.60875, 0.54812, 0, 10, 0)
+light_color = Color(1, 0.94, 0.82, 1)
+light_energy = 1.25
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 25.0
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Milieu" type="Label" parent="Hud"]
+offset_left = 24.0
+offset_top = 16.0
+offset_right = 600.0
+offset_bottom = 70.0
+theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.06, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 34

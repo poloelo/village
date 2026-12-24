@@ -145,8 +145,8 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key != null and key.pressed and key.keycode >= KEY_1 and key.keycode < KEY_1 + ROWS.size():
-		look_at_row(key.keycode - KEY_1)
+	if key != null and key.pressed and key.physical_keycode >= KEY_1 and key.physical_keycode < KEY_1 + ROWS.size():
+		look_at_row(key.physical_keycode - KEY_1)
 	var wheel := event as InputEventMouseButton
 	if wheel != null and wheel.pressed and wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_camera.size *= 0.9 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1
