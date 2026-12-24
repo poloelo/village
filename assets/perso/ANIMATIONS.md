@@ -1,4 +1,4 @@
-# Personnages : 2 modèles, même squelette de 20 os
+# Personnages : 2 modèles, même squelette de 20 os (plus la mâchoire pour perso_meshy)
 
 | Fichier | Pour | Animations |
 |---|---|---|
@@ -6,7 +6,11 @@
 | perso.glb | le loup seulement, avec texture_*.png | 38 |
 
 Animations sur place, avant vers +Z, 1 unité = 1 m. Les boucles sont réglées à l'import (noms sans « -loop » dans Godot).
-perso_meshy a deux surfaces : 0 la peau (`D_corrige`), 1 les yeux, fixés à l'os Head. Ses poids viennent de l'ancien corps, os et clips inchangés.
+perso_meshy a trois surfaces : 0 la peau et le fond de bouche (`corps`, 2048), 1 les yeux, 2 les dents. Source : `perso_rig_yeux.blend` (chez Paul, pas dans le dépôt). Clips inchangés.
+Il a trois os de plus, enfants de Head, qu'aucun clip n'anime : `Jaw` (mâchoire), `LeftEye` et `RightEye` (tournés par `player/eyes.gd`, 26° de côté et 12° en hauteur au plus). Au repos la bouche est entrouverte de 2,25° ; tourner `Jaw` en X de 2 à 12° de plus pour parler.
+Il a 7 expressions (blend shapes) : Eye_closed, Eyebrow_left_up, mouth_left_edge_up, mouth_right_edge_up, sime_upside_down, Angry_eyebrows, Scared_eyebrows. Le jeu ne se sert que d'`Eye_closed`, pour cligner.
+Huit essais (parler, colère, peur, menteur, surprise, tristesse, rire, neutre) : `Bureau/projet village/visage/perso_visage.blend` et `visage.mp4`. `Eye_closed` à -1 écarquille les yeux.
+Yeux : iris et pupille creusés dans le globe ; reflet peint dans la texture et un peu lumineux (`perso_meshy_reflet.png`) pour rester visible la nuit.
 Texture de perso_meshy : linéaire avec mipmaps. Celle du loup reste au plus proche.
 
 ## Vitesse du sol, mesurée au chargement
@@ -16,7 +20,7 @@ Texture de perso_meshy : linéaire avec mipmaps. Celle du loup reste au plus pro
 |---|---|---|
 | Walk | 1,53 | 1,39 |
 | Run | 3,10 | 3,77 |
-| JogForward | 2,23 | 2,34 |
+| JogForward | 2,40 | 2,34 |
 | MocapWalkBack | 1,15 | - |
 | MocapWalkLeft | 1,26 | - |
 | MocapWalkRight | 1,12 | - |
@@ -31,7 +35,7 @@ le même pied. Cadence = vitesse réelle / foulée du mélange. Le Run de perso_
 une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cycles`.
 
 ## Qui joue quand
-- Vers l'avant : Walk jusqu'à 1,5 m/s, JogForward (trot Mixamo, lu dans `mixamo_*.res`) de 2,7 à 4,2, puis RunForward (`Run Forward.fbx`) dès 5,2 pour le sprint (`PlayerAnim.GAITS`). Run et MocapDash ne servent plus au déplacement.
+- Vers l'avant : Walk jusqu'à 1,5 m/s, JogForward (pour perso_meshy, celui fait dans Cascadeur ; pour le loup, le trot Mixamo de `mixamo_*.res`) de 2,7 à 4,2, puis RunForward (`Run Forward.fbx`) dès 5,2 pour le sprint (`PlayerAnim.GAITS`). Run et MocapDash ne servent plus au déplacement.
 - En armant un lancer, le corps regarde la cible et les jambes suivent le déplacement. MocapWalkLeft et
   MocapWalkRight sont des marches vers l'avant, bassin tourné de 80° : le buste compense. Les biais sont fabriqués à partir
   de ces clips, de Walk et de MocapWalkBack. Au-delà de 109°, le bassin passe de l'autre côté et le perso recule.
@@ -53,14 +57,39 @@ Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis 
 `i_need_to_pee_animation` (« Envie pressante ») est une blague : l'essai de marche à jambes serrées, figé en geste.
 Il ne vient pas de Mixamo : sans `--garder`, l'import le perdrait.
 
+## Clips faits par Paul dans Cascadeur
+`cascadeur_meshy.res` : clips ajoutés au chargement à ceux de `perso_meshy.glb` (même nom : ils le remplacent). Sources (.casc et .fbx) dans
+`Bureau/projet village/animation refreshed`. Pour refaire l'attente après une retouche (exporter les os en FBX depuis Cascadeur) :
+`godot --headless --path . --script tools/import_cascadeur.gd -- --repos=CHEMIN/perso_cascadeur.fbx --clip=LookIdle:CHEMIN/Idle.fbx --debut=180`
+- JogForward : 24 images, 11 poses ; le poids passe d'une jambe à l'autre : le bassin (2 cm) puis la poitrine (7 cm) vont au-dessus de la jambe d'appui, et le dos se courbe. `Jogging.fbx` contient trois foulées : `--debut=24 --images=24`. À la course (3,5 m/s) il est joué 1,46 fois plus vite. Fidélité au clip : `--part=fidele`.
+- Pour ces clips de course faits à la main, le jeu ne redresse pas le pied en l'air (`GaitCycles._handmade`).
+- Walk : 28 images, 9 poses, pieds presque sur une ligne, bras serrés, épaules à l'opposé du bassin. `Marche.fbx` contient trois foulées
+  de suite : importer celle du milieu avec `--clip=Walk:CHEMIN/Marche.fbx --debut=28 --images=28`, la boucle y est exacte.
+  `GaitCycles` ne tend pas ses jambes et ne relève pas ses orteils, contrairement aux clips capturés.
+- LookIdle : 16 s en boucle, regarde devant, à gauche puis à droite. Joué après `look_after` secondes sans bouger (4 par défaut, panneau F1) ;
+  avant, et en tournant sur place, c'est Idle. Dans Cascadeur il commence à droite ; `--debut=180` le fait commencer de face.
+- Ses petits pas sont notés dans le clip (`left_step`, `right_step`) : `BodyMotion` ne retient pas ce pied au sol pendant ce temps.
+- Pendant LookIdle, la tête ne suit la caméra que si elle est à plus de 10° sur le côté (`GLANCE_FROM`) : sinon elle garde ses propres regards.
+- Mesure : `--headless --fixed-fps 60 --path . -- --part=attente --check=DOSSIER`.
+
+## Tête et buste vers la direction
+- En marchant, la tête part vers la nouvelle direction, puis le buste se tord, puis le bassin tourne (`BodyMotion.way`, `LEAD_*`).
+  À l'arrêt, tête et buste suivent la caméra. Les bras qui portent ou visent gardent leur buste.
+- Réglages F1 : « Tête : suit le regard » et « Buste : torsion vers le regard » ; plafond `TORSION`.
+- Tout passe par un ressort sans rebond (`GAZE_PACE`, `TORSION_PACE`) : en gauche-droite rapide, la tête et le dos ne sursautent pas.
+- Clic droit les mains vides (`Player.is_watching`) : le corps reste vers la visée, les jambes courent de côté ou à reculons.
+- Mesure : `--headless --fixed-fps 60 --path . -- --part=regard --check=DOSSIER`.
+
 ## Visée et retouches
 - `player/pose_fixes.gd` : retouche les mains et le dos au passage du rebord, au chargement. Les .glb ne changent pas.
 - Lancer : ThrowLight (`Throw Object.fbx`, objets légers, main droite) et ThrowHeavy (`Throw In.fbx`, objets lourds, deux mains),
   haut du corps seulement (`UPPER` dans `tools/import_mixamo.gd`) : les jambes restent à la marche.
   La jauge fait avancer l'élan ; relâcher joue la suite, et l'objet part 0,14 s (pleine charge) à 0,22 s après (`PlayerAnim.THROWS`, `LET_GO`).
+  L'objet parti, les bras reviennent en 0,32 s (`THROW_FADE`) sans attendre la fin du clip, où ils restent immobiles ; les jambes
+  gardent la direction de la course pendant que le corps s'y tourne. Test : `--part=lancer`.
   Pour les refaire : `--garder --clip="ThrowHeavy@60:CHEMIN/Throw In.fbx" --clip="ThrowLight@60:CHEMIN/Throw Object (petits objets).fbx"`.
 - La torsion des pas de côté est retirée par étage : bassin 50 %, bas du dos 20 %, haut du dos 20 % (`BodyMotion.UNTWIST`).
-- Regard : deux LookAtModifier3D, RegardNeck (35 %) et RegardHead (75 %), actifs seulement en visant, avec 0,12 s de retard.
+- Regard : deux LookAtModifier3D, RegardNeck (35 %) et RegardHead (75 %) : la cible en visant, sinon la direction ou la caméra ; 0,12 s de retard à l'arrêt ou en visant.
 - Mesure : `--headless --fixed-fps 60 --path . -- --part=visee --check=DOSSIER [--corps=0]`.
 
 ## Marche et demi-tour
@@ -126,7 +155,7 @@ Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, Thro
 - Un pied reste à 16 cm au plus de sa place normale (`MAX_SLIP`), 20 cm le temps d'un pas ; au bord il se lève et se repose
   (`CATCH_TIME`, `CATCH_HIGH`) au lieu d'étirer la jambe.
 - Immobile, le villageois se tourne vers la caméra à partir de 60° d'écart (`STILL_GAP` dans `player.gd`), par petits pas
-  (`STEP_AT`, `STEP_TIME`, `STEP_HIGH`). La tête suit la caméra avant le corps (`GLANCE` dans `player_anim.gd`).
+  (`STEP_AT`, `STEP_TIME`, `STEP_HIGH`). La tête suit la caméra avant le corps.
 - Mesure : `--headless --fixed-fps 60 --path . -- --part=virages --check=DOSSIER`.
 
 ## Pas de tremblement

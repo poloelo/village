@@ -14,11 +14,13 @@ const KNOCK_TIME: float = 0.62 ## s, durée de KnockBack
 const GET_UP_TIME: float = 0.98 ## s, durée de GetUp, comprise dans le temps au sol
 const WOLF_BODY: int = -1
 const CROUCH_SPEED: float = 1.0 ## m/s, accroupi
-const WALK_SPIN: float = 330.0 ## degrés par s, le corps se tourne en marchant
+const WALK_SPIN: float = 280.0 ## degrés par s, le corps se tourne en marchant
 const RUN_SPIN: float = 480.0
-const STILL_SPIN: float = 170.0
+const STILL_SPIN: float = 130.0
 const STILL_GAP: float = 60.0 ## degrés entre le corps et la caméra avant de se tourner sur place
-const SPIN_GAIN: float = 60.0 ## rad par s²
+const STILL_AFTER: float = 0.1 ## s sans avancer avant l'attente : changer vite de côté ne la déclenche pas
+const SPIN_GAIN: float = 40.0 ## rad par s²
+const PIVOT_SPIN: float = 720.0 ## degrés par s, en sortant d'un demi-tour en courant
 const OVERHEAD: float = 0.24 ## m, un gros objet se lance au-dessus des mains, sans toucher la tête
 const BREATH: float = 0.8 ## s sans sprinter avant que l'endurance remonte
 const SECOND_WIND: float = 0.3 ## part à retrouver pour repartir après l'avoir vidée
@@ -78,6 +80,9 @@ var _last_attack: float = -INF
 var _was_using: bool = false
 var _spin: float = 0.0 ## rad par s, vitesse à laquelle le corps se tourne
 var _turning_still: bool = false ## il se tourne sur place vers la caméra
+var _unwinding: bool = false ## il ne vise plus, mais son corps n'a pas fini de se tourner vers sa course
+var _still_for: float = 0.0 ## s sans avancer
+var _calm: float = 0.0 ## s passées sans rien faire
 var _turning: float = 0.0 ## s de retournement rapide restantes
 var _was_charging: bool = false
 var _let_go: float = 0.0 ## s avant que l'objet lancé quitte la main
@@ -287,6 +292,11 @@ func is_big() -> bool:
 	return held != null and held.lourd
 
 
+## Clic droit les mains vides : il garde les yeux et le corps vers la visée, et court de côté ou à reculons.
+func is_watching() -> bool:
+	return anim.watching
+
+
 ## Arme un lancer, ou l'objet n'a pas encore quitté sa main.
 func is_aiming() -> bool:
 	return charge >= 0.0 or anim.is_letting_go()
@@ -341,6 +351,8 @@ func _act() -> void:
 			_last_attack = NetBuffer.now()
 			_play_strike()
 			attack_pressed.emit(aim())
+	anim.watching = intent.charge and not is_down() and not carrying and not is_aiming() and not is_wolf \
+		and not flying and not capturing and task == &""
 	_was_using = intent.use
 	_was_charging = intent.charge
 
@@ -394,6 +406,7 @@ func _physics_process(delta: float) -> void:
 	_face(direction, delta)
 	intent.clear_pulses()
 	_turn_steps(travel, delta)
+	anim.motion.way = direction
 	_animate(delta)
 	_arm.global_position = (watched if dead and is_instance_valid(watched) else self).global_position + Vector3.UP * 1.5
 	_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
@@ -476,11 +489,17 @@ func _face(direction: Vector3, delta: float) -> void:
 	elif moves.pose == &"WallJump":
 		return
 	elif moves.pivoting:
-		look = moves.heading()
-		_turning = 0.3
-	elif _turning > 0.0: # sorti du demi-tour : il se retourne vite
+		_turning = 0.4
+		_spin_to(moves.heading(), deg_to_rad(RUN_SPIN), SPIN_GAIN, delta)
+		return
+	elif is_watching():
+		_turning = 0.0
+		_spin_to(aim() * Vector3(1, 0, 1), deg_to_rad(PIVOT_SPIN), SPIN_GAIN * 2.0, delta)
+		return
+	elif _turning > 0.0 and direction != Vector3.ZERO: # sorti du demi-tour : il se retourne vite, mais avec de l'élan
 		_turning -= delta
-		quick = turn_speed * 2.2
+		_spin_to(direction, deg_to_rad(PIVOT_SPIN), SPIN_GAIN * 2.0, delta)
+		return
 	elif is_aiming() or (is_wolf and _strike_left > 0.0):
 		look = aim() * Vector3(1, 0, 1) # on se tourne vers la cible en armant
 	elif task != &"" and (task_at - global_position).length() > 1.0:
@@ -512,10 +531,16 @@ func _face_smoothly(direction: Vector3, delta: float) -> void:
 			look = Vector3.ZERO
 	else:
 		_turning_still = false
+		_turning = 0.0
+	_spin_to(look, top, SPIN_GAIN, delta)
+
+
+## Tourne le corps vers `look` en prenant et en perdant de l'élan ; sans direction, il finit de s'arrêter.
+func _spin_to(look: Vector3, top: float, gain: float, delta: float) -> void:
 	var wanted := 0.0
 	if look != Vector3.ZERO:
 		wanted = clampf(angle_difference(_model.rotation.y, atan2(look.x, look.z)) * turn_speed, -top, top)
-	_spin = move_toward(_spin, wanted, SPIN_GAIN * delta)
+	_spin = move_toward(_spin, wanted, gain * delta)
 	_model.rotation.y = wrapf(_model.rotation.y + _spin * delta, -PI, PI)
 
 
@@ -546,7 +571,9 @@ func _push_light_props(wanted: Vector3) -> void:
 
 ## La cadence suit la vitesse réelle : les pieds restent plantés.
 func _animate(delta: float) -> void:
+	_still_for = _still_for + delta if ground_speed < 0.15 else 0.0
 	var state := _choose_state(ground_speed)
+	_calm = _calm + delta if PlayerAnim.REST.has(state) and not _turning_still and not is_aiming() and not is_watching() else 0.0
 	var pace := 1.0
 	if PlayerAnim.GAITS.has(state):
 		pace = ground_speed
@@ -556,12 +583,14 @@ func _animate(delta: float) -> void:
 	_dress_arms(delta)
 
 
-## En armant un lancer, le corps regarde la cible : les jambes vont alors de côté ou à reculons.
+## En visant, le corps regarde la cible : les jambes vont alors de côté ou à reculons.
 func _turn_steps(travel: Vector3, delta: float) -> void:
 	var angle := 0.0
-	if is_aiming() and not is_wolf:
+	var sideways := (is_aiming() or is_watching()) and not is_wolf
+	if sideways or _unwinding:
 		angle = facing().signed_angle_to(travel, Vector3.UP) if travel.length() > 0.15 else anim.heading
-	anim.heading = rotate_toward(anim.heading, angle, delta * 14.0)
+	_unwinding = sideways or (_unwinding and absf(angle) > 0.1 and travel.length() > 0.15)
+	anim.heading = rotate_toward(anim.heading, angle, delta * (14.0 if sideways or absf(anim.heading) > 0.15 else 2.0)) # la fin en douceur
 
 
 func _choose_state(speed: float) -> StringName:
@@ -590,7 +619,7 @@ func _choose_state(speed: float) -> StringName:
 		return &"HeavyIdle" if still else &"HeavyMove"
 	if carrying:
 		return &"CarryIdle" if still else &"CarryMove"
-	return &"Idle" if still else &"Move"
+	return (&"LookIdle" if _calm > settings.look_after else &"Idle") if still and (_still_for > STILL_AFTER or anim.state != &"Move") else &"Move"
 
 
 ## Bras et prise : déduits de la même façon sur tous les écrans.
@@ -613,7 +642,7 @@ func _dress_arms(delta: float) -> void:
 
 func net_state() -> Array:
 	return [global_position, _model.rotation.y, _arm.rotation.y, _arm.rotation.x, PlayerAnim.STATES.find(anim.state),
-		anim.elapsed, anim.pace, capturing, charge, _throws, _strikes]
+		anim.elapsed, anim.pace, capturing, charge, _throws, _strikes, anim.watching]
 
 
 func _replay(delta: float) -> void:
@@ -629,7 +658,9 @@ func _replay(delta: float) -> void:
 	_arm.rotation = Vector3(lerpf(a[3], b[3], w), lerp_angle(a[2], b[2], w), 0)
 	var before := charge
 	charge = a[8]
+	anim.watching = a[11]
 	_turn_steps(velocity * Vector3(1, 0, 1), delta)
+	anim.motion.way = velocity * Vector3(1, 0, 1) if velocity.length() > 0.3 else Vector3.ZERO
 	var state := PlayerAnim.STATES[clampi(a[4], 0, PlayerAnim.STATES.size() - 1)]
 	var pace := lerpf(a[6], b[6], w) if a[4] == b[4] else float(a[6])
 	anim.show_state(state, pace, delta, float(a[5]) + w * float(part[3]))

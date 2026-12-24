@@ -2,23 +2,24 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://scj0mceu4si0"
-path="res://.godot/imported/perso_meshy_D_corrige.png-3ec614de0a38ead3580b88bcb625de35.ctex"
+uid="uid://duou0ky775e5e"
+path.s3tc="res://.godot/imported/perso_meshy_corps.png-409213d0cde36a2d9ccc86c8ba8c90f2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "75806a930f7854aafb86132841cc8508"
+"md5": "9c23e402e1ce40c3b4b9808c8dd1dd39"
 }
 
 [deps]
 
-source_file="res://assets/perso/perso_meshy_D_corrige.png"
-dest_files=["res://.godot/imported/perso_meshy_D_corrige.png-3ec614de0a38ead3580b88bcb625de35.ctex"]
+source_file="res://assets/perso/perso_meshy_corps.png"
+dest_files=["res://.godot/imported/perso_meshy_corps.png-409213d0cde36a2d9ccc86c8ba8c90f2.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -80,7 +80,7 @@ func _sandbox() -> void:
 	await _wait(6.5)
 	_expect("Pas de chrono", _s.game.time_left, _s.game.duration)
 	_expect("Le bot n'a pas marché", bot.global_position.distance_to(from) < 2.0, true)
-	_expect("Je cours au clavier (m/s)", snappedf(await _run_speed(), 0.1), 4.0)
+	_expect("Je cours au clavier (m/s)", snappedf(await _run_speed(), 0.1), _s.settings.run_speed)
 
 
 func _hunted() -> void:

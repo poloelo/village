@@ -78,7 +78,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - Bac à sable : le parcours est derrière le mur sud, ouvert dans cette situation seulement.
 
 ## Commandes
-ZQSD marcher, Maj courir, Z deux fois (garder appuyé) sprinter tant qu'il reste de l'endurance, Espace sauter, Ctrl s'accroupir ou glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
+ZQSD marcher, Maj courir, Z deux fois (garder appuyé) sprinter tant qu'il reste de l'endurance, Espace sauter, Ctrl s'accroupir ou glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer (les mains vides : il garde les yeux sur la visée et court de côté ou à reculons),
 F corde, capture ou travail, Échap libère la souris.
 
 ## Réglages dans l'inspecteur
@@ -94,7 +94,8 @@ F corde, capture ou travail, Échap libère la souris.
 - `player/player.gd` obéit à un `Intent`, rempli par `keyboard.gd` ou par `bots/bot.gd`.
 - `player/moves.gd` : clôture, glissade, escalade, saut mural, réception ; `player/player_anim.gd` : l'AnimationTree.
 - `player/gait_cycles.gd` mesure la foulée de chaque corps au chargement ; `player/body_motion.gd` garde les pieds
-  posés à leur place et ajoute les ressorts de la tête et des mains ; `player/wall_grips.gd` : prises de l'escalade.
+  posés à leur place et ajoute les ressorts de la tête et des mains ; `player/wall_grips.gd` : prises de l'escalade ;
+  `player/eyes.gd` : les yeux partent avant la tête et clignent (`eye_follow`, `blink_every`).
 - Plein écran 1920×1080 ; F11 passe en fenêtre. Deux instances côte à côte : ajouter `--windowed`.
 - Un seul corps de villageois, `perso_meshy.glb` ; en ajouter un à `Player.BODIES` suffit pour que l'hôte tire au sort. Le loup garde `perso.glb`.
   Vitesses et durées des clips : `assets/perso/ANIMATIONS.md`.
@@ -113,6 +114,13 @@ F corde, capture ou travail, Échap libère la souris.
 - `tools/move_check.gd` : chaque mouvement, les toits, et 5 minutes de touches au hasard.
 - `tools/feel_check.gd` : glisse des pieds, ressorts, et 15 minutes de touches au hasard, pour chaque corps.
 - `tools/turn_check.gd` : marche et course en virage, rotation sur place : glisse, pivot et croisement des pieds.
+- `tools/idle_check.gd` : attente du joueur, regards, petits pas, (`--part=attente`).
+- `tools/eye_check.gd` : yeux avant la tête, clignements, assommé, loup sans yeux animés (`--part=yeux`).
+- `tools/throw_check.gd` : fin d'un lancer, bras qui reviennent et jambes dans le sens de la course (`--part=lancer`).
+- `tools/clip_check.gd` : trot affiché comparé os par os au clip de Cascadeur (`--part=fidele`).
+- `tools/leg_check.gd` : ce que le jeu change aux genoux par rapport à l'animation, et cadence des clips (`--part=jambes`).
+- `tools/look_check.gd` : tête et buste vers la direction, gauche-droite rapide, clic droit les mains vides (`--part=regard`).
+- `tools/import_cascadeur.gd` : convertit une animation de Cascadeur pour `perso_meshy`.
 - `tools/shake_check.gd` : tremblements et sauts du corps, à la cadence d'un écran 144 Hz.
 - `tools/work_check.gd` : chaque geste Mixamo, pour chaque corps.
 - `tools/body_check.gd` : deux instances en ligne, même corps pour le même joueur sur chaque écran.

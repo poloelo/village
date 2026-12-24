@@ -2,7 +2,7 @@ class_name BodyMotion
 extends Node
 ## Ce qui s'ajoute à l'animation, une fois l'AnimationTree passé : les pieds posés restent où ils
 ## sont, la tête et les mains suivent avec un léger retard. Dans l'ordre, sur le squelette :
-## pieds et torsion du dos -> regard (cou, puis tête) -> ressorts de la tête et des mains -> limites.
+## pieds et torsion du dos -> regard (cou, puis tête) -> ressorts de la tête et des mains -> limites -> yeux (Eyes).
 ## Les jambes sont pliées ici et non par TwoBoneIK3D : il lit sa cible avec une image de retard,
 ## soit 7 cm de glisse à 4 m/s.
 
@@ -10,6 +10,7 @@ const TITLE: String = "Appuis" ## nom du nœud, visé par les pistes de GaitCycl
 const MAX_SLIP: float = 0.16 ## m, rayon autour de sa place normale où un pied peut rester ; au bord, il se lève
 const CATCH_TIME: float = 0.14 ## s, petit pas de rattrapage
 const CATCH_HIGH: float = 0.07 ## m
+const LOOSEN: float = 16.0 ## par s, retour d'un pied posé vers l'animation quand il n'est pas du tout collé (`foot_lock` à 0)
 const RELEASE: float = 14.0 ## par s, retour du pied à l'animation une fois en l'air
 const TELEPORT: float = 1.0 ## m en une image : on repart de zéro
 const REACH: float = 0.998 ## part de la jambe tendue à ne pas dépasser
@@ -28,20 +29,29 @@ const UNTWIST: Array[float] = [0.5, 0.2, 0.2]
 const GAZE: Dictionary[String, float] = {"Neck": 0.35, "Head": 0.75}
 const GAZE_YAW: float = 50.0 ## degrés, de chaque côté
 const GAZE_PITCH: float = 25.0
-const GAZE_LAG: float = 0.12 ## s, retard du regard sur la visée
+const GAZE_LAG: float = 0.12 ## s, retard du regard sur la visée, de haut en bas
+const GAZE_PACE: float = 20.0 ## vivacité de la tête vers les côtés, par s
 ## Virages : le pied en l'air se pose déjà tourné vers là où le corps sera au milieu de l'appui.
 const STANCE: float = 0.3 ## part du cycle entre la pose du pied et le milieu de son appui
-const MAX_LEAD: float = 35.0 ## degrés d'avance au plus
+const MAX_LEAD: float = 32.0 ## degrés d'avance au plus
 const APART: float = 0.19 ## m, écart de côté gardé entre les chevilles en tournant : les jambes ne se croisent pas
+const UNCROSSED: float = 0.05 ## m, écart de côté minimum, même pour un pied posé ; moins si l'animation croise elle-même les jambes
 const WIDER: float = 0.02 ## m, écart de côté permis en plus de celui de l'animation quand un pied se pose : il revient près de l'autre dès le premier pas
 const MAX_YAW: float = 30.0 ## degrés entre un pied posé et l'animation ; au-delà il pivote
 ## Petits pas sur place, quand le corps tourne ou vient de s'arrêter.
 const STEP_AT: float = 12.0 ## degrés d'écart qui font lever le pied pendant qu'il tourne
 const SETTLE_AT: float = 7.0 ## degrés, une fois arrêté
-const STEP_TIME: float = 0.22 ## s
+const STEP_TIME: float = 0.34 ## s ; assez lent pour qu'on voie le pied se lever, avancer et se poser
 const STEP_HIGH: float = 0.07 ## m
 const LEAN: float = 7.0 ## degrés d'inclinaison du dos dans un virage, au plus
 const TURN_AHEAD: float = 14.0 ## degrés d'avance du buste sur le bassin, au plus
+## Torsion du dos vers le regard, hors de la visée : la tête part la première, le dos suit.
+const TORSION: float = 28.0 ## degrés au plus, approchés en douceur
+const TORSION_PACE: float = 8.0 ## vivacité du dos, par s ; moins que GAZE_PACE
+## En changeant de direction, la tête puis le dos y vont avant le bassin.
+const LEAD_MAX: float = 35.0 ## degrés d'avance au plus
+const LEAD_KEEP: float = 0.25 ## s, direction gardée après avoir lâché les touches
+const TORSION_SHARE: Dictionary[String, float] = {"Spine": 0.35, "Chest": 0.65}
 const HEAD_LENGTH: float = 0.2
 const HAND_LENGTH: float = 0.12
 const MAX_WRIST: float = 60.0 ## degrés, pli du poignet ajouté au plus pour tenir un objet
@@ -51,6 +61,8 @@ var left: float = 0.0
 var right: float = 0.0
 var left_shift := Vector3.ZERO
 var right_shift := Vector3.ZERO
+var left_step: float = 0.0 ## 1 quand l'attente fait elle-même un pas de ce pied, rempli par son clip
+var right_step: float = 0.0
 var grips := Vector4.ZERO ## mains puis pieds qui tiennent le mur, rempli par le clip d'escalade
 var grip: WallGrips
 var carried: Prop ## objet dans les mains : elles restent posées dessus
@@ -63,11 +75,18 @@ var spin: float = 0.0 ## rad par s, vitesse à laquelle le corps tourne, lissée
 var untwist: float = 0.0 ## 1 quand les bras ont leur propre pose : le buste reste alors face à la cible
 
 var gaze: float = 0.0 ## 1 quand la tête doit regarder la cible
+var way := Vector3.ZERO ## direction où il veut aller, dans le monde ; nulle à l'arrêt
+var aiming: bool = false ## il vise : il regarde sa cible, pas son chemin
+var torsion: float = 0.0 ## 1 quand le dos peut se tourner vers le regard
+var head_follow: float = 0.8 ## réglages du panneau F1
+var torso_follow: float = 0.4
+var foot_lock: float = 1.0 ## 1 : un pied posé ne glisse pas du tout ; 0 : il suit l'animation
 var aim := Vector3.BACK ## direction de la cible, dans le monde
 var hands_free: bool = true ## faux quand elles portent, grimpent ou se battent
 var head := SpringBoneSimulator3D.new()
 var hands := SpringBoneSimulator3D.new()
 var on: bool = true
+var eyes: Eyes
 
 var _skeleton: Skeleton3D
 var _soles: Array[Array]
@@ -78,6 +97,10 @@ var _poses: Array[Transform3D] = [] ## pose animée de l'image d'avant
 var _from: Array[Transform3D] = [] ## pose d'où repart un geste qui en coupe un autre
 var _settle_left: float = 0.0
 var _settle_time: float = 0.1
+var _torsion := Vector2.ZERO ## torsion affichée : rad, rad par s
+var _turned := Vector2.ZERO ## regard par rapport au corps : rad, rad par s
+var _way_kept := Vector3.ZERO ## dernière direction voulue
+var _lead_left: float = 0.0
 var _drop: float = 0.0
 var _drop_speed: float = 0.0
 var _weight: Array[float] = [0.0, 0.0] ## poids porté par chaque pied, lissé
@@ -110,7 +133,7 @@ var _carry: float = 0.0
 var _carry_at := Vector3.ZERO
 var _wrists := Vector3.ZERO
 var _target := Node3D.new() ## point regardé, suit la visée avec un peu de retard
-var _looking := Vector3.ZERO
+var _looking: float = 0.0 ## hauteur du regard, de -1 à 1
 var _looks: Array[LookAtModifier3D] = [] ## [cou, tête]
 
 
@@ -159,6 +182,8 @@ func _build(torso: float) -> void:
 	_skeleton.add_child(PoseStep.make("Limites", _limit))
 	for bone: String in LIMITS:
 		_limited[_skeleton.find_bone(bone)] = deg_to_rad(LIMITS[bone])
+	eyes = Eyes.new(_skeleton)
+	_skeleton.add_child(PoseStep.make("Yeux", func(delta: float) -> void: eyes.apply(_wanted_turn(_body_yaw), aim.y, delta)))
 
 
 ## Regard d'un os vers la cible, limité, avec un amorti avant la limite.
@@ -212,6 +237,11 @@ func _torso(radius: float) -> SpringBoneCollisionCapsule3D:
 
 ## Réglages du panneau F1.
 func tune(settings: Settings) -> void:
+	head_follow = settings.head_follow
+	torso_follow = settings.torso_follow
+	foot_lock = settings.foot_lock
+	eyes.follow = settings.eye_follow
+	eyes.blink_every = settings.blink_every
 	var wanted := PackedFloat32Array([settings.head_stiffness, settings.head_drag, settings.head_gravity,
 		settings.hand_stiffness, settings.hand_drag, settings.hand_gravity, float(settings.secondary_motion)])
 	if wanted == _tuned:
@@ -274,6 +304,9 @@ func _place_feet(delta: float) -> void:
 		_raw_spin = 0.0
 		_drop = 0.0
 		_drop_speed = 0.0
+		_torsion = Vector2.ZERO
+		_turned = Vector2.ZERO
+		_lead_left = 0.0
 		_body_yaw = _flat_angle(world.basis.z)
 		_last = [PackedVector3Array(), PackedVector3Array()]
 		head.reset()
@@ -290,6 +323,8 @@ func _place_feet(delta: float) -> void:
 		feet.append(_skeleton.get_bone_global_pose(_legs[k][2]))
 	_face_target()
 	_lean_into_turn()
+	_follow_way(delta)
+	_twist_to_gaze(body_yaw, delta)
 	var lead := clampf(spin * STANCE / maxf(cadence, 0.5), -deg_to_rad(MAX_LEAD), deg_to_rad(MAX_LEAD))
 	if still:
 		_small_steps(feet, world, delta)
@@ -299,12 +334,13 @@ func _place_feet(delta: float) -> void:
 	var apart := feet[0].origin.x - feet[1].origin.x # écart voulu par l'animation
 	if not still:
 		apart += left_shift.x - right_shift.x
+	var loose := 1.0 if still else exp(-LOOSEN * (1.0 - foot_lock) * delta) # à l'arrêt, rien ne doit glisser
 	for k: int in 2:
 		var foot := feet[k]
 		if not still:
 			foot.origin += [left_shift, right_shift][k]
 		var plain := _foot_angle(k, world.basis * foot.basis) # orientation donnée par l'animation
-		var down: bool = still or [left, right][k] > 0.5
+		var down: bool = not _steps_alone(k) if still else [left, right][k] > 0.5
 		# Trop loin de sa place : il se lève et se repose, au lieu d'étirer la jambe ou de traîner.
 		if down and not still and _catch[k] <= 0.0 and _catch[1 - k] <= 0.0 and _down[k] \
 				and (_slip[k].length() > MAX_SLIP * 0.97 or absf(_yaw[k]) > deg_to_rad(MAX_YAW) * 0.97):
@@ -320,7 +356,7 @@ func _place_feet(delta: float) -> void:
 		if k == _stepping:
 			down = false
 		elif down and _down[k]:
-			_yaw[k] = clampf(angle_difference(plain, _heading[k]), -deg_to_rad(MAX_YAW), deg_to_rad(MAX_YAW))
+			_yaw[k] = clampf(angle_difference(plain, _heading[k]), -deg_to_rad(MAX_YAW), deg_to_rad(MAX_YAW)) * loose
 		elif catching:
 			_yaw[k] = angle_difference(plain, lerp_angle(_catch_yaw[k], plain + lead, moved))
 		elif not down:
@@ -332,7 +368,7 @@ func _place_feet(delta: float) -> void:
 			pass # `_small_steps` a déjà choisi sa place
 		elif down and _down[k] and not _last[k].is_empty():
 			var low := 0 if points[0].y + _last[k][0].y < points[1].y + _last[k][1].y else 1
-			_slip[k] = (_slip[k] - (points[low] - _last[k][low]) * Vector3(1, 0, 1)).limit_length(MAX_SLIP)
+			_slip[k] = (_slip[k] - (points[low] - _last[k][low]) * Vector3(1, 0, 1)).limit_length(MAX_SLIP) * loose
 		elif not down:
 			# Tourner autour du bassin : le pied tombe là où la hanche sera, pas là où elle est.
 			var ahead := (foot.origin * Vector3(1, 0, 1)).rotated(Vector3.UP, lead) - foot.origin * Vector3(1, 0, 1)
@@ -351,6 +387,11 @@ func _place_feet(delta: float) -> void:
 		_last[k] = points
 		if k != _stepping:
 			_lift[k] *= exp(-RELEASE * delta)
+		if not still and not aiming: # un pied retenu ne passe pas de l'autre côté de l'autre ; les pas de côté, eux, se croisent exprès
+			var out := 1.0 if k == 0 else -1.0
+			var beside := feet[0].origin.x if k == 1 else feet[1].origin.x + (world.basis.inverse() * _slip[1]).x
+			var room := out * (foot.origin.x + (world.basis.inverse() * _slip[k]).x - beside)
+			_slip[k] += world.basis * Vector3(out * maxf(minf(UNCROSSED, apart - UNCROSSED) - room, 0.0), 0, 0)
 		foot.origin += world.basis.inverse() * _slip[k] + Vector3.UP * _lift[k]
 		_ankle[k] = world * foot.origin
 		feet[k] = foot
@@ -408,6 +449,11 @@ func _foot_angle(k: int, foot: Basis) -> float:
 	return _flat_angle((foot * _sides[k]).cross(Vector3.UP))
 
 
+## L'attente lève ce pied elle-même : on ne le retient pas au sol.
+func _steps_alone(k: int) -> bool:
+	return still and [left_step, right_step][k] > 0.5
+
+
 ## Un pied à la fois : le pied du côté où l'on tourne part le premier, l'autre le rejoint.
 func _small_steps(feet: Array[Transform3D], world: Transform3D, delta: float) -> void:
 	var turning := absf(spin) > 0.4
@@ -415,7 +461,7 @@ func _small_steps(feet: Array[Transform3D], world: Transform3D, delta: float) ->
 		var limit := deg_to_rad(STEP_AT if turning else SETTLE_AT)
 		var errors: Array[float] = []
 		for k: int in 2:
-			errors.append(maxf(absf(_yaw[k]) / limit, _slip[k].length() / (0.12 if turning else 0.04)))
+			errors.append(0.0 if _steps_alone(k) else maxf(absf(_yaw[k]) / limit, _slip[k].length() / (0.12 if turning else 0.04)))
 		if maxf(errors[0], errors[1]) < 1.0:
 			return
 		if minf(errors[0], errors[1]) < 1.0:
@@ -432,7 +478,7 @@ func _small_steps(feet: Array[Transform3D], world: Transform3D, delta: float) ->
 	if k < 0:
 		return
 	# Plus il tourne vite, plus le pas est rapide et va loin.
-	var length := STEP_TIME / clampf(1.0 + absf(spin) * 0.12, 1.0, 1.7)
+	var length := STEP_TIME / clampf(1.0 + absf(spin) * 0.08, 1.0, 1.35)
 	var part := clampf(_step_time / length, 0.0, 1.0)
 	var ease_in := smoothstep(0.0, 1.0, part)
 	var lead := clampf(spin * 0.2, -deg_to_rad(MAX_LEAD), deg_to_rad(MAX_LEAD))
@@ -459,6 +505,51 @@ func _lean_into_turn() -> void:
 		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(id)).basis.get_rotation_quaternion()
 		var turn := above.inverse() * Quaternion(Vector3.UP, ahead * 0.5) * Quaternion(Vector3.BACK, lean * 0.5) * above
 		_skeleton.set_bone_pose_rotation(id, turn * _skeleton.get_bone_pose_rotation(id))
+
+
+## Il se déplace sans viser : son regard annonce sa direction.
+func leads() -> bool:
+	return _lead_left > 0.0 and not aiming
+
+
+## Garde la dernière direction un instant : entre deux touches, la tête ne repart pas vers la caméra.
+func _follow_way(delta: float) -> void:
+	_lead_left = maxf(_lead_left - delta, 0.0)
+	if way != Vector3.ZERO:
+		_way_kept = way
+		_lead_left = LEAD_KEEP
+
+
+## Angle entre le corps et ce qu'il regarde. Vers l'arrière, il va du côté où le corps
+## tourne déjà : la tête ne saute jamais d'une épaule à l'autre.
+func _wanted_turn(body_yaw: float) -> float:
+	var angle := angle_difference(body_yaw, _flat_angle(_way_kept if leads() else aim))
+	if aiming:
+		return angle
+	var top := deg_to_rad(LEAD_MAX if leads() else GAZE_YAW * 2.0)
+	var behind := smoothstep(deg_to_rad(140.0), PI, absf(angle))
+	return lerpf(clampf(angle, -top, top), top * tanh(spin) if leads() else 0.0, behind)
+
+
+## Ressort sans rebond : (angle, vitesse) rejoint `goal` en démarrant et en finissant en douceur.
+static func _ease(now: Vector2, goal: float, quickness: float, delta: float) -> Vector2:
+	var gap := now.x - goal
+	var pull := (now.y + quickness * gap) * delta
+	return Vector2(goal + (gap + pull) * exp(-quickness * delta), (now.y - quickness * pull) * exp(-quickness * delta))
+
+
+## Le dos se tord vers là où il regarde ; le bassin et les jambes gardent leur direction.
+func _twist_to_gaze(body_yaw: float, delta: float) -> void:
+	var top := deg_to_rad(TORSION)
+	var wanted := _wanted_turn(body_yaw) * torso_follow * torsion
+	wanted = move_toward(wanted, 0.0, absf(deg_to_rad(TURN_AHEAD) * tanh(spin * 0.3))) # déjà donnée par `_lean_into_turn`
+	_torsion = _ease(_torsion, top * tanh(wanted / top), TORSION_PACE, delta)
+	if absf(_torsion.x) < 0.002:
+		return
+	for bone: String in TORSION_SHARE:
+		var id := _skeleton.find_bone(bone)
+		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(id)).basis.get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(id, above.inverse() * Quaternion(Vector3.UP, _torsion.x * TORSION_SHARE[bone]) * above * _skeleton.get_bone_pose_rotation(id))
 
 
 ## Dernière pose avant les ressorts : leurs limites se comptent à partir d'elle.
@@ -489,10 +580,13 @@ func _face_target() -> void:
 ## Le point regardé rejoint la visée avec un léger retard ; le cou n'en prend qu'une petite part.
 func _aim_gaze(delta: float) -> void:
 	var where := _skeleton.get_global_transform_interpolated() * _skeleton.get_bone_global_pose(_looks[1].bone).origin
-	if gaze <= 0.0 or _looking == Vector3.ZERO:
-		_looking = aim
-	_looking = _looking.slerp(aim, 1.0 - exp(-delta / GAZE_LAG)).normalized()
-	_target.global_position = where + _looking * 10.0
+	if gaze <= 0.0:
+		_turned = Vector2(_wanted_turn(_body_yaw), 0.0)
+		_looking = aim.y
+	_turned = _ease(_turned, _wanted_turn(_body_yaw), GAZE_PACE, delta)
+	_looking = lerpf(_looking, aim.y, 1.0 - exp(-delta / GAZE_LAG))
+	var flat := Vector3.BACK.rotated(Vector3.UP, _body_yaw + _turned.x) * sqrt(maxf(1.0 - _looking * _looking, 0.0))
+	_target.global_position = where + (flat + Vector3.UP * _looking) * 10.0
 	for k: int in 2:
 		_looks[k].influence = gaze * (GAZE.values()[k] as float)
 

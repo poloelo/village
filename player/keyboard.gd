@@ -1,7 +1,7 @@
 class_name Keyboard
 extends Controller
 ## Clavier et souris. Touches physiques : ZQSD / WASD, Maj (courir), avancer deux fois et garder appuyé (sprinter), Espace, Ctrl (glisser en courant, sinon s'accroupir), E (prendre / lâcher),
-## F (corde ou capture), clic droit maintenu (lancer), clic gauche (frapper), molette, Échap.
+## F (corde ou capture), clic droit maintenu (lancer ; les mains vides : viser du regard), clic gauche (frapper), molette, Échap.
 
 const DOUBLE_TAP: float = 0.3 ## s entre les deux appuis
 

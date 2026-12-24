@@ -260,7 +260,7 @@ func _end_pose(wanted: Vector3) -> void:
 
 ## Le loup garde son demi-tour immédiat ; celui qui vise ou porte lourd aussi.
 func _can_pivot(wanted: Vector3) -> bool:
-	if pivoting or _p.is_wolf or _p.loaded or _p.charge >= 0.0 or wanted == Vector3.ZERO or not _p.is_on_floor() or not pose in [&"", &"RunStop"]:
+	if pivoting or _p.is_wolf or _p.loaded or _p.charge >= 0.0 or _p.is_watching() or wanted == Vector3.ZERO or not _p.is_on_floor() or not pose in [&"", &"RunStop"]:
 		return false
 	var flat := _flat(_p.velocity)
 	return flat.length() > PIVOT_FROM and flat.normalized().dot(wanted.normalized()) < -0.5
@@ -333,7 +333,7 @@ func _try_vault(way: Vector3) -> bool:
 			continue
 		_speed = maxf(_flat(_p.velocity).length(), 3.5)
 		_way = way
-		_start(Kind.VAULT, (_middle + after) / maxf(_speed, 4.0))
+		_start(Kind.VAULT, snappedf((_middle + after) / maxf(_speed, 4.0), 1.0 / Engine.physics_ticks_per_second) - 0.0001) # images entières, sinon il s'arrête un instant à la dernière
 		_to = ground.position
 		return true
 	return false

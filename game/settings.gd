@@ -24,6 +24,12 @@ const SLIDERS: Array[Array] = [
 	[&"wall_jump_push", "Saut mural, élan (m/s)", 1.0, 8.0, 0.1],
 	[&"big_fall", "Grosse chute dès (m)", 0.8, 6.0, 0.1],
 	[&"fly_speed", "Vol (m/s)", 2.0, 40.0, 1.0],
+	[&"look_after", "Attente animée après (s)", 0.0, 20.0, 0.5],
+	[&"head_follow", "Tête : suit le regard", 0.0, 1.0, 0.05],
+	[&"torso_follow", "Buste : torsion vers le regard", 0.0, 1.0, 0.05],
+	[&"foot_lock", "Pieds : collés au sol", 0.0, 1.0, 0.05],
+	[&"eye_follow", "Yeux : partent avant la tête", 0.0, 1.0, 0.05],
+	[&"blink_every", "Yeux : cligne toutes les (s)", 0.0, 12.0, 0.5],
 ]
 ## Section « Mouvement secondaire » : ressorts de la tête et des mains.
 const SPRINGS: Array[Array] = [
@@ -36,7 +42,7 @@ const SPRINGS: Array[Array] = [
 ]
 
 @export var walk_speed: float = 1.4
-@export var run_speed: float = 4.0
+@export var run_speed: float = 3.5
 @export var sprint_speed: float = 5.6 ## villageois seulement, les mains vides
 @export var sprint_time: float = 4.0 ## pour vider toute l'endurance
 @export var sprint_rest: float = 7.0 ## pour la remplir
@@ -54,6 +60,12 @@ const SPRINGS: Array[Array] = [
 @export var wall_jump_push: float = 4.0
 @export var big_fall: float = 2.2 ## roulade ou réception appuyée à partir de cette hauteur
 @export var fly_speed: float = 10.0 ## outil de test, en solo ; trois fois plus avec Maj
+@export var look_after: float = 4.0 ## sans bouger, avant qu'il regarde autour de lui
+@export var head_follow: float = 0.8 ## part du regard de la caméra prise par la tête et le cou
+@export var torso_follow: float = 0.4 ## la même pour le dos ; plafonnée par BodyMotion.TORSION
+@export var foot_lock: float = 1.0 ## 1 : ils ne glissent jamais mais tirent sur les jambes ; 0 : ils suivent l'animation
+@export var eye_follow: float = 1.0 ## part de l'écart entre la tête et la cible prise par les yeux
+@export var blink_every: float = 4.0 ## en moyenne ; 0 : jamais
 @export_group("Mouvement secondaire")
 @export var secondary_motion: bool = true
 @export var head_stiffness: float = 8.0

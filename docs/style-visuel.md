@@ -14,7 +14,7 @@ le prototype au 23 décembre 2026, et des pistes. Ne pas présenter une piste co
 
 | Élément | Aspect actuel |
 |---|---|
-| Corps des joueurs (`perso_meshy.glb`) | Un seul pour l'instant : un homme maigre et chauve, stylisé, surfaces lisses, texture peinte. Environ 10 900 triangles, 1,80 m. En caleçon : pas encore de vêtements. |
+| Corps des joueurs (`perso_meshy.glb`) | Un seul pour l'instant : un homme maigre et chauve, stylisé, surfaces lisses, texture peinte. Environ 13 300 triangles, 1,80 m. Bouche qui s'ouvre, dents et 7 expressions. En caleçon : pas encore de vêtements. |
 | Loup (`perso.glb`) | Ancien villageois low poly, 1 256 triangles, texture pixel de 256 × 256, filtre au plus proche, teinté en rouge. Pas encore de vrai modèle de loup. |
 | Décor (`main.tscn`) | Formes simples en couleurs unies, plein jour, ciel bleu. Décor de test, pas une direction artistique. |
 | Village et forêt (`village.tscn`) | Maisons, arbres et textures de `decor/`. |

@@ -7,7 +7,7 @@ extends RefCounted
 
 const LIBRARY: StringName = &"cycles"
 const FORWARD: Array[StringName] = [&"Walk", &"Run", &"JogForward", &"RunForward", &"CrouchedWalk", &"CarryWalk", &"CarryRun", &"HeavyWalk", &"WolfWalk", &"WolfRun"]
-## Cycles lus ailleurs que dans le .glb du corps : [nom du cycle, clip].
+## Cycles lus dans la bibliothèque de Mixamo, sauf si le corps a le sien, fait à la main : [nom du cycle, clip].
 const ELSEWHERE: Dictionary[StringName, StringName] = {&"JogForward": &"mixamo/JogForward", &"RunForward": &"mixamo/RunForward", &"CrouchedWalk": &"mixamo/CrouchedWalk"}
 const AROUND: Dictionary[StringName, Vector3] = {
 	&"MocapWalkBack": Vector3.BACK * -1.0, &"MocapWalkLeft": Vector3.RIGHT, &"MocapWalkRight": Vector3.LEFT}
@@ -33,6 +33,7 @@ const LEGS: Array[String] = ["Left", "Right"]
 const SAMPLES: int = 60 ## images par cycle
 const LOW: float = 0.035 ## m au-dessus du point le plus bas : le pied peut être posé
 const CLEAR: float = 0.05 ## m, hauteur de semelle voulue au milieu du pas en l'air : le pied ne traîne pas
+const HAND_CLEAR: float = 0.03 ## la même pour une course faite à la main, dont le pied monte déjà assez
 const NO_STEP: float = 0.12 ## part du cycle sous laquelle un appui n'est qu'un frottement
 
 static var _known: Dictionary[String, GaitCycles] = {}
@@ -45,6 +46,7 @@ var soles: Array[Array] = []
 var torso_radius: float = 0.12 ## m, épaisseur du torse
 
 var _ends: Dictionary[StringName, Array] = {} ## fin des deux appuis
+var _handmade: Array[StringName] = [] ## cycles de Cascadeur : la pose est voulue, on ne corrige que l'appui
 var _skeleton: Skeleton3D
 var _player: AnimationPlayer
 var _path: String
@@ -69,6 +71,10 @@ static func way(clip: StringName) -> Vector3:
 	return AROUND.get(clip, Vector3.BACK) # l'avant du personnage est +Z
 
 
+func _origin(clip: StringName) -> StringName:
+	return clip if _player.has_animation(clip) else ELSEWHERE.get(clip, clip)
+
+
 func _measure(model: Node3D) -> void:
 	_player = model.find_children("*", "AnimationPlayer")[0]
 	_skeleton = model.find_children("*", "Skeleton3D")[0]
@@ -84,7 +90,7 @@ func _measure(model: Node3D) -> void:
 			if not _bones.has(link):
 				_bones.append(link)
 	for clip: StringName in FORWARD + AROUND.keys():
-		if _player.has_animation(ELSEWHERE.get(clip, clip)):
+		if _player.has_animation(_origin(clip)):
 			_add_cycle(clip, way(clip))
 	for clip: StringName in DIAGONALS:
 		if DIAGONALS[clip].all(func(part: StringName) -> bool: return stride.has(part)):
@@ -189,7 +195,7 @@ func _stances(track: Array[PackedVector3Array], toward: Vector3) -> Array[Vector
 # --- Fabrication d'un cycle ----------------------------------------------
 
 func _add_cycle(clip: StringName, toward: Vector3) -> void:
-	var source := _player.get_animation(ELSEWHERE.get(clip, clip))
+	var source := _player.get_animation(_origin(clip))
 	var tracks := _tracks(source)
 	var total := source.length
 	var count := int(clampf(total * 90.0, 60.0, 200.0))
@@ -260,7 +266,10 @@ func _add_cycle(clip: StringName, toward: Vector3) -> void:
 				else:
 					cycle.rotation_track_insert_key(track, phase, pose.basis.get_rotation_quaternion())
 	_center_hips(cycle, clip)
-	if UPRIGHT.has(clip) and _player.has_animation(&"MocapWalkBack"): # pas le loup
+	var handmade := source.find_track("Appuis:left_step", Animation.TYPE_VALUE) >= 0
+	if handmade:
+		_handmade.append(clip)
+	if UPRIGHT.has(clip) and not handmade and _player.has_animation(&"MocapWalkBack"): # pas le loup
 		for side: String in LEGS: # après la recherche des appuis, qui lit le clip d'origine
 			_raise_toes(cycle, side + "Foot", TOES[clip])
 		_raise_hips(cycle, starts, ends, UPRIGHT[clip])
@@ -448,13 +457,16 @@ func _add_contacts(cycle: Animation, clip: StringName, toward: Vector3, starts: 
 				var next := fixes[0] - middle
 				next.y = -height.call(first)
 				fix = fix.lerp(next, smoothstep(0.0, 1.0, part))
-				if LANDING.has(clip):
+				if LANDING.has(clip) and not _handmade.has(clip):
 					var ahead := func(at: int) -> float:
 						var points: PackedVector3Array = feet[at % SAMPLES][foot]
 						return (points[0].z + points[1].z) * 0.5
 					var goal_z: float = ahead.call(first) + next.z + stride[clip] * (SAMPLES - step) / SAMPLES
 					fix.z = lerpf(fix.z, goal_z - ahead.call(k), smoothstep(LANDING[clip].x, LANDING[clip].y, part))
-				fix.y = maxf(fix.y, CLEAR * pow(sin(PI * part), 0.35) - height.call(k))
+				if _handmade.has(clip) and LANDING.has(clip): # le geste reste celui de l'animation, sans frotter le sol
+					fix.y = maxf(-height.call(first + size) * (1.0 - smoothstep(0.0, 0.35, part)) + next.y * smoothstep(0.65, 1.0, part), HAND_CLEAR * pow(sin(PI * part), 0.5) - height.call(k))
+				else:
+					fix.y = maxf(fix.y, CLEAR * pow(sin(PI * part), 0.35) - height.call(k))
 			tall = maxf(tall, absf(fix.y))
 			cycle.track_insert_key(shift, float(k) / SAMPLES, fix)
 	if Session.arg("cycles") != "":

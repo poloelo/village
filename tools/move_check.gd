@@ -58,7 +58,7 @@ func _ground() -> void:
 		frames += 1
 	var up := frames / 60.0
 	await _wait(0.4)
-	_expect("Course : clip Move (%s) à %.2f m/s" % [_s.me.anim.state, _s.me.anim.pace], _s.me.anim.state == &"Move" and absf(_s.me.anim.pace - 4.0) < 0.05)
+	_expect("Course : clip Move (%s) à %.2f m/s" % [_s.me.anim.state, _s.me.anim.pace], _s.me.anim.state == &"Move" and absf(_s.me.anim.pace - _s.settings.run_speed) < 0.05)
 	var from := _s.me.global_position
 	_release()
 	frames = 0
@@ -110,7 +110,7 @@ func _ground() -> void:
 		if _m.kind == Moves.Kind.VAULT and absf(_s.me.global_position.z - 29.0) < 0.05:
 			await _photo("cloture")
 	_release()
-	_expect("Trois clôtures franchies en courant (%d Vault), vitesse minimale %.1f m/s" % [_m.done.get(&"VAULT", 0) - before, slowest], _m.done.get(&"VAULT", 0) - before == 3 and slowest > 3.5)
+	_expect("Trois clôtures franchies en courant (%d Vault), vitesse minimale %.1f m/s" % [_m.done.get(&"VAULT", 0) - before, slowest], _m.done.get(&"VAULT", 0) - before == 3 and slowest > _s.settings.run_speed * 0.87)
 
 
 func _reactive() -> void:

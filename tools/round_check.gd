@@ -133,7 +133,7 @@ func _yard(id: int) -> void:
 		if _g.order[k] != id:
 			await _on(_g.order[k], "stand", [Vector3(-14 + k * 2.0, 0.05, 18), Vector3.FORWARD])
 	var speed: float = await _on(id, "speed_at", [Vector3(0, 0.05, 16)])
-	_expect("Course du %s (%.2f m/s)" % [who, speed], absf(speed - (4.6 if id == _wolf else 4.0)) < 0.25, true)
+	_expect("Course du %s (%.2f m/s)" % [who, speed], absf(speed - _s.settings.run_speed * (_s.settings.wolf_speed if id == _wolf else 1.0)) < 0.25, true)
 	for jump: bool in [false, true]:
 		_put(hen, Vector3(0, 0.3, 3))
 		await _on(id, "stand", [Vector3(0, 0.05, 5), Vector3.FORWARD])

@@ -3,8 +3,9 @@ extends "res://tools/feel_check.gd"
 ## godot --headless --fixed-fps 60 --path . -- --part=marche --check=DOSSIER [--corps=0]
 ## --photos : avec une fenêtre, sans --headless.
 
-const BEHIND: float = 28.0 ## degrés, plus grande flexion admise du genou arrière quand le pied part
-const MIDDLE: float = 30.0 ## degrés, genou d'appui sous le bassin
+## La marche de Paul s'enfonce exprès sur la jambe d'appui, de 35 à 45° dans Cascadeur.
+const BEHIND: float = 48.0 ## degrés, plus grande flexion admise du genou arrière quand le pied part
+const MIDDLE: float = 47.0 ## degrés, genou d'appui sous le bassin
 const FLAT: float = 6.0 ## degrés, inclinaison moyenne du pied posé à plat
 
 var _rows: Array[Array] = []
@@ -69,7 +70,7 @@ func _turn_back(first: Key, second: Key, title: String, body: int) -> void:
 	var toward := Vector3.BACK if second == KEY_S else Vector3.RIGHT
 	var wrong := 0
 	var frames := 0
-	while _s.me.velocity.dot(toward) < 3.6 and frames < 120:
+	while _s.me.velocity.dot(toward) < _s.settings.run_speed * 0.9 and frames < 120:
 		await get_tree().physics_frame
 		frames += 1
 		var flat := _s.me.velocity * Vector3(1, 0, 1)
