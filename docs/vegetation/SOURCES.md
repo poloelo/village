@@ -5,11 +5,15 @@ Licence du site : <https://docs.ambientcg.com/license/>. Texte : <https://creati
 
 | Photo | Site | Licence | Sert à |
 | --- | --- | --- | --- |
-| [LeafSet016](https://ambientcg.com/view?id=LeafSet016), feuilles de chêne | ambientCG | CC0 1.0 | `feuilles_photo_*` |
-| [Foliage001](https://ambientcg.com/view?id=Foliage001), brins d'herbe | ambientCG | CC0 1.0 | `herbe_photo_*` |
-| [Foliage002](https://ambientcg.com/view?id=Foliage002), épis | ambientCG | CC0 1.0 | `herbe_photo_*` |
-| [Bark001](https://ambientcg.com/view?id=Bark001), écorce | ambientCG | CC0 1.0 | `ecorce_photo_*` |
+| [LeafSet016](https://ambientcg.com/view?id=LeafSet016), feuilles de chêne | ambientCG | CC0 1.0 | `ambiance/feuilles_chene`, `essais/feuilles_photo_*` |
+| [LeafSet019](https://ambientcg.com/view?id=LeafSet019), rameaux de conifère | ambientCG | CC0 1.0 | `ambiance/branche_sapin` |
+| [Bark001](https://ambientcg.com/view?id=Bark001), écorce crevassée | ambientCG | CC0 1.0 | `ambiance/ecorce_chene`, `essais/ecorce_photo_*` |
+| [Bark014](https://ambientcg.com/view?id=Bark014), écorce de sapin | ambientCG | CC0 1.0 | `ambiance/ecorce_sapin` |
+| [Ground037](https://ambientcg.com/view?id=Ground037), terre moussue | ambientCG | CC0 1.0 | `ambiance/sol_mousse` |
+| [Ground023](https://ambientcg.com/view?id=Ground023), feuilles mortes | ambientCG | CC0 1.0 | `ambiance/sol_feuilles` |
+| [Foliage001](https://ambientcg.com/view?id=Foliage001), brins d'herbe | ambientCG | CC0 1.0 | `essais/herbe_photo_*` |
+| [Foliage002](https://ambientcg.com/view?id=Foliage002), épis | ambientCG | CC0 1.0 | `essais/herbe_photo_*` |
 
-- Les originaux ne sont pas dans le dépôt : `tools/flore/textures.py` les télécharge dans `sources/flore/` et refait les images.
-- Les images `*_peint_*` et toutes les fleurs sont dessinées par ce même script, sans photo.
-- Couleurs : une palette par milieu, en tête du script (7 tons de vert, 3 de sec, 6 de bois, 3 par fleur).
+- Les originaux ne sont pas dans le dépôt : les scripts les téléchargent dans `sources/flore/` et refont les images.
+- `tools/flore/ambiance.py` fait `decor/flore/ambiance/` : la photo est repeinte en grandes touches, puis désaturée. L'herbe y est dessinée sans photo.
+- `tools/flore/textures.py` fait `decor/flore/essais/` : premier essai, pixelisé et très coloré, écarté.

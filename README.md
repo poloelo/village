@@ -60,8 +60,9 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 ## Végétation (en cours)
 État des lieux, défauts et proposition : `docs/vegetation/INVENTAIRE.md`. À ouvrir puis F6 : `tools/flore/planche.tscn` (planche contact),
 `tools/flore/mesure.tscn` (images par seconde dans quatre biomes).
-Essais de style : `tools/flore/essais.tscn`, photos pixelisées à gauche et peint à droite (1 à 5 : milieu, V : à hauteur des yeux).
-Images refaites par `python3 tools/flore/textures.py`, photos citées dans `docs/vegetation/SOURCES.md`.
+Style visé : réaliste mais peint, à la Valve, vert éteint. À voir dans `tools/flore/ambiance.tscn` (ZQSD et souris ; 1 jour couvert, 2 soir, 3 nuit).
+Images refaites par `python3 tools/flore/ambiance.py` (couleurs et grosseur du pinceau en tête), photos citées dans `docs/vegetation/SOURCES.md`.
+Premiers essais, pixelisés et écartés : `tools/flore/essais.tscn`.
 
 ## Règles
 - Rondes (`carte.tscn` seulement) : deux par villageois, tirées pour tout le village. Trois étapes chacune : aller au lieu indiqué,

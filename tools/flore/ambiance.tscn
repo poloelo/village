@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/flore/ambiance.gd" id="1"]
+
+[sub_resource type="ProceduralSkyMaterial" id="s0"]
+sky_curve = 0.25
+sun_angle_max = 6.0
+
+[sub_resource type="Sky" id="s1"]
+sky_material = SubResource("s0")
+
+[sub_resource type="Environment" id="e1"]
+background_mode = 2
+sky = SubResource("s1")
+ambient_light_source = 3
+tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.6
+ssao_intensity = 2.4
+fog_enabled = true
+fog_mode = 1
+fog_density = 0.85
+fog_sky_affect = 0.35
+fog_depth_curve = 0.9
+fog_depth_begin = 6.0
+fog_depth_end = 75.0
+
+[node name="Foret" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Ambiance" type="WorldEnvironment" parent="."]
+environment = SubResource("e1")
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+shadow_blur = 1.6
+directional_shadow_max_distance = 60.0
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 65.0
