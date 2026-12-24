@@ -81,7 +81,7 @@ func _forest() -> void:
 		taken.append(at)
 		firs[taken.size() % 3].append(_place(at.x, at.y, _dice.randf_range(0.8, 1.2)))
 	for k: int in 2:
-		_crowd(FloreMaker.new(31 + k * 5).old_oak(10.5), oaks[k], [_bark("ecorce_chene"), _leaves("feuilles_chene", 0.1, 1.0)], true)
+		_crowd(FloreMaker.new(31 + k * 5).broadleaf([13.0, 15.0][k], [0.24, 0.36][k], [0.4, 0.31][k], [15, 17][k]), oaks[k], [_bark("ecorce_chene"), _leaves("rameau_chene", 0.1, 0.8)], true)
 	for k: int in 3:
 		_crowd(FloreMaker.new(40 + k).fir([13.0, 16.0, 11.0][k]), firs[k], [_bark("ecorce_sapin"), _leaves("branche_sapin", 0.14, 0.5)], true)
 	var tufts: Array[Array] = [[], []]

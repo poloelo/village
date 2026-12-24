@@ -125,7 +125,9 @@ func _trees() -> void:
 			continue
 		taken.append(at)
 		(oaks if part[1] > 0.5 else firs).append(_place(at.x, at.y, _dice.randf_range(0.85, 1.15)))
-	_crowd(FloreMaker.new(31).old_oak(10.5), oaks, [_bark("ecorce_chene"), _leaves("feuilles_chene", 0.1, 1.0)], true)
+	for k: int in 2: # un chêne large, un chêne élancé
+		var half := oaks.filter(func(at: Transform3D) -> bool: return oaks.find(at) % 2 == k)
+		_crowd(FloreMaker.new(31 + k * 5).broadleaf([13.0, 15.0][k], [0.24, 0.36][k], [0.4, 0.31][k], [15, 17][k]), half, [_bark("ecorce_chene"), _leaves("rameau_chene", 0.1, 0.8)], true)
 	_crowd(FloreMaker.new(41).fir(15.0), firs, [_bark("ecorce_sapin"), _leaves("branche_sapin", 0.14, 0.5)], true)
 
 

@@ -5,7 +5,7 @@ Licence du site : <https://docs.ambientcg.com/license/>. Texte : <https://creati
 
 | Photo | Site | Licence | Sert à |
 | --- | --- | --- | --- |
-| [LeafSet016](https://ambientcg.com/view?id=LeafSet016), feuilles de chêne | ambientCG | CC0 1.0 | `ambiance/feuilles_chene`, `essais/feuilles_photo_*` |
+| [LeafSet016](https://ambientcg.com/view?id=LeafSet016), feuilles de chêne | ambientCG | CC0 1.0 | `ambiance/rameau_chene`, `ambiance/feuilles_chene`, `essais/feuilles_photo_*` |
 | [LeafSet019](https://ambientcg.com/view?id=LeafSet019), rameaux de conifère | ambientCG | CC0 1.0 | `ambiance/branche_sapin` |
 | [Bark001](https://ambientcg.com/view?id=Bark001), écorce crevassée | ambientCG | CC0 1.0 | `ambiance/ecorce_chene`, `essais/ecorce_photo_*` |
 | [Bark014](https://ambientcg.com/view?id=Bark014), écorce de sapin | ambientCG | CC0 1.0 | `ambiance/ecorce_sapin` |

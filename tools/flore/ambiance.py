@@ -13,7 +13,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 PHOTOS = ["LeafSet016", "LeafSet019", "Bark001", "Bark014", "Ground037", "Ground023"]
 # Les sols, un par milieu : couleur moyenne visée (0 à 255), saturation gardée, contraste, et trois photos.
@@ -28,7 +28,7 @@ SOILS = {
 
 # saturation gardée, teinte (rouge, vert, bleu), clarté moyenne visée (0 à 1), contraste
 GRADES = {
-    "feuilles_chene": (0.62, (0.99, 1.0, 0.88), 0.33, 1.0),
+    "rameau_chene": (0.55, (0.99, 1.0, 0.88), 0.33, 1.0),
     "branche_sapin": (0.42, (0.92, 1.0, 0.97), 0.25, 1.1),
     "herbe": (0.85, (0.98, 1.0, 0.94), 0.33, 0.9),
     "ecorce_chene": (0.8, (1.1, 1.0, 0.88), 0.31, 0.95),
@@ -36,7 +36,7 @@ GRADES = {
     "sol_mousse": (0.55, (1.0, 1.0, 0.9), 0.31, 0.85),
     "sol_feuilles": (0.65, (1.04, 1.0, 0.93), 0.29, 0.85),
 }
-BRUSH = {"feuilles_chene": 5, "branche_sapin": 3, "ecorce_chene": 6, "ecorce_sapin": 5, "sol_mousse": 7, "sol_feuilles": 6}  # px
+BRUSH = {"rameau_chene": 4, "branche_sapin": 3, "ecorce_chene": 6, "ecorce_sapin": 5, "sol_mousse": 7, "sol_feuilles": 6}  # px
 IMPORT = """[remap]
 
 importer="texture"
@@ -157,28 +157,56 @@ def paste(canvas, piece, x, y, size, angle, light, foot=False):
         tall.paste(piece, (0, 0))
         piece = tall
     piece = piece.rotate(-math.degrees(angle), Image.BICUBIC, expand=True)
-    layer = Image.new("RGBA", canvas.size)
-    layer.paste(piece, (int(x - piece.width / 2), int(y - piece.height / 2)))
-    canvas.alpha_composite(layer)
+    left, top = int(x - piece.width / 2), int(y - piece.height / 2)
+    box = (max(0, -left), max(0, -top), min(piece.width, canvas.width - left), min(piece.height, canvas.height - top))
+    if box[2] > box[0] and box[3] > box[1]:
+        canvas.alpha_composite(piece.crop(box), (left + box[0], top + box[1]))
 
 
-def oak(photos):
-    """Rameau de chêne, 512 px pour 2 m : des feuilles le long de brindilles, avec du vide entre elles."""
-    rng = random.Random(8)
+def spray(photos):
+    """Rameau de chêne, 1024 px pour 2 m, attaché au milieu du bas : une tige, des brindilles, de petites feuilles de 15 cm, du vide."""
+    rng = random.Random(14)
+    n = 2048
     leaves = photos.pieces("LeafSet016", 250, 100, 4)
-    canvas = Image.new("RGBA", (1024, 1024))
-    twigs = []
-    for k in range(15):
-        turn, far = k * 2.4 + rng.uniform(-0.3, 0.3), 390 * math.sqrt((k + 0.7) / 15) * rng.uniform(0.85, 1.08)
-        twigs.append((512 + math.cos(turn) * far, 512 + math.sin(turn) * far * 0.92, turn))
-    for layer in range(3):
-        for x, y, turn in twigs:
-            for n in range((6, 5, 4)[layer]):
-                px, py = x + rng.gauss(0, 62), y + rng.gauss(0, 58)
-                angle = turn + math.pi / 2 + rng.uniform(-1.1, 1.1)
-                light = (0.45, 0.75, 1.05)[layer] * rng.uniform(0.85, 1.12) * (1.18 - 0.4 * py / 1024)
-                paste(canvas, rng.choice(leaves), px, py, rng.uniform(128, 176), angle, light)
-    return canvas.resize((512, 512), Image.LANCZOS)
+    canvas = Image.new("RGBA", (n, n))
+    stem = lambda t: (n / 2 + math.sin(t * 2.6) * 70, n - 10 - t * (n - 540))
+    twigs = []  # points de chaque brindille
+    for k in range(13):
+        t = 0.2 + 0.8 * k / 12
+        side = (-1, 1)[k % 2]
+        x, y = stem(t)
+        angle = side * rng.uniform(0.75, 1.1) * (1.15 - t * 0.75)
+        long = (780 * (1 - (t - 0.42) ** 2 * 1.9)) * rng.uniform(0.8, 1.1)
+        points = [(x, y)]
+        for _ in range(8):
+            angle += side * rng.uniform(-0.02, 0.09)
+            x, y = x + math.sin(angle) * long / 8, y - math.cos(angle) * long / 8
+            points.append((x, y, angle))
+        twigs.append(points)
+    twigs.append([stem(0.8)] + [(*stem(0.8 + 0.04 * k), 0.0) for k in range(1, 7)])
+    for layer in range(2):  # le dessous sombre, puis le bois, puis le dessus éclairé
+        if layer == 1:
+            wood = ImageDraw.Draw(canvas)
+            for k in range(60):
+                wood.line([stem(k / 60), stem((k + 1) / 60)], fill=(84, 70, 54, 255), width=int(26 - k * 0.32))
+            for points in twigs:
+                for k in range(len(points) - 1):
+                    wood.line([points[k][:2], points[k + 1][:2]], fill=(88, 74, 54, 255), width=max(4, 13 - k))
+        for points in twigs:
+            for k in range(1, len(points)):
+                x, y, angle = points[k]
+                for side in (-1, 1):
+                    if rng.random() < (0.35, 0.12)[layer]:
+                        continue
+                    turn = angle + side * rng.uniform(0.35, 1.15)
+                    size = rng.uniform(150, 215) * (0.75 + 0.25 * min(1, k / 3))
+                    far = size * 0.5
+                    light = (0.5, 1.0)[layer] * rng.uniform(0.82, 1.14) * (1.12 - 0.22 * y / n)
+                    paste(canvas, rng.choice(leaves), x + math.sin(turn) * far, y - math.cos(turn) * far, size, turn, light)
+            if layer == 1:
+                x, y, angle = points[-1]
+                paste(canvas, rng.choice(leaves), x + math.sin(angle) * 90, y - math.cos(angle) * 90, 200, angle, 1.12)
+    return canvas.resize((1024, 1024), Image.LANCZOS)
 
 
 def fir(photos):
@@ -408,7 +436,7 @@ def main():
     photos, out = Photos(args.photos), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     made = {
-        "feuilles_chene": oak(photos), "branche_sapin": fir(photos), "herbe": grass(photos),
+        "rameau_chene": spray(photos), "branche_sapin": fir(photos), "herbe": grass(photos),
         "ecorce_chene": tile(photos.load("Bark001"), 512), "ecorce_sapin": tile(photos.load("Bark014"), 512),
         "sol_mousse": tile(photos.load("Ground037"), 1024), "sol_feuilles": tile(photos.load("Ground023"), 1024),
     }
@@ -416,7 +444,7 @@ def main():
         cut = image.mode == "RGBA"
         if name in BRUSH:
             if cut:
-                alpha = soften(image.getchannel("A"), 1.0 if name == "branche_sapin" else 2.2)
+                alpha = soften(image.getchannel("A"), 1.0 if name == "branche_sapin" else 1.6)
                 image = paint(bleed(image), BRUSH[name], False)
                 image.putalpha(alpha)
             else:

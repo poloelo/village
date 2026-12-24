@@ -63,6 +63,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 Style visé : réaliste mais peint, à la Valve, vert éteint. À voir dans `tools/flore/ambiance.tscn` (ZQSD et souris ; 1 jour couvert, 2 soir, 3 nuit).
 Herbes et sols des cinq milieux : `tools/flore/herbes.tscn`. L'herbe se couche au passage avec `decor/flore/grass_bend.gd` (`follow(personnage, rayon)`),
 les sols se mélangent dans `decor/flore/sols.gdshader`.
+Feuillus : `FloreMaker.broadleaf(hauteur, tronc nu, envergure, branches)` dans `tools/flore/flore_maker.gd`, avec de vrais rameaux au bout des branches.
 Images refaites par `python3 tools/flore/ambiance.py` (couleurs et grosseur du pinceau en tête), photos citées dans `docs/vegetation/SOURCES.md`.
 Premiers essais, pixelisés et écartés : `tools/flore/essais.tscn`.
 
