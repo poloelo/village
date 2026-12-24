@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decor/flore/feuillage_peint.gdshader" id="1_ppla3"]
+[ext_resource type="Texture2D" path="res://decor/flore/ambiance/branche_sapin.png" id="2_da1jo"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ppla3")
+shader_parameter/dessin = ExtResource("2_da1jo")
+shader_parameter/ombre = null
+shader_parameter/soleil = null
+shader_parameter/vent = 0.14
+shader_parameter/vitesse = null
+shader_parameter/variation = null
+shader_parameter/jaunissement = null
+shader_parameter/transparence = null
+shader_parameter/rasant = 0.5
+shader_parameter/portee = null
+shader_parameter/passants = null
+shader_parameter/nombre_passants = null

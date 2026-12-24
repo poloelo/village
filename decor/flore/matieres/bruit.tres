@@ -1,0 +1,8 @@
+[gd_resource type="NoiseTexture2D" format=3]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_lxqip"]
+frequency = 0.012
+
+[resource]
+noise = SubResource("FastNoiseLite_lxqip")
+seamless = true

@@ -11,12 +11,6 @@ const ROAD_FADE: float = 3.2 ## m, talus de chaque côté
 const SQUARE_R: float = 20.0 ## m, place plate
 const RIVER_DEPTH: float = 0.9
 
-const GRASS := Color(0.48, 0.57, 0.29)
-const COLORS: Array[Color] = [GRASS, Color(0.35, 0.41, 0.21), Color(0.23, 0.28, 0.15), Color(0.4, 0.38, 0.34), Color(0.36, 0.33, 0.22),
-	Color(0.55, 0.45, 0.24), Color(0.66, 0.6, 0.45), Color(0.45, 0.5, 0.33), Color(0.29, 0.34, 0.2)] ## par biome
-const ROCK := Color(0.46, 0.42, 0.36)
-const PATH := Color(0.66, 0.59, 0.44)
-
 var map: MapGenerator
 var wide: int ## points fins en largeur
 var deep: int
@@ -381,16 +375,31 @@ func mark(a: Vector3, b: Vector3, half: float, fade: float, gap: PackedFloat32Ar
 				target[i] = a.y + (b.y - a.y) * t
 
 
-# --- Couleur -------------------------------------------------------------
+# --- Milieux -------------------------------------------------------------
 
-func color(i: int, up: float) -> Color:
-	@warning_ignore("integer_division")
-	var z := (i / wide) * STEP - map.cy * MapBase.CELL_M
-	var x := (i % wide) * STEP - map.cx * MapBase.CELL_M
-	var n := _tint.get_noise_2d(x, z)
-	# Un bord de biome irrégulier, pas un carré de 5 m.
-	var c := cell_at(x + n * 7.0, z + _tint.get_noise_2d(x + 300.0, z) * 7.0)
-	var made := COLORS[map.bio[c]]
-	made = made.lerp(ROCK, smoothstep(0.82, 0.68, up))
-	made = PATH.lerp(made, smoothstep(0.0, 1.3, minf(road_gap[i], site_gap[i]) + n))
-	return made * (1.0 + n * 0.25)
+## Le milieu en ce point, avec un bord irrégulier et pas un carré de 5 m.
+func bio_at(x: float, z: float) -> int:
+	return map.bio[cell_at(x + _tint.get_noise_2d(x, z) * 7.0, z + _tint.get_noise_2d(x + 300.0, z) * 7.0)]
+
+
+## Pour `sols.gdshader` : part de sous-bois, forêt profonde, berge, marais. Le reste est de la prairie.
+func soil(i: int) -> Color:
+	var at := fine_point(i)
+	var made := Color(0, 0, 0, 0)
+	for corner: Vector2 in [Vector2(-1.8, -1.8), Vector2(1.8, -1.8), Vector2(-1.8, 1.8), Vector2(1.8, 1.8)]:
+		match bio_at(at.x + corner.x, at.z + corner.y):
+			MapBase.Bio.FOREST, MapBase.Bio.FIELD, MapBase.Bio.VILLAGE: made.r += 0.25
+			MapBase.Bio.DEEP, MapBase.Bio.ROCK: made.g += 0.25
+			MapBase.Bio.WATER: made.b += 0.25
+			MapBase.Bio.MARSH: made.a += 0.25
+	return made.lerp(Color(0, 0, 1, 0), smoothstep(3.0, 1.0, river_gap[i]))
+
+
+## Pour `sols.gdshader` : terre battue des chemins et des cours, puis roche nue des pentes.
+func wear(i: int, up: float) -> Vector2:
+	var at := fine_point(i)
+	var kind := bio_at(at.x, at.z)
+	var trodden := 1.0 - smoothstep(0.0, 1.3, minf(road_gap[i], site_gap[i]) + _tint.get_noise_2d(at.x, at.z))
+	if kind == MapBase.Bio.VILLAGE or kind == MapBase.Bio.FIELD:
+		trodden = 1.0
+	return Vector2(trodden, smoothstep(0.86, 0.7, up))

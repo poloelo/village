@@ -11,6 +11,7 @@ uniform float variation : hint_range(0.0, 0.5) = 0.14; // clarté, d'une plante 
 uniform float jaunissement : hint_range(0.0, 1.0) = 0.25; // certaines plantes tirent vers le jaune sec
 uniform vec3 transparence : source_color = vec3(0.12, 0.13, 0.06);
 uniform float rasant : hint_range(0.0, 1.0) = 1.0; // efface les plans vus par la tranche
+uniform float portee = 0.0; // m : au-delà la plante a fondu dans le sol, 0 = jamais
 
 // Qui passe dans l'herbe : xyz = pieds, w = rayon écarté (m). Tenu à jour par grass_bend.gd.
 uniform vec4 passants[8];
@@ -36,14 +37,20 @@ void vertex() {
 			pousse += vec3(sens.x * 0.75, -0.55, sens.y * 0.75) * haut * couche;
 		}
 	}
-	VERTEX += inverse(mat3(MODEL_MATRIX)) * pousse;
 	tirage = fract(sin(vec2(dot(floor(origine.xz * 10.0), vec2(12.9898, 78.233)), dot(floor(origine.xz * 10.0), vec2(39.346, 11.135)))) * 43758.5453);
+	if (portee > 0.0) { // elles se tassent une à une en s'éloignant : pas de limite nette
+		float fin = portee * mix(0.55, 1.0, fract(tirage.x + tirage.y));
+		float reste = 1.0 - smoothstep(fin * 0.8, fin, distance(origine, CAMERA_POSITION_WORLD));
+		VERTEX *= reste;
+		pousse *= reste;
+	}
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * pousse;
 	dehors = (VIEW_MATRIX * vec4(normalize(MODEL_NORMAL_MATRIX * NORMAL), 0.0)).xyz;
 }
 
 void fragment() {
-	vec4 c = texture(dessin, UV);
-	float face = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW));
+	vec4 c = IN_SHADOW_PASS ? textureLod(dessin, UV, 2.0) : texture(dessin, UV); // l'ombre se contente d'une image réduite
+	float face = IN_SHADOW_PASS ? 1.0 : abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW));
 	ALPHA = c.a * mix(1.0, smoothstep(0.16, 0.5, face), rasant);
 	ALPHA_SCISSOR_THRESHOLD = 0.45;
 	ALPHA_ANTIALIASING_EDGE = 0.3;

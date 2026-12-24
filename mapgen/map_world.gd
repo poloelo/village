@@ -1,13 +1,16 @@
 class_name MapWorld
 extends Node3D
 ## La carte générée, posée dans la scène : sol, roches, forêt, eau, ponts. Le calcul tourne dans un autre fil,
-## derrière un écran d'attente. Les roches viennent des scènes de `decor/carte/` : les remplacer suffit.
+## derrière un écran d'attente. L'herbe pousse autour du joueur (MapGrass). Les roches viennent des scènes de `decor/carte/` : les remplacer suffit.
 
 signal finished
 
 const DIR: String = "res://decor/carte/"
-const TREES: String = "res://decor/arbres/"
-const NEAR: float = 75.0 ## m, au-delà les arbres deviennent des silhouettes
+const TREES: String = "res://decor/flore/arbres/"
+const MATTERS: String = "res://decor/flore/matieres/"
+const NEAR: float = 34.0 ## m, au-delà les arbres sont allégés
+const SHADE: float = 55.0 ## m, au-delà un arbre ne fait plus d'ombre
+const FAR: float = 78.0 ## m, au-delà ce sont des silhouettes : une photo sur deux plans croisés
 const EDGE: float = 1.0 ## cases entre le mur invisible et le bord
 
 @export var saved_settings: MapGenSettings ## le fichier ; le panneau F2 y enregistre
@@ -117,6 +120,7 @@ func rebuild(hidden: bool = false) -> void:
 	_build_decks()
 	_build_sites()
 	_build_edge()
+	_build_grass()
 	_set_starts()
 	if wait != null:
 		wait.queue_free()
@@ -184,7 +188,7 @@ func _build_ground() -> void:
 		group.add_child(body)
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.arrays)
-		mesh.surface_set_material(0, load(DIR + "terrain.tres"))
+		mesh.surface_set_material(0, load(MATTERS + "sol.tres"))
 		var seen := MeshInstance3D.new()
 		seen.name = "Mesh"
 		seen.mesh = mesh
@@ -207,13 +211,13 @@ func _build_ground() -> void:
 		body.name = "Massif"
 		body.add_to_group("infranchissable")
 		add_child(body)
-		body.add_child(_faceted(_massif, load(DIR + "roche.tres")))
+		body.add_child(_faceted(_massif, load(MATTERS + "roche.tres")))
 		var solid := CollisionShape3D.new()
 		solid.name = "Forme"
 		solid.shape = ConcavePolygonShape3D.new()
 		(solid.shape as ConcavePolygonShape3D).set_faces(_massif)
 		body.add_child(solid)
-	var far := _faceted(_horizon, load(DIR + "terrain.tres"), MapShape.COLORS[MapBase.Bio.DEEP])
+	var far := _faceted(_horizon, load(MATTERS + "sol.tres"), Color(0, 1, 0, 0)) # de la forêt profonde
 	far.name = "Horizon"
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(far)
@@ -269,7 +273,7 @@ func _build_rocks() -> void:
 			if not models.has(title):
 				models[title] = (load(DIR + title + ".tscn") as PackedScene).instantiate()
 			for node: Node in models[title].find_children("*", "MeshInstance3D"):
-				_crowd(body, title, (node as MeshInstance3D).mesh, places[home][title])
+				_crowd(body, title, (node as MeshInstance3D).mesh, places[home][title]).material_override = load(MATTERS + "roche.tres")
 			for node: Node in models[title].find_children("*", "CollisionShape3D"):
 				for row: Array in places[home][title]:
 					_add_shape(body, (node as CollisionShape3D).shape, row[0] * (node as CollisionShape3D).transform)
@@ -312,23 +316,39 @@ func _build_plants(plants: Dictionary[Vector2i, Dictionary], solid: bool) -> voi
 		for title: String in plants[home]:
 			var places: Array = plants[home][title]
 			var species := title.get_slice("_", 0)
-			if title == "touffe" or title == "epis":
-				var made := _crowd(body, title, load("res://decor/%s.res" % title), places)
+			if title == "epis":
+				var made := _crowd(body, title, load("res://decor/flore/herbes/ble.res"), places)
 				made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				made.visibility_range_end = 45.0 if title == "touffe" else 110.0
+				made.visibility_range_end = 110.0
+				continue
+			if species == "buisson":
+				_crowd(body, title, load(TREES + title + ".res"), places).visibility_range_end = FAR
 				continue
 			if solid:
-				_crowd(body, title, load(TREES + title + ".res"), places).visibility_range_end = NEAR
-			if species != "buisson":
-				far.get_or_add(species, []).append_array(places)
-				if solid:
-					for place: Array in places:
-						_add_shape(body as StaticBody3D, _trunk(place[0].basis.x.length()), Transform3D(Basis.IDENTITY, place[0].origin + Vector3.UP * 2.0))
+				var near := _crowd(body, title, load(TREES + title + ".res"), places)
+				near.visibility_range_end = NEAR
+				near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var light := _crowd(body, title + "_moyen", load(TREES + title + "_moyen.res"), places)
+				light.visibility_range_begin = NEAR
+				light.visibility_range_end = FAR
+				light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var shade := _crowd(body, title + "_ombre", light.multimesh.mesh, places) # l'arbre allégé suffit pour l'ombre
+				shade.visibility_range_end = SHADE
+				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				for place: Array in places:
+					_add_shape(body as StaticBody3D, _trunk(place[0].basis.x.length()), Transform3D(Basis.IDENTITY, place[0].origin + Vector3.UP * 2.0))
+			far.get_or_add(species, []).append_array(places)
 		for species: String in far:
-			var made := _crowd(body, species + "_loin", load(DIR + species + "_loin.res"), far[species])
+			var made := _crowd(body, species + "_loin", load(TREES + species + "_loin.res"), far[species])
 			made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if solid:
-				made.visibility_range_begin = NEAR
+				made.visibility_range_begin = FAR
+
+
+func _build_grass() -> void:
+	var grass := MapGrass.new(shape)
+	grass.name = "Herbe"
+	add_child(grass)
 
 
 ## Un corps physique ne se met pas à l'échelle : quelques grosseurs de tronc, partagées.
@@ -369,10 +389,10 @@ func _build_water() -> void:
 			tool.set_normal(Vector3.UP)
 			tool.add_vertex(sides[n])
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.09, 0.22, 0.27, 0.9)
+	paint.albedo_color = Color(0.13, 0.18, 0.17, 0.86)
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	paint.roughness = 0.15
+	paint.roughness = 0.08
 	tool.set_material(paint)
 	var seen := MeshInstance3D.new()
 	seen.name = "Eau"

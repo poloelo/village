@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decor/flore/feuillage_peint.gdshader" id="1_0ou8g"]
+[ext_resource type="Texture2D" path="res://decor/flore/ambiance/herbes.png" id="2_wos5t"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0ou8g")
+shader_parameter/dessin = ExtResource("2_wos5t")
+shader_parameter/ombre = null
+shader_parameter/soleil = null
+shader_parameter/vent = 0.09
+shader_parameter/vitesse = null
+shader_parameter/variation = null
+shader_parameter/jaunissement = 0.12
+shader_parameter/transparence = null
+shader_parameter/rasant = 0.5
+shader_parameter/portee = 40.0
+shader_parameter/passants = null
+shader_parameter/nombre_passants = null

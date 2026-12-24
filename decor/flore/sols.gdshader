@@ -1,35 +1,20 @@
 shader_type spatial;
 render_mode diffuse_lambert_wrap;
 // Cinq sols peints qui se fondent, trois variantes chacun, sans répétition visible.
-// Couleur de sommet : r = sous-bois, g = forêt profonde, b = berge, a = marais ; le reste est de la prairie. UV2.x = chemin.
+// Couleur de sommet : r = sous-bois, g = forêt profonde, b = berge, a = marais ; le reste est de la prairie. UV2 : x = chemin, y = roche nue.
 
-uniform sampler2DArray sols : source_color, filter_linear_mipmap_anisotropic, repeat_enable; // 5 sols x 3 variantes
-uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
-uniform float taille = 4.0; // m couverts par une image
+#include "sols.gdshaderinc"
 
 varying vec3 place;
 varying vec4 milieux;
-varying float chemin;
+varying vec2 usure; // chemin, roche
+varying vec3 haut;
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	milieux = COLOR;
-	chemin = UV2.x;
-}
-
-// Une variante, tournée et décalée à sa façon : deux variantes ne se répètent jamais ensemble.
-vec3 variante(int sol, int v, vec2 p, vec2 dx, vec2 dy) {
-	float a = float(v) * 2.1 + float(sol);
-	mat2 tour = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
-	return textureGrad(sols, vec3(tour * p + float(v) * 0.37, float(sol * 3 + v)), tour * dx, tour * dy).rgb;
-}
-
-vec3 un_sol(int sol, vec2 p, vec2 dx, vec2 dy, float choix) {
-	float c = clamp(choix, 0.0, 0.999) * 2.0; // de la variante 0 à la 2
-	int v = int(c);
-	float t = smoothstep(0.3, 0.7, fract(c));
-	vec3 un = variante(sol, v, p, dx, dy);
-	return t > 0.001 ? mix(un, variante(sol, v + 1, p, dx, dy), t) : un;
+	usure = UV2;
+	haut = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
@@ -59,10 +44,14 @@ void fragment() {
 		total += f;
 	}
 	vec3 c = somme / max(total, 0.001);
-	float route = smoothstep(0.4, 0.62, chemin + (fin - 0.5) * 0.5);
+	float route = smoothstep(0.4, 0.62, usure.x + (fin - 0.5) * 0.5);
 	if (route > 0.0) { // terre battue : la litière de sous-bois, pâlie
 		vec3 terre = un_sol(1, p, dx, dy, choix);
 		c = mix(c, mix(terre, vec3(dot(terre, vec3(0.33))) * vec3(1.25, 1.08, 0.88), 0.7) * 1.25, route);
+	}
+	float pierre = smoothstep(0.3, 0.6, usure.y + (moyen - 0.5) * 0.5 + (fin - 0.5) * 0.3) * (1.0 - route);
+	if (pierre > 0.0) {
+		c = mix(c, paroi(place, haut, choix), pierre);
 	}
 	ALBEDO = c * (0.82 + grand * 0.36);
 	float mouille = milieux.a * (1.0 - route) * smoothstep(0.5, 0.3, moyen); // flaques sombres et luisantes du marais

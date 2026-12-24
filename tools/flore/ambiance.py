@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-PHOTOS = ["LeafSet016", "LeafSet019", "Bark001", "Bark014", "Ground037", "Ground023"]
+PHOTOS = ["LeafSet016", "LeafSet019", "Bark001", "Bark009", "Bark014", "Ground037", "Ground023"]
 # Les sols, un par milieu : couleur moyenne visée (0 à 255), saturation gardée, contraste, et trois photos.
 # Les trois variantes d'un sol ont la même couleur moyenne : elles se fondent sans couture.
 SOILS = {
@@ -24,6 +24,7 @@ SOILS = {
     "foret_profonde": ((58, 66, 48), 0.55, 0.85, ["Ground083", "Ground024", "Ground020"]),
     "berge": ((104, 98, 84), 0.5, 0.8, ["Ground049C", "Gravel022", "Rocks023"]),
     "marais": ((64, 60, 45), 0.55, 0.8, ["Ground050", "Ground051", "Ground029"]),
+    "roche": ((108, 106, 98), 0.35, 0.95, ["Rock023", "Rock051", "Rock058"]),
 }
 
 # saturation gardée, teinte (rouge, vert, bleu), clarté moyenne visée (0 à 1), contraste
@@ -32,11 +33,12 @@ GRADES = {
     "branche_sapin": (0.42, (0.92, 1.0, 0.97), 0.25, 1.1),
     "herbe": (0.85, (0.98, 1.0, 0.94), 0.33, 0.9),
     "ecorce_chene": (0.8, (1.1, 1.0, 0.88), 0.31, 0.95),
+    "ecorce_bouleau": (0.35, (1.02, 1.0, 0.96), 0.56, 0.9),
     "ecorce_sapin": (0.6, (1.03, 1.0, 0.95), 0.28, 1.15),
     "sol_mousse": (0.55, (1.0, 1.0, 0.9), 0.31, 0.85),
     "sol_feuilles": (0.65, (1.04, 1.0, 0.93), 0.29, 0.85),
 }
-BRUSH = {"rameau_chene": 4, "branche_sapin": 3, "ecorce_chene": 6, "ecorce_sapin": 5, "sol_mousse": 7, "sol_feuilles": 6}  # px
+BRUSH = {"rameau_chene": 4, "branche_sapin": 3, "ecorce_chene": 6, "ecorce_bouleau": 4, "ecorce_sapin": 5, "sol_mousse": 7, "sol_feuilles": 6}  # px
 IMPORT = """[remap]
 
 importer="texture"
@@ -229,6 +231,25 @@ def fir(photos):
             canvas.alpha_composite(Image.fromarray(axis, "RGBA"))
     paste(canvas, sprigs[0], 512, 260, 240, 0.0, 1.05, True)
     return canvas.resize((512, 512), Image.LANCZOS)
+
+
+def birch(photos):
+    """Écorce de bouleau : une peau pâle, des traits noirs couchés, quelques grosses cicatrices."""
+    rng = random.Random(8)
+    n = 512
+    skin = tile(photos.load("Bark009"), n).convert("RGB")
+    ink = Image.new("L", (n * 3, n * 3))
+    draw = ImageDraw.Draw(ink)
+    for k in range(75):
+        big = k < 9
+        x, y = rng.uniform(0, n), rng.uniform(0, n)
+        wide, tall = (rng.uniform(50, 110), rng.uniform(9, 20)) if big else (rng.uniform(14, 60), rng.uniform(2, 5))
+        for dx in (0, n, 2 * n):  # répété tout autour : l'image se raccorde
+            for dy in (0, n, 2 * n):
+                draw.ellipse([x + dx - wide / 2, y + dy - tall / 2, x + dx + wide / 2, y + dy + tall / 2], fill=235 if big else 170)
+    ink = ink.filter(ImageFilter.GaussianBlur(1.2)).crop((n, n, 2 * n, 2 * n))
+    skin.paste((46, 42, 40), (0, 0), ink)
+    return skin
 
 
 def grass(_photos):
@@ -437,7 +458,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     made = {
         "rameau_chene": spray(photos), "branche_sapin": fir(photos), "herbe": grass(photos),
-        "ecorce_chene": tile(photos.load("Bark001"), 512), "ecorce_sapin": tile(photos.load("Bark014"), 512),
+        "ecorce_bouleau": birch(photos), "ecorce_chene": tile(photos.load("Bark001"), 512), "ecorce_sapin": tile(photos.load("Bark014"), 512),
         "sol_mousse": tile(photos.load("Ground037"), 1024), "sol_feuilles": tile(photos.load("Ground023"), 1024),
     }
     for name, image in made.items():

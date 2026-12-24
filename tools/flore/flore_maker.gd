@@ -6,6 +6,8 @@ extends RefCounted
 const TILE: float = 2.0 ## m couverts par une image de 128 px
 
 var rng := RandomNumberGenerator.new()
+var simple: bool = false ## même arbre, trois à cinq fois moins de triangles, pour ceux qu'on voit de loin
+var _count: int = 0
 var _wood := SurfaceTool.new()
 var _leaf := SurfaceTool.new()
 
@@ -43,8 +45,8 @@ func oak(tall: float) -> ArrayMesh:
 
 ## Feuillu : un tronc qui monte, des branches qui se divisent deux fois, et des rameaux au bout.
 ## `clear` : part du tronc sans branche. `spread` : demi-largeur du houppier, en part de la hauteur. `limbs` : maîtresses branches.
-func broadleaf(tall: float, clear: float, spread: float, limbs: int) -> ArrayMesh:
-	var thick := tall * 0.025
+func broadleaf(tall: float, clear: float, spread: float, limbs: int, stout: float = 0.025) -> ArrayMesh:
+	var thick := tall * stout
 	var trunk: Array[Vector3] = [Vector3(0, -0.4, 0), Vector3(0, 0.12, 0), Vector3(0, 0.8, 0)]
 	var drift := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized() * tall * 0.012
 	for k: int in range(1, 9): # il ondule, de plus en plus vers le haut
@@ -89,6 +91,21 @@ func broadleaf(tall: float, clear: float, spread: float, limbs: int) -> ArrayMes
 	return _leaf.commit(_wood.commit())
 
 
+## Buisson : des tiges qui partent du pied, garnies jusqu'en bas.
+func shrub(tall: float, stems: int) -> ArrayMesh:
+	var crown := Vector3(0, tall * 0.35, 0)
+	var size := Vector3(tall * 0.8, tall * 0.75, tall * 0.8)
+	for k: int in stems:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, k * TAU / stems + rng.randf_range(-0.4, 0.4))
+		var stem := _grow(out * 0.1 + Vector3.DOWN * 0.1, (out * rng.randf_range(0.3, 1.0) + Vector3.UP).normalized(), tall * rng.randf_range(0.6, 0.8), 3, 0.25, 0.0)
+		_limb(stem, [0.035, 0.026, 0.016, 0.004], 3, 1)
+		_spray(stem[3], (stem[3] - stem[2]).normalized(), tall * 0.32, crown, size)
+		for n: int in 4:
+			_spray(_along_all(stem, 0.15 + n * 0.22), (out.rotated(Vector3.UP, rng.randf_range(-1.4, 1.4)) + Vector3.UP * rng.randf_range(0.0, 0.7)).normalized(), tall * 0.34, crown, size)
+	_wood.generate_normals()
+	return _leaf.commit(_wood.commit())
+
+
 ## Branche qui serpente et finit par chercher la lumière.
 func _grow(from: Vector3, way: Vector3, long: float, steps: int, wander: float, light: float) -> Array[Vector3]:
 	var made: Array[Vector3] = [from]
@@ -112,28 +129,33 @@ func _along(trunk: Array[Vector3], at: float) -> Vector3:
 ## Rameau : un plan attaché par sa tige, presque à plat, cassé au milieu, dont le bout retombe.
 func _spray(at: Vector3, way: Vector3, scale: float, crown: Vector3, size: Vector3) -> void:
 	way = (way + Vector3.UP * rng.randf_range(-0.25, 0.2)).normalized()
-	var long := 1.75 * scale * rng.randf_range(0.85, 1.15)
+	var long := 1.75 * scale * rng.randf_range(0.85, 1.15) * (1.65 if simple else 1.0)
 	var side := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized().rotated(way, rng.randf_range(-0.75, 0.75))
 	var face := side.cross(way).normalized()
 	face *= signf(face.y) if absf(face.y) > 0.01 else 1.0
 	var start := at - way * long * 0.12
 	var rows: Array[Vector3] = [start, start + way * long * 0.5 + face * long * 0.06, start + way * long + Vector3.DOWN * long * 0.16]
+	if simple:
+		rows.remove_at(1)
 	var half := side * long * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0)
-	var out := (rows[1] - crown) / size # 1 au bord du houppier
+	var out := (start + way * long * 0.5 - crown) / size # 1 au bord du houppier
 	var normal := (out.normalized() + face * 0.55 + Vector3.UP * 0.2).normalized()
 	var light := clampf(0.1 + 0.55 * out.length() + 0.4 * out.y, 0.03, 0.95)
-	for k: int in 2:
+	_count += 1
+	if simple and _count % 3:
+		return
+	for k: int in rows.size() - 1:
 		for p: Array in [[k, -1], [k + 1, -1], [k + 1, 1], [k, -1], [k + 1, 1], [k, 1]]:
-			var along: float = p[0] * 0.5
+			var along: float = float(p[0]) / (rows.size() - 1)
 			var droop := face * long * -0.07 # les bords tombent un peu
 			_point(rows[p[0]] + half * p[1] + droop, Vector2(0.5 + 0.5 * p[1], 1.0 - along), normal, clampf(light + (along - 0.5) * 0.2, 0.0, 1.0), 0.4 + along * 0.6)
 
 
 ## Sapin de forêt : tronc nu et branches mortes en bas, étages irréguliers qui retombent, pointe maigre.
-func fir(tall: float) -> ArrayMesh:
+func fir(tall: float, lowest: float = 0.14) -> ArrayMesh:
 	var thick := tall * 0.024
 	_limb([Vector3(0, -0.4, 0), Vector3(0, 0.15, 0), Vector3(0, 0.9, 0), Vector3(0.05, tall * 0.5, 0), Vector3(0, tall * 0.98, 0)], [thick * 2.1, thick * 1.5, thick * 1.1, thick * 0.65, 0.02], 8, 1)
-	var bare := tall * rng.randf_range(0.14, 0.24)
+	var bare := tall * rng.randf_range(lowest, lowest + 0.1)
 	for k: int in 7: # bois mort
 		var out := Vector3.RIGHT.rotated(Vector3.UP, k * 2.4)
 		var y := lerpf(1.6, bare * 1.1, k / 6.0)
@@ -165,10 +187,12 @@ func _bough(from: Vector3, way: Vector3, long: float, slope: float, up: float) -
 	var roll := Vector3.UP * long * 0.17
 	var normal := (way * 0.8 + Vector3.UP * 0.8).normalized()
 	var rows: Array[Vector3] = [from, knee, end]
-	for k: int in 2:
+	if simple:
+		rows = [from, end]
+	for k: int in rows.size() - 1:
 		for half: int in [-1, 1]:
 			for p: Array in [[k, 0], [k + 1, 0], [k + 1, 1], [k, 0], [k + 1, 1], [k, 1]]:
-				var along: float = p[0] * 0.5
+				var along: float = float(p[0]) / (rows.size() - 1)
 				_point(rows[p[0]] + (side * half - roll) * p[1], Vector2(0.5 + 0.5 * half * p[1], 1.0 - along), normal, clampf(0.12 + along * 0.62 + up * 0.35, 0.0, 1.0), along)
 
 
@@ -257,6 +281,11 @@ func _limb(points: Array, radii: Array, sides: int, turns: int) -> void:
 	var side := Vector3.RIGHT
 	var before := PackedVector3Array()
 	var v := rng.randf()
+	var skip := 1
+	if simple:
+		skip = 2 if sides > 5 else 1
+		if radii[0] < 0.09:
+			return
 	_wood.set_smooth_group(0)
 	for k: int in points.size():
 		var way: Vector3 = (points[mini(k + 1, points.size() - 1)] - points[maxi(k - 1, 0)]).normalized()
@@ -265,12 +294,14 @@ func _limb(points: Array, radii: Array, sides: int, turns: int) -> void:
 		var ring := PackedVector3Array()
 		for n: int in sides:
 			ring.append(points[k] + side.rotated(way, n * TAU / sides) * radii[k] * (rng.randf_range(0.9, 1.1) if sides > 6 else 1.0))
+		if skip > 1: # les mêmes tirages, un côté sur deux
+			ring = PackedVector3Array(range(0, sides - 1, 2).map(func(n: int) -> Vector3: return ring[n]))
 		if k > 0:
 			var next := v + (points[k] as Vector3).distance_to(points[k - 1]) / TILE
-			for n: int in sides:
-				var m := (n + 1) % sides
-				var u := float(n) / sides * turns
-				var w := float(n + 1) / sides * turns
+			for n: int in ring.size():
+				var m := (n + 1) % ring.size()
+				var u := float(n) / ring.size() * turns
+				var w := float(n + 1) / ring.size() * turns
 				for p: Array in [[before[n], u, v], [ring[m], w, next], [before[m], w, v], [before[n], u, v], [ring[n], u, next], [ring[m], w, next]]:
 					_wood.set_uv(Vector2(p[1], -p[2]))
 					_wood.add_vertex(p[0])

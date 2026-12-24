@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decor/flore/feuillage_peint.gdshader" id="1_nmg3t"]
+[ext_resource type="Texture2D" path="res://decor/flore/ambiance/rameau_chene.png" id="2_rec13"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_nmg3t")
+shader_parameter/dessin = ExtResource("2_rec13")
+shader_parameter/ombre = Color(0.56, 0.6, 0.6, 1)
+shader_parameter/soleil = Color(1, 0.99, 0.84, 1)
+shader_parameter/vent = 0.14
+shader_parameter/vitesse = null
+shader_parameter/variation = null
+shader_parameter/jaunissement = null
+shader_parameter/transparence = null
+shader_parameter/rasant = 0.8
+shader_parameter/portee = null
+shader_parameter/passants = null
+shader_parameter/nombre_passants = null

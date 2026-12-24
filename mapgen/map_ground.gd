@@ -1,6 +1,6 @@
 class_name MapGround
 extends RefCounted
-## Le sol en morceaux de 40 m : maillage, couleurs, collision. Et ce qui l'entoure : massif et horizon.
+## Le sol en morceaux de 40 m : maillage, nature du sol, collision. Et ce qui l'entoure : massif et horizon.
 
 const CHUNK: int = 32 ## carreaux fins de côté
 const BORDER: int = 16 ## cases d'horizon au-delà de la carte
@@ -30,11 +30,13 @@ func chunk(cx: int, cz: int) -> Dictionary:
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var wear := PackedVector2Array()
 	var solid := PackedFloat32Array()
 	solid.resize(side * side)
 	points.resize(side * side)
 	normals.resize(side * side)
 	colors.resize(side * side)
+	wear.resize(side * side)
 	for z: int in side:
 		for x: int in side:
 			var gx := mini(cx * CHUNK + x, shape.wide - 1)
@@ -43,7 +45,8 @@ func chunk(cx: int, cz: int) -> Dictionary:
 			var k := z * side + x
 			points[k] = Vector3(shape.world_x(float(gx) / MapShape.FINE), shape.heights[i], shape.world_z(float(gz) / MapShape.FINE))
 			normals[k] = shape.normal(i)
-			colors[k] = shape.color(i, normals[k].y)
+			colors[k] = shape.soil(i)
+			wear[k] = shape.wear(i, normals[k].y)
 			solid[k] = shape.heights[i] / MapShape.STEP
 	var index := PackedInt32Array()
 	for z: int in CHUNK:
@@ -64,6 +67,7 @@ func chunk(cx: int, cz: int) -> Dictionary:
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV2] = wear
 	arrays[Mesh.ARRAY_INDEX] = index
 	var middle := (points[0] + points[side - 1] + points[-1] + points[-side]) * 0.25
 	return {"arrays": arrays, "solid": solid, "at": Vector3(shape.world_x((cx + 0.5) * CHUNK / MapShape.FINE), 0, shape.world_z((cz + 0.5) * CHUNK / MapShape.FINE)), "middle": middle}
