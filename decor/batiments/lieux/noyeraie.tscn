@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/batiments/lieux/noyeraie.res" id="1_x2trv"]
+[ext_resource type="PackedScene" path="res://decor/flore/arbres/chene_1.tscn" id="2_ckk75"]
+[ext_resource type="PackedScene" path="res://decor/flore/arbres/chene_2.tscn" id="3_3f442"]
+[ext_resource type="PackedScene" path="res://decor/flore/arbres/chene_3.tscn" id="4_27wy3"]
+[ext_resource type="PackedScene" path="res://decor/flore/arbres/chene_4.tscn" id="5_t2o5u"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ny5o7"]
+size = Vector3(0.07, 2.8, 0.07)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7xemi"]
+size = Vector3(0.07, 2.8, 0.07)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_a50gg"]
+height = 0.44
+radius = 0.3
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_piohr"]
+height = 0.44
+radius = 0.3
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_xbomb"]
+height = 0.44
+radius = 0.3
+
+[node name="Noyeraie" type="StaticBody3D" unique_id=668744566]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=214897862]
+mesh = ExtResource("1_x2trv")
+
+[node name="DebordeChene1" type="StaticBody3D" parent="." unique_id=1152162837 instance=ExtResource("2_ckk75")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -3.2, 0, -3.4)
+
+[node name="DebordeChene2" type="StaticBody3D" parent="." unique_id=708751232 instance=ExtResource("3_3f442")]
+transform = Transform3D(0.1562834, 0, 0.8863269, 0, 0.9, 0, -0.8863269, 0, 0.1562834, 3.5, 0, -3.4)
+
+[node name="DebordeChene3" type="StaticBody3D" parent="." unique_id=917012503 instance=ExtResource("4_27wy3")]
+transform = Transform3D(-0.84572333, 0, 0.30781817, 0, 0.9, 0, -0.30781817, 0, -0.84572333, -2.6, 0, 2.2)
+
+[node name="DebordeChene4" type="StaticBody3D" parent="." unique_id=788328207 instance=ExtResource("5_t2o5u")]
+transform = Transform3D(-0.4499999, 0, -0.7794229, 0, 0.9, 0, 0.7794229, 0, -0.4499999, 4.1, 0, 2.2)
+
+[node name="Forme5" type="CollisionShape3D" parent="." unique_id=219174634]
+transform = Transform3D(1, 0, 0, 0, 0.9702957, 0.24192192, 0, -0.24192192, 0.9702957, -2.97, 1.3, -2.7)
+shape = SubResource("BoxShape3D_ny5o7")
+
+[node name="Forme6" type="CollisionShape3D" parent="." unique_id=213610999]
+transform = Transform3D(1, 0, 0, 0, 0.9702957, 0.24192192, 0, -0.24192192, 0.9702957, -2.53, 1.3, -2.7)
+shape = SubResource("BoxShape3D_7xemi")
+
+[node name="Forme7" type="CollisionShape3D" parent="." unique_id=2146441937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.22, 0.4)
+shape = SubResource("CylinderShape3D_a50gg")
+
+[node name="Forme8" type="CollisionShape3D" parent="." unique_id=515593543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.22, 0.1)
+shape = SubResource("CylinderShape3D_piohr")
+
+[node name="Forme9" type="CollisionShape3D" parent="." unique_id=1216179206]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0.22, -1.9)
+shape = SubResource("CylinderShape3D_xbomb")

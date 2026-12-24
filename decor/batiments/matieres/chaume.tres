@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decor/batiments/bati.gdshader" id="1_xf1yt"]
+[ext_resource type="Texture2D" path="res://decor/flore/matieres/bruit.tres" id="2_nnuc0"]
+[ext_resource type="Texture2D" path="res://decor/batiments/matieres/chaume.png" id="3_ngl5a"]
+[ext_resource type="Texture2D" path="res://decor/batiments/matieres/chaume_relief.png" id="4_kh5ol"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_xf1yt")
+shader_parameter/dessin = ExtResource("3_ngl5a")
+shader_parameter/relief = ExtResource("4_kh5ol")
+shader_parameter/bruit = ExtResource("2_nnuc0")
+shader_parameter/profondeur = 1.3
+shader_parameter/force = 1.25
+shader_parameter/salissure = null

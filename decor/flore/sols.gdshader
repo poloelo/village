@@ -56,6 +56,6 @@ void fragment() {
 	ALBEDO = c * (0.82 + grand * 0.36);
 	float mouille = milieux.a * (1.0 - route) * smoothstep(0.5, 0.3, moyen); // flaques sombres et luisantes du marais
 	ALBEDO *= 1.0 - mouille * 0.35;
-	ROUGHNESS = mix(1.0, 0.22, mouille);
-	SPECULAR = mouille * 0.5;
+	ROUGHNESS = mix(1.0, 0.42, mouille);
+	SPECULAR = mouille * 0.25;
 }

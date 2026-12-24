@@ -3,8 +3,8 @@ extends RefCounted
 ## Où poser bâtiments, lieux de travail, guets et lanternes : au bord du chemin, la façade (+z) tournée vers lui, le sol aplani dessous.
 ## L'emprise vient des modèles eux-mêmes : en remplacer un par un plus grand suffit.
 
-const HOMES: String = "res://decor/maisons/"
-const DIR: String = "res://decor/lieux/"
+const HOMES: String = "res://decor/batiments/"
+const DIR: String = "res://decor/batiments/lieux/"
 const HOME_COUNT: int = 9
 const ROOM: float = 2.0 ## m entre un bâtiment et le bord du chemin
 const FADE: float = 4.0 ## m, talus autour du sol aplani

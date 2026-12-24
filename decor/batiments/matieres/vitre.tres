@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decor/batiments/vitre.gdshader" id="1_mhhy0"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mhhy0")
+shader_parameter/lueur = null

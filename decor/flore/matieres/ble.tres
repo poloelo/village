@@ -7,12 +7,12 @@
 render_priority = 0
 shader = ExtResource("1_f2036")
 shader_parameter/dessin = ExtResource("2_kk38r")
-shader_parameter/ombre = Color(0.6, 0.5, 0.36, 1)
-shader_parameter/soleil = Color(1, 0.86, 0.55, 1)
+shader_parameter/ombre = Color(0.6, 0.55, 0.42, 1)
+shader_parameter/soleil = Color(1, 0.94, 0.72, 1)
 shader_parameter/vent = 0.09
 shader_parameter/vitesse = null
 shader_parameter/variation = null
-shader_parameter/jaunissement = null
+shader_parameter/jaunissement = 0.0
 shader_parameter/transparence = null
 shader_parameter/rasant = 0.4
 shader_parameter/portee = null

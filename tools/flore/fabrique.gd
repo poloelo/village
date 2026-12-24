@@ -44,6 +44,8 @@ func _run() -> void:
 	for title: String in MODELS:
 		_save(full[title], TREES + title)
 		_save(_tree(title, true), TREES + title + "_moyen")
+		if title.begins_with("chene"):
+			_scene(title)
 	for species: String in ["chene", "sapin", "bouleau"]:
 		_matters[species + "_loin"] = _keep(_leaves(species + "_loin", {"vent": 0.0, "rasant": 0.7, "ombre": Color(0.35, 0.37, 0.4), "soleil": Color.WHITE, "jaunissement": 0.12}), species + "_loin")
 		_save(_silhouette(species, full[species + "_1"].get_aabb()), TREES + species + "_loin")
@@ -55,7 +57,7 @@ func _run() -> void:
 		made.surface_set_material(0, _keep(_leaves("herbes", {"vent": 0.09, "rasant": 0.5, "jaunissement": 0.12, "portee": REACH[cell]}), "herbe_%d" % cell))
 		_save(made, HERBS + "herbe_%d" % cell)
 	var wheat := FloreMaker.new(80).herb(3, 1.15, 2)
-	wheat.surface_set_material(0, _keep(_leaves("herbes", {"vent": 0.09, "rasant": 0.4, "soleil": Color(1.0, 0.86, 0.55), "ombre": Color(0.6, 0.5, 0.36)}), "ble"))
+	wheat.surface_set_material(0, _keep(_leaves("herbes", {"vent": 0.09, "rasant": 0.4, "soleil": Color(1.0, 0.94, 0.72), "ombre": Color(0.6, 0.55, 0.42), "jaunissement": 0.0}), "ble"))
 	_save(wheat, HERBS + "ble")
 	_grounds()
 	quit()
@@ -66,6 +68,30 @@ func _save(what: Resource, path: String) -> void:
 	if what is ArrayMesh:
 		@warning_ignore("integer_division")
 		print("%s : %d triangles, %.1f m" % [path.get_file(), (what as ArrayMesh).get_faces().size() / 3, (what as ArrayMesh).get_aabb().end.y])
+
+
+## Un arbre à poser à la main, avec son tronc solide.
+func _scene(title: String) -> void:
+	var tree := StaticBody3D.new()
+	tree.name = title.to_pascal_case()
+	var seen := MeshInstance3D.new()
+	seen.name = "Mesh"
+	seen.mesh = load(TREES + title + ".res")
+	tree.add_child(seen)
+	var solid := CollisionShape3D.new()
+	solid.name = "Tronc"
+	var form := CylinderShape3D.new()
+	form.radius = 0.27
+	form.height = 4.0
+	solid.shape = form
+	solid.position.y = 2.0
+	tree.add_child(solid)
+	for part: Node in tree.get_children():
+		part.owner = tree
+	var packed := PackedScene.new()
+	packed.pack(tree)
+	ResourceSaver.save(packed, TREES + title + ".tscn")
+	tree.free()
 
 
 func _keep(what: Material, title: String) -> Material:

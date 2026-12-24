@@ -392,7 +392,8 @@ func _build_water() -> void:
 	paint.albedo_color = Color(0.13, 0.18, 0.17, 0.86)
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	paint.roughness = 0.08
+	paint.roughness = 0.22 # le soleil brille sans éblouir
+	paint.metallic_specular = 0.35
 	tool.set_material(paint)
 	var seen := MeshInstance3D.new()
 	seen.name = "Eau"
@@ -404,7 +405,7 @@ func _build_water() -> void:
 ## Des tronçons de `passerelle.tscn`, étirés pour tomber juste entre les deux bords.
 func _build_decks() -> void:
 	var group := _group("Passerelles")
-	var model := load(DIR + "passerelle.tscn") as PackedScene
+	var model := load("res://decor/batiments/passerelle.tscn") as PackedScene
 	for deck: Array in shape.decks:
 		var from: Vector3 = deck[0] + Vector3.UP * 0.1
 		var to: Vector3 = deck[1] + Vector3.UP * 0.1

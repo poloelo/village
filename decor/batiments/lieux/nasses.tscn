@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/batiments/lieux/nasses.res" id="1_ioj8i"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_8yhvy"]
+height = 1.1
+radius = 0.3
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_5tqm5"]
+height = 1.1
+radius = 0.3
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_64nna"]
+height = 1.1
+radius = 0.3
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_512so"]
+height = 1.6
+radius = 0.07
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_cvqk1"]
+height = 1.6
+radius = 0.07
+
+[node name="Nasses" type="StaticBody3D" unique_id=1087960687]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=351986367]
+mesh = ExtResource("1_ioj8i")
+
+[node name="Forme1" type="CollisionShape3D" parent="." unique_id=1225223556]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, -0.8, 0.3, 0.1)
+shape = SubResource("CylinderShape3D_8yhvy")
+
+[node name="Forme2" type="CollisionShape3D" parent="." unique_id=820902779]
+transform = Transform3D(0.90630776, 0.42261827, -1.8473232e-08, 0, -4.371139e-08, -1, -0.42261827, 0.90630776, -3.961597e-08, -0.05, 0.3, 0.6)
+shape = SubResource("CylinderShape3D_5tqm5")
+
+[node name="Forme3" type="CollisionShape3D" parent="." unique_id=1760404195]
+transform = Transform3D(0.64278764, 0.76604444, -3.3484866e-08, 0, -4.371139e-08, -1, -0.76604444, 0.64278764, -2.809714e-08, 0.7, 0.3, 0.1)
+shape = SubResource("CylinderShape3D_64nna")
+
+[node name="Forme4" type="CollisionShape3D" parent="." unique_id=702321733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.8, -0.7)
+shape = SubResource("CylinderShape3D_512so")
+
+[node name="Forme5" type="CollisionShape3D" parent="." unique_id=1627733336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0.8, -0.7)
+shape = SubResource("CylinderShape3D_cvqk1")

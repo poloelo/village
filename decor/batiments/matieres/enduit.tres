@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decor/batiments/bati.gdshader" id="1_2fvvj"]
+[ext_resource type="Texture2D" path="res://decor/flore/matieres/bruit.tres" id="2_a4c8b"]
+[ext_resource type="Texture2D" path="res://decor/batiments/matieres/enduit.png" id="3_khajn"]
+[ext_resource type="Texture2D" path="res://decor/batiments/matieres/enduit_relief.png" id="4_bfs0j"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_2fvvj")
+shader_parameter/dessin = ExtResource("3_khajn")
+shader_parameter/relief = ExtResource("4_bfs0j")
+shader_parameter/bruit = ExtResource("2_a4c8b")
+shader_parameter/profondeur = 0.9
+shader_parameter/force = 0.85
+shader_parameter/salissure = null

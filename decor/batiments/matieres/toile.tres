@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://decor/batiments/bati.gdshader" id="1_iguhi"]
+[ext_resource type="Texture2D" path="res://decor/flore/matieres/bruit.tres" id="2_6f7aj"]
+[ext_resource type="Texture2D" path="res://decor/batiments/matieres/toile.png" id="3_tf18c"]
+[ext_resource type="Texture2D" path="res://decor/batiments/matieres/toile_relief.png" id="4_8ow3q"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_iguhi")
+shader_parameter/dessin = ExtResource("3_tf18c")
+shader_parameter/relief = ExtResource("4_8ow3q")
+shader_parameter/bruit = ExtResource("2_6f7aj")
+shader_parameter/profondeur = 0.5
+shader_parameter/force = 0.8
+shader_parameter/salissure = null

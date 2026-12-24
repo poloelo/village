@@ -34,12 +34,15 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 `mapgen/` fabrique la carte à partir d'une graine et de `MapGenSettings`. Même graine et mêmes réglages, même carte sur chaque PC.
 - Modèles du calcul : `docs/mapgen/gen.js` (la page web) et `gen_strates.js` (carte compacte, strates, crêtes, passerelles).
 - Pièces à remplacer par de vrais modèles, dans `decor/carte/` : `falaise_1` à `falaise_4` (8 m de large, 8 m de haut, 6 m de
-  profondeur, origine au milieu, +z vers le vide), `rocher_1` à `rocher_3`, `passerelle` (tronçon de 2 m le long de z).
+  profondeur, origine au milieu, +z vers le vide), `rocher_1` à `rocher_3`. La passerelle (tronçon de 2 m le long de z) est dans `decor/batiments/`.
   Garder un `MeshInstance3D` et des `CollisionShape3D` dans la scène : la carte les reprend tels quels, étirés à la taille de l'à-pic.
-- Bâtiments et lieux, dans `decor/lieux/` : modèles provisoires à remplacer, façade vers +z, sol à y = 0. Maisons, taverne et église viennent
-  de `decor/maisons/`. La liste « lieu, scène » est en haut de `mapgen/map_sites.gd`. La carte mesure chaque modèle et aplanit le sol à sa taille ;
+- Maisons, taverne, église et mobilier de la place : `decor/batiments/` ; lieux de travail : `decor/batiments/lieux/`. Façade vers +z, sol à y = 0.
+  La liste « lieu, scène » est en haut de `mapgen/map_sites.gd`. La carte mesure chaque modèle et aplanit le sol à sa taille ;
   une pièce qui doit déborder (roue du moulin) s'appelle `Deborde...`. `lanterne.tscn` contient sa lumière.
-- `tools/mapgen_sites.gd` a fabriqué ces modèles. Le relancer les écrase, sauf avec `-- --only forge,prison`.
+- Ils sont fabriqués par `tools/village/batiments.gd` puis `tools/mapgen_sites.gd` (relancer les écrase ; pour quelques lieux : `-- --only forge,prison`).
+  Formes et couleurs : `tools/village/cottage_maker.gd`. Les anciens, dans `decor/maisons/` et `decor/lieux/`, ne servent plus qu'à `village.tscn`.
+- Matières des bâtiments : `decor/batiments/matieres/`, refaites par `python3 tools/village/matieres.py`. Saleté au pied des murs, relief et couleur
+  se règlent dans l'inspecteur (`bati.gdshader`).
 - Roche du mont : pas de terrain dessous. Mettre sa scène dans `Massif Scene` du nœud `Carte` ; vide, une masse provisoire la remplace.
 - `tools/mapgen_assets.gd` a fabriqué ces pièces et `carte.tscn`. Le relancer les écrase.
 - Panneau (F2, au menu ou en solo) : curseurs, graine (R : au hasard), note de chaque critère, lieux sans place, vue d'ensemble (V).
@@ -60,10 +63,13 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 ## Végétation (en cours)
 État des lieux, défauts et proposition : `docs/vegetation/INVENTAIRE.md`. À ouvrir puis F6 : `tools/flore/planche.tscn` (planche contact),
 `tools/flore/mesure.tscn` (images par seconde dans quatre biomes).
+Captures en jeu : `docs/vegetation/carte.png`, bâtiments : `docs/vegetation/maisons.png`.
 Style visé : réaliste mais peint, à la Valve, vert éteint. À voir dans `tools/flore/ambiance.tscn` (ZQSD et souris ; 1 jour couvert, 2 soir, 3 nuit).
 Herbes et sols des cinq milieux : `tools/flore/herbes.tscn`. L'herbe se couche au passage avec `decor/flore/grass_bend.gd` (`follow(personnage, rayon)`),
 les sols se mélangent dans `decor/flore/sols.gdshader`.
 Feuillus : `FloreMaker.broadleaf(hauteur, tronc nu, envergure, branches)` dans `tools/flore/flore_maker.gd`, avec de vrais rameaux au bout des branches.
+Sur la carte, `tools/flore/fabrique.gd` fabrique les arbres (complet, `_moyen` de loin, `_loin` en silhouette), les touffes et leurs matières dans
+`decor/flore/` ; `mapgen/map_grass.gd` sème l'herbe de chaque milieu à 46 m autour du joueur. Lumière et brume : nœuds `Soleil` et `Ambiance` de `carte.tscn`.
 Images refaites par `python3 tools/flore/ambiance.py` (couleurs et grosseur du pinceau en tête), photos citées dans `docs/vegetation/SOURCES.md`.
 Premiers essais, pixelisés et écartés : `tools/flore/essais.tscn`.
 

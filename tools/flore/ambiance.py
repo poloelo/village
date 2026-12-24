@@ -116,9 +116,9 @@ def bleed(image):
 
 
 class Photos:
-    def __init__(self, folder):
+    def __init__(self, folder, names=None):
         self.folder = Path(folder)
-        for name in PHOTOS + [n for soil in SOILS.values() for n in soil[3]]:
+        for name in names or PHOTOS + [n for soil in SOILS.values() for n in soil[3]]:
             if not (self.folder / name).is_dir():
                 print("téléchargement :", name)
                 ask = urllib.request.Request(f"https://ambientcg.com/get?file={name}_1K-JPG.zip", headers={"User-Agent": "Mozilla/5.0"})

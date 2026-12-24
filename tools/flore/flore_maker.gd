@@ -58,7 +58,7 @@ func broadleaf(tall: float, clear: float, spread: float, limbs: int, stout: floa
 	_limb(trunk, radii, 9, 1)
 	for k: int in 5: # racines
 		var out := Vector3.RIGHT.rotated(Vector3.UP, k * TAU / 5.0 + rng.randf_range(-0.3, 0.3))
-		_limb([Vector3(0, thick * 1.6, 0), out * thick * 1.7 + Vector3(0, thick * 0.4, 0), out * thick * rng.randf_range(3.2, 4.6) + Vector3(0, -0.2, 0)], [thick * 0.62, thick * 0.42, 0.04], 5, 1)
+		_limb([Vector3(0, thick * 1.05, 0), out * thick * 1.45 + Vector3(0, thick * 0.4, 0), out * thick * rng.randf_range(3.2, 4.6) + Vector3(0, -0.2, 0)], [thick * 0.62, thick * 0.42, 0.04], 5, 1)
 	var crown := Vector3(trunk[6].x, tall * (clear + 1.0) * 0.5, trunk[6].z)
 	var size := Vector3(tall * spread, tall * (1.0 - clear) * 0.55, tall * spread)
 	var turn := rng.randf() * TAU

@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/batiments/lieux/ponton.res" id="1_y2lgt"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nftqd"]
+size = Vector3(2.2, 0.3, 9)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_tre83"]
+height = 3.6
+radius = 0.12
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_q4dco"]
+height = 3.6
+radius = 0.12
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ioesg"]
+height = 3.6
+radius = 0.12
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_cqrmx"]
+height = 3.6
+radius = 0.12
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_08ry0"]
+height = 3.6
+radius = 0.12
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_sqqye"]
+height = 3.6
+radius = 0.12
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_xb678"]
+height = 0.5
+radius = 0.26
+
+[node name="Ponton" type="StaticBody3D" unique_id=594564272]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1786671137]
+mesh = ExtResource("1_y2lgt")
+
+[node name="Forme1" type="CollisionShape3D" parent="." unique_id=421220469]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_nftqd")
+
+[node name="Forme2" type="CollisionShape3D" parent="." unique_id=100534948]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, -1.2, -4.2)
+shape = SubResource("CylinderShape3D_tre83")
+
+[node name="Forme3" type="CollisionShape3D" parent="." unique_id=1341086524]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, -1.2, -4.2)
+shape = SubResource("CylinderShape3D_q4dco")
+
+[node name="Forme4" type="CollisionShape3D" parent="." unique_id=1418981714]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, -1.2, -1.4)
+shape = SubResource("CylinderShape3D_ioesg")
+
+[node name="Forme5" type="CollisionShape3D" parent="." unique_id=1540383724]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, -1.2, -1.4)
+shape = SubResource("CylinderShape3D_cqrmx")
+
+[node name="Forme6" type="CollisionShape3D" parent="." unique_id=873012986]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, -1.2, 1.4)
+shape = SubResource("CylinderShape3D_08ry0")
+
+[node name="Forme7" type="CollisionShape3D" parent="." unique_id=733443414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, -1.2, 1.4)
+shape = SubResource("CylinderShape3D_sqqye")
+
+[node name="Forme8" type="CollisionShape3D" parent="." unique_id=912487287]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.25, -3.4)
+shape = SubResource("CylinderShape3D_xb678")

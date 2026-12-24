@@ -1,20 +1,32 @@
 extends SceneTree
-## Fabrique les modèles provisoires des lieux, dans `decor/lieux/`. Façade vers +z, sol à y = 0.
+## Fabrique les lieux de la carte dans `decor/batiments/lieux/`. Façade vers +z, sol à y = 0.
+## Mêmes pièces et mêmes matières que les maisons : tools/village/cottage_maker.gd.
 ## godot --headless --path . --script res://tools/mapgen_sites.gd [-- --only forge,prison]
 ## Attention : écrase ces scènes. Un lieu remplacé par un vrai modèle serait perdu, d'où --only.
 
-const DIR: String = "res://decor/lieux/"
-const WOOD: String = "uni_6e4c2f"
-const PALE: String = "uni_8a684c"
-const DARK: String = "uni_29211a"
-const STONE: String = "uni_9a8f80"
-const SHADE: String = "uni_787066"
-const STRAW: String = "paille_a0875e"
-const CLOTH: String = "uni_8a4b38"
-const WALL: String = "uni_d3be97"
+const Maker := preload("res://tools/village/cottage_maker.gd")
+const HOMES: String = "res://decor/batiments/"
+const DIR: String = "res://decor/batiments/lieux/"
+const WOOD: String = "bois"
+const PALE: String = "bois_clair"
+const DARK: String = "noir"
+const STONE: String = "pierre"
+const SHADE: String = "roche"
+const STRAW: String = "chaume"
+const CLOTH: String = "toile"
+const EARTH: String = "terre"
+const CLAY: String = "torchis"
+const REED: String = "roseau"
+const EMBER: String = "braise"
+## nom -> matière, couleur
+const LOOKS: Dictionary[String, Array] = {
+	WOOD: ["bois", Color(0.40, 0.32, 0.24)], PALE: ["bois", Color(0.51, 0.42, 0.31)], DARK: ["bois", Color(0.17, 0.16, 0.15)],
+	STONE: ["pierre", Color(0.60, 0.58, 0.53)], SHADE: ["enduit", Color(0.47, 0.46, 0.42)], STRAW: ["chaume", Color(0.56, 0.50, 0.39)],
+	CLOTH: ["toile", Color(0.48, 0.30, 0.26)], EARTH: ["enduit", Color(0.33, 0.27, 0.20)], CLAY: ["enduit", Color(0.52, 0.45, 0.35)],
+	REED: ["toile", Color(0.36, 0.42, 0.25)], EMBER: ["vitre", Color(1.0, 0.42, 0.16)]}
 
+var _maker := Maker.new()
 var _body: StaticBody3D
-var _tools: Dictionary[String, SurfaceTool] = {}
 
 
 func _init() -> void:
@@ -26,9 +38,8 @@ func _init() -> void:
 		"guet": _lookout, "lanterne": _lantern}
 	for title: String in makers:
 		if only.is_empty() or only.has(title):
-			_body = StaticBody3D.new()
-			_body.name = title.to_pascal_case()
-			_tools.clear()
+			_maker.begin(title.to_pascal_case())
+			_body = _maker._body
 			makers[title].call()
 			_save(title)
 	quit()
@@ -41,29 +52,18 @@ func _save(title: String) -> void:
 	var packed := PackedScene.new()
 	packed.pack(_body)
 	ResourceSaver.save(packed, DIR + title + ".tscn")
+	print(title)
 	_body.free()
 
 
-## Une surface par matière, dans un seul maillage.
+## Le maillage va dans son fichier : la scène reste courte.
 func _commit(title: String) -> void:
-	if _tools.is_empty():
-		return
-	var mesh := ArrayMesh.new()
-	for paint: String in _tools:
-		_tools[paint].set_material(load("res://decor/matieres/%s.tres" % paint))
-		_tools[paint].commit(mesh)
-	_tools.clear()
-	var seen := MeshInstance3D.new()
-	seen.name = title
-	seen.mesh = mesh
-	_body.add_child(seen)
-
-
-func _add(mesh: Mesh, at: Transform3D, paint: String) -> void:
-	if not _tools.has(paint):
-		_tools[paint] = SurfaceTool.new()
-		_tools[paint].begin(Mesh.PRIMITIVE_TRIANGLES)
-	_tools[paint].append_from(mesh, 0, at)
+	_maker.commit(title)
+	var seen := _body.get_node_or_null(title) as MeshInstance3D
+	if seen != null:
+		var file := DIR + (_body.name as String).to_snake_case() + ("" if title == "Mesh" else "_" + title.to_snake_case()) + ".res"
+		ResourceSaver.save(seen.mesh, file, ResourceSaver.FLAG_COMPRESS)
+		seen.mesh = load(file)
 
 
 func _solid(form: Shape3D, at: Transform3D) -> void:
@@ -80,9 +80,25 @@ static func _at(place: Vector3, turn: Vector3) -> Transform3D:
 
 ## `place` : milieu de la boîte ; `turn` en degrés.
 func _box(place: Vector3, size: Vector3, paint: String, turn: Vector3 = Vector3.ZERO, solid: bool = true) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	_add(mesh, _at(place, turn), paint)
+	var look := LOOKS[paint]
+	var at := _at(place, turn)
+	var least := size[size.min_axis_index()]
+	var middle := size.x + size.y + size.z - least - size[size.max_axis_index()]
+	if paint in [WOOD, PALE] and least < 0.25 and middle > 0.5:
+		_maker.planks(at, size, look[1])
+	elif paint in [WOOD, PALE] and least > 0.6: # un coffre
+		_maker.piece(at, size - Vector3.ONE * 0.05, "bois", look[1] * 0.5, 0.0)
+		for up: float in [-0.5, 0.0, 0.5]:
+			_maker.piece(at * Transform3D(Basis.IDENTITY, Vector3(0, up * (size.y - 0.1), 0)), Vector3(size.x, size.y * 0.3, size.z), "bois", look[1], 0.015, 0.006)
+	elif paint == SHADE and least < 0.4 and size[size.max_axis_index()] > 2.0: # dalles, murets
+		_maker.stones(at, size, look[1] * 1.12, 0.6 if size.y < 0.4 else 0.27)
+	elif paint == SHADE and least > 0.6: # la même roche que les falaises
+		_maker.piece(at, size, "roche", look[1], minf(least * 0.3, 0.4), 0.14)
+	elif paint in [STONE, CLAY] and size.y > 1.2 and least < 0.45 and middle > 1.0:
+		_maker._wall(at, size, look[0], look[1])
+	else: # la roche et la paille sont des masses rondes, le reste est taillé
+		var soft := 0.3 if paint in [SHADE, STRAW, EARTH] and least > 0.3 else 0.14
+		_maker.piece(at, size, "enduit" if paint == STONE and size.length() < 3.0 else look[0], look[1], minf(least * soft, 0.35), minf(least * (0.1 if soft > 0.2 else 0.04), 0.12))
 	if solid:
 		var form := BoxShape3D.new()
 		form.size = size
@@ -90,13 +106,7 @@ func _box(place: Vector3, size: Vector3, paint: String, turn: Vector3 = Vector3.
 
 
 func _pole(place: Vector3, radius: float, height: float, paint: String, turn: Vector3 = Vector3.ZERO, solid: bool = true, top: float = -1.0) -> void:
-	var mesh := CylinderMesh.new()
-	mesh.bottom_radius = radius
-	mesh.top_radius = radius if top < 0.0 else top
-	mesh.height = height
-	mesh.radial_segments = 8
-	mesh.rings = 0
-	_add(mesh, _at(place, turn), paint)
+	_maker.tube(_at(place, turn), radius, height, "enduit" if paint == STONE else LOOKS[paint][0], LOOKS[paint][1], top)
 	if solid:
 		var form := CylinderShape3D.new()
 		form.radius = radius
@@ -106,9 +116,7 @@ func _pole(place: Vector3, radius: float, height: float, paint: String, turn: Ve
 
 ## Toit à deux pans ; `size` : largeur, hauteur, longueur. Le faîte suit z.
 func _roof(place: Vector3, size: Vector3, paint: String, turn: Vector3 = Vector3.ZERO) -> void:
-	var mesh := PrismMesh.new()
-	mesh.size = size
-	_add(mesh, _at(place, turn), paint)
+	_maker.gable(_at(place, turn), size, LOOKS[paint][1])
 	var form := ConvexPolygonShape3D.new()
 	var points := PackedVector3Array()
 	for z: float in [-0.5, 0.5]:
@@ -145,7 +153,7 @@ func _forge() -> void:
 	_roof(Vector3(0, 3.5, 0), Vector3(5.8, 1.7, 7.2), STRAW, Vector3(0, 90, 0))
 	_box(Vector3(-1.6, 0.6, -1.5), Vector3(1.7, 1.0, 1.3), STONE) # le foyer et sa cheminée
 	_box(Vector3(-1.6, 3.2, -1.7), Vector3(0.9, 4.2, 0.8), STONE)
-	_box(Vector3(-1.6, 1.13, -1.3), Vector3(1.1, 0.08, 0.7), CLOTH, Vector3.ZERO, false)
+	_box(Vector3(-1.6, 1.13, -1.3), Vector3(1.1, 0.08, 0.7), EMBER, Vector3.ZERO, false)
 	_pole(Vector3(0.8, 0.45, 0.2), 0.3, 0.6, WOOD) # l'enclume
 	_box(Vector3(0.8, 0.9, 0.2), Vector3(0.8, 0.3, 0.3), DARK)
 	for k: int in 3: # le charbon
@@ -164,6 +172,11 @@ func _granary() -> void:
 	_box(Vector3(0, 2.4, -1.92), Vector3(4.0, 2.3, 0.16), PALE)
 	_box(Vector3(0, 3.4, 1.92), Vector3(1.1, 0.3, 0.16), WOOD)
 	_roof(Vector3(0, 4.4, 0), Vector3(5.0, 1.8, 5.0), STRAW)
+	for z: float in [-1.85, 1.85]: # les pignons
+		for k: int in 13:
+			var x := (k - 6) * 0.31
+			var tall := 1.5 * (1.0 - absf(x) / 2.45)
+			_box(Vector3(x, 3.45 + tall * 0.5, z), Vector3(0.3, tall, 0.09), PALE, Vector3.ZERO, false)
 	_box(Vector3(0, 0.6, 2.95), Vector3(1.1, 0.12, 2.2), WOOD, Vector3(33, 0, 0))
 	_box(Vector3(-1.2, 1.6, -1.2), Vector3(0.8, 0.7, 0.8), WOOD)
 	_pole(Vector3(1.2, 1.65, -1.1), 0.35, 0.8, PALE)
@@ -193,7 +206,7 @@ func _graves() -> void:
 			_box(spot + Vector3(0, 0.02, 0.6), Vector3(0.9, 0.06, 1.7), DARK, Vector3.ZERO, false) # une tombe ouverte
 			continue
 		_box(spot + Vector3(0, 0.45, -0.4), Vector3(0.7, 0.95, 0.16), STONE if k % 3 else SHADE, Vector3((k * 37) % 11 - 5, (k * 53) % 17 - 8, (k * 29) % 9 - 4))
-		_box(spot + Vector3(0, 0.08, 0.6), Vector3(0.8, 0.18, 1.6), "uni_5e4630")
+		_box(spot + Vector3(0, 0.08, 0.6), Vector3(0.8, 0.18, 1.6), EARTH)
 	_box(Vector3(0, 1.3, -2.9), Vector3(0.22, 2.6, 0.22), STONE)
 	_box(Vector3(0, 1.9, -2.9), Vector3(1.3, 0.22, 0.22), STONE)
 	for side: int in [-1, 1]:
@@ -208,7 +221,7 @@ func _edge() -> void:
 	_pole(Vector3(0, 0.3, 0.3), 0.4, 0.6, PALE) # le billot et sa hache
 	_box(Vector3(0.15, 0.85, 0.3), Vector3(0.06, 0.8, 0.06), WOOD, Vector3(0, 0, -30), false)
 	_box(Vector3(-0.02, 0.62, 0.3), Vector3(0.3, 0.16, 0.05), SHADE, Vector3(0, 0, -30), false)
-	_instance("res://decor/maisons/bois.tscn", Vector3(-1.7, 0, -0.6), 15)
+	_instance(HOMES + "bois.tscn", Vector3(-1.7, 0, -0.6), 15)
 	for x: float in [1.0, 2.6]: # le séchoir à gibier
 		_pole(Vector3(x, 0.9, -0.9), 0.07, 1.8, WOOD)
 	_pole(Vector3(1.8, 1.75, -0.9), 0.05, 1.9, WOOD, Vector3(0, 0, 90), false)
@@ -227,6 +240,11 @@ func _mine() -> void:
 	_box(Vector3(0, 1.15, -0.57), Vector3(2.0, 2.3, 0.08), DARK)
 	for k: int in 4:
 		_box(Vector3(0, 0.02, 0.0 + k * 0.8), Vector3(1.1, 0.06, 0.2), WOOD, Vector3.ZERO, false)
+	_commit("Mesh")
+	for k: int in 9: # des blocs éboulés, pour casser la masse
+		var out := Vector3((k % 5 - 2) * 1.05, 3.0 + (k % 3) * 0.12, -0.3) if k < 5 else Vector3(2.35 if k % 2 else -2.35, 0.4 + (k % 3) * 0.6, (k % 4) * 0.4 - 0.6)
+		_box(out, Vector3(1.1, 0.8, 1.0) * (0.8 + (k * 3 % 5) * 0.08), SHADE, Vector3(k * 23 % 40 - 20, k * 47, k * 31 % 30 - 15), false)
+	_commit("DebordeBlocs")
 
 
 func _pithead() -> void:
@@ -271,7 +289,7 @@ func _traps() -> void:
 
 func _walnuts() -> void:
 	for k: int in 4:
-		_instance("res://decor/arbres/chene_%d.tscn" % (k + 1), Vector3(-3.2 + (k % 2) * 6.4 + k * 0.3, 0, -3.4 if k < 2 else 2.2), k * 80.0, 0.9)
+		_instance("res://decor/flore/arbres/chene_%d.tscn" % (k + 1), Vector3(-3.2 + (k % 2) * 6.4 + k * 0.3, 0, -3.4 if k < 2 else 2.2), k * 80.0, 0.9)
 	for side: int in [-1, 1]: # l'échelle
 		_box(Vector3(-2.75 + side * 0.22, 1.3, -2.7), Vector3(0.07, 2.8, 0.07), PALE, Vector3(-14, 0, 0))
 	for k: int in 6:
@@ -286,11 +304,11 @@ func _walnuts() -> void:
 
 
 func _ruin() -> void:
-	_box(Vector3(0, 0.05, 0), Vector3(5.6, 0.1, 4.6), "uni_5e4630")
-	_box(Vector3(0, 1.1, -2.2), Vector3(5.6, 2.2, 0.22), "uni_6e5945")
-	_box(Vector3(-2.7, 0.8, -0.4), Vector3(0.22, 1.6, 3.6), "uni_6e5945")
-	_box(Vector3(2.7, 0.5, -1.2), Vector3(0.22, 1.0, 2.0), "uni_6e5945")
-	_box(Vector3(-1.9, 0.6, 2.2), Vector3(1.6, 1.2, 0.22), "uni_6e5945", Vector3(-8, 0, 3))
+	_box(Vector3(0, 0.05, 0), Vector3(5.6, 0.1, 4.6), EARTH)
+	_box(Vector3(0, 1.1, -2.2), Vector3(5.6, 2.2, 0.22), CLAY)
+	_box(Vector3(-2.7, 0.8, -0.4), Vector3(0.22, 1.6, 3.6), CLAY)
+	_box(Vector3(2.7, 0.5, -1.2), Vector3(0.22, 1.0, 2.0), CLAY)
+	_box(Vector3(-1.9, 0.6, 2.2), Vector3(1.6, 1.2, 0.22), CLAY, Vector3(-8, 0, 3))
 	for row: Array in [[Vector3(-2.6, 1.4, 2.1), 6.0], [Vector3(2.6, 1.2, 2.1), -9.0], [Vector3(2.6, 1.5, -2.1), 0.0]]:
 		_box(row[0], Vector3(0.22, 2.8, 0.22), DARK, Vector3(0, 0, row[1]))
 	_box(Vector3(-0.9, 1.7, -0.9), Vector3(3.4, 0.14, 2.8), STRAW, Vector3(28, 6, 10)) # le toit effondré
@@ -299,7 +317,7 @@ func _ruin() -> void:
 
 
 func _mill() -> void:
-	_instance("res://decor/maisons/maison_2.tscn", Vector3.ZERO)
+	_instance(HOMES + "maison_2.tscn", Vector3.ZERO)
 	_box(Vector3(2.6, 0.5, 3.5), Vector3(0.9, 0.9, 0.6), STRAW, Vector3(0, 12, 0)) # les sacs
 	_box(Vector3(1.7, 0.35, 3.6), Vector3(0.8, 0.6, 0.5), STRAW, Vector3(0, -9, 0))
 	_commit("Mesh")
@@ -347,7 +365,7 @@ func _pond() -> void:
 	for k: int in 2:
 		_pole(Vector3(-0.8 + k * 1.5, 0.2, 0.5), 0.2, 0.4, WOOD, Vector3.ZERO, true, 0.26)
 	for k: int in 9: # des roseaux
-		_pole(Vector3(-1.5 + (k * 0.37), 0.7 + (k % 3) * 0.15, -1.2 - (k % 2) * 0.3), 0.03, 1.5 + (k % 3) * 0.3, "uni_668040", Vector3(k % 5 - 2, 0, k % 4 - 1) * 3.0, false)
+		_pole(Vector3(-1.5 + (k * 0.37), 0.7 + (k % 3) * 0.15, -1.2 - (k % 2) * 0.3), 0.03, 1.5 + (k % 3) * 0.3, REED, Vector3(k % 5 - 2, 0, k % 4 - 1) * 3.0, false)
 
 
 func _scarecrow() -> void:
@@ -360,10 +378,10 @@ func _scarecrow() -> void:
 
 
 func _farm() -> void:
-	_instance("res://decor/maisons/maison_5.tscn", Vector3(-2, 0, 0))
-	_instance("res://decor/maisons/foin.tscn", Vector3(3.4, 0, -1.8), 20)
-	_instance("res://decor/maisons/foin.tscn", Vector3(4.9, 0, -0.6), 55)
-	_instance("res://decor/maisons/charrette.tscn", Vector3(4.2, 0, 2.2), 70)
+	_instance(HOMES + "maison_5.tscn", Vector3(-2, 0, 0))
+	_instance(HOMES + "foin.tscn", Vector3(3.4, 0, -1.8), 20)
+	_instance(HOMES + "foin.tscn", Vector3(4.9, 0, -0.6), 55)
+	_instance(HOMES + "charrette.tscn", Vector3(4.2, 0, 2.2), 70)
 
 
 func _stones() -> void:

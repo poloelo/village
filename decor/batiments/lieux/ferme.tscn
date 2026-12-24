@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://decor/batiments/maison_5.tscn" id="1_4tv6t"]
+[ext_resource type="PackedScene" path="res://decor/batiments/foin.tscn" id="2_evapr"]
+[ext_resource type="PackedScene" path="res://decor/batiments/charrette.tscn" id="3_af6cm"]
+
+[node name="Ferme" type="StaticBody3D" unique_id=1538760640]
+
+[node name="Maison5" type="StaticBody3D" parent="." unique_id=1967766582 instance=ExtResource("1_4tv6t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0)
+
+[node name="Foin" type="StaticBody3D" parent="." unique_id=1978097435 instance=ExtResource("2_evapr")]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, 3.4, 0, -1.8)
+
+[node name="Foin2" type="StaticBody3D" parent="." unique_id=897385974 instance=ExtResource("2_evapr")]
+transform = Transform3D(0.57357645, 0, 0.81915206, 0, 1, 0, -0.81915206, 0, 0.57357645, 4.9, 0, -0.6)
+
+[node name="Charrette" type="StaticBody3D" parent="." unique_id=336670890 instance=ExtResource("3_af6cm")]
+transform = Transform3D(0.34202015, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, 0.34202015, 4.2, 0, 2.2)

@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/batiments/tonneaux.res" id="1_wnkhc"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_gehp3"]
+height = 1.0
+radius = 0.36
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_pxed1"]
+height = 1.0
+radius = 0.36
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_okmdl"]
+size = Vector3(0.7, 0.7, 0.7)
+
+[node name="Tonneaux" type="StaticBody3D" unique_id=1561077889]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1624629107]
+mesh = ExtResource("1_wnkhc")
+
+[node name="Tonneau" type="CollisionShape3D" parent="." unique_id=1576813471]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.5, 0)
+shape = SubResource("CylinderShape3D_gehp3")
+
+[node name="Tonneau2" type="CollisionShape3D" parent="." unique_id=917971154]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.5, 0.15)
+shape = SubResource("CylinderShape3D_pxed1")
+
+[node name="Caisse" type="CollisionShape3D" parent="." unique_id=1671318154]
+transform = Transform3D(0.9553365, 0, 0.29552022, 0, 1, 0, -0.29552022, 0, 0.9553365, 0.1, 0.35, -0.8)
+shape = SubResource("BoxShape3D_okmdl")

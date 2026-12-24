@@ -183,9 +183,12 @@ func _spot(x: float, z: float, herb: int) -> Vector4:
 		return Vector4.ZERO
 	var y := shape.ground(x, z)
 	var cell := shape.cell_at(x, z)
+	if shape.deck_gap[i] < 0.3 and shape.deck_y[i] - y < 1.3: # elle percerait le tablier
+		return Vector4.ZERO
 	if y < _levels[cell] + (-0.4 if herb == REEDS else 0.04) or shape.river_gap[i] < 0.4:
 		return Vector4.ZERO
-	return Vector4(x, y - 0.03, z, clampf(0.75 + maxf(lush, 0.0) * 0.8 + gap * 0.1, 0.6, 1.15))
+	var trampled := 1.0 if herb >= 6 else lerpf(0.35, 1.0, smoothstep(0.6, 3.6, shape.site_gap[i])) # rase au pied des maisons
+	return Vector4(x, y - 0.03, z, clampf(0.75 + maxf(lush, 0.0) * 0.8 + gap * 0.1, 0.6, 1.15) * trampled)
 
 
 static func _add(rows: Array[PackedFloat32Array], herb: int, spot: Vector4, turn: float, size: float) -> void:

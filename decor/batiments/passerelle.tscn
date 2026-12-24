@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/batiments/passerelle_garde_corps.res" id="1_o3vhb"]
+[ext_resource type="ArrayMesh" path="res://decor/batiments/passerelle_planches.res" id="2_ew34l"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_610nf"]
+size = Vector3(2.2, 0.3, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bqymh"]
+size = Vector3(0.12, 1.1, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qp3ox"]
+size = Vector3(0.12, 1.1, 2)
+
+[node name="Passerelle" type="StaticBody3D" unique_id=1349323973]
+
+[node name="GardeCorps" type="MeshInstance3D" parent="." unique_id=1089838342]
+mesh = ExtResource("1_o3vhb")
+
+[node name="Planches" type="MeshInstance3D" parent="." unique_id=137003783]
+mesh = ExtResource("2_ew34l")
+
+[node name="Tablier" type="CollisionShape3D" parent="." unique_id=152413496]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+shape = SubResource("BoxShape3D_610nf")
+
+[node name="Gauche" type="CollisionShape3D" parent="." unique_id=702391614]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.5, 0)
+shape = SubResource("BoxShape3D_bqymh")
+
+[node name="Droite" type="CollisionShape3D" parent="." unique_id=2052642506]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0.5, 0)
+shape = SubResource("BoxShape3D_qp3ox")

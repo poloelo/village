@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://decor/batiments/lieux/pieges.res" id="1_5kgdh"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_rkmwr"]
+radius = 0.08
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_2hknb"]
+radius = 0.08
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_h0w5m"]
+size = Vector3(0.9, 0.7, 0.7)
+
+[node name="Pieges" type="StaticBody3D" unique_id=648745425]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1156454451]
+mesh = ExtResource("1_5kgdh")
+
+[node name="Forme1" type="CollisionShape3D" parent="." unique_id=938688136]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 1, -1.7)
+shape = SubResource("CylinderShape3D_rkmwr")
+
+[node name="Forme2" type="CollisionShape3D" parent="." unique_id=885408816]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 1, -1.7)
+shape = SubResource("CylinderShape3D_2hknb")
+
+[node name="Forme3" type="CollisionShape3D" parent="." unique_id=1125513633]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0.35, -1.2)
+shape = SubResource("BoxShape3D_h0w5m")

@@ -1,4 +1,4 @@
-# Photos utilisées pour la végétation
+# Photos utilisées pour la végétation et les bâtiments
 
 Toutes libres de droits (CC0 1.0, domaine public) : usage commercial permis, sans obligation de citer.
 Licence du site : <https://docs.ambientcg.com/license/>. Texte : <https://creativecommons.org/publicdomain/zero/1.0/deed.fr>.
@@ -24,9 +24,20 @@ Licence du site : <https://docs.ambientcg.com/license/>. Texte : <https://creati
 | [Ground050](https://ambientcg.com/view?id=Ground050), boue et flaques | ambientCG | CC0 1.0 | `ambiance/sols` |
 | [Ground051](https://ambientcg.com/view?id=Ground051), boue | ambientCG | CC0 1.0 | `ambiance/sols` |
 | [Ground029](https://ambientcg.com/view?id=Ground029), boue sèche | ambientCG | CC0 1.0 | `ambiance/sols` |
+| [Bark009](https://ambientcg.com/view?id=Bark009), écorce de bouleau | ambientCG | CC0 1.0 | `ambiance/ecorce_bouleau` |
+| [Rock023](https://ambientcg.com/view?id=Rock023), roche | ambientCG | CC0 1.0 | `ambiance/sols` |
+| [Rock051](https://ambientcg.com/view?id=Rock051), roche | ambientCG | CC0 1.0 | `ambiance/sols` |
+| [Rock058](https://ambientcg.com/view?id=Rock058), roche | ambientCG | CC0 1.0 | `ambiance/sols` |
+| [Plaster007](https://ambientcg.com/view?id=Plaster007), enduit | ambientCG | CC0 1.0 | `batiments/matieres/enduit` |
+| [Wood049](https://ambientcg.com/view?id=Wood049), bois veiné | ambientCG | CC0 1.0 | `batiments/matieres/bois` |
+| [Bricks075A](https://ambientcg.com/view?id=Bricks075A), mur de pierres | ambientCG | CC0 1.0 | `batiments/matieres/pierre` |
+| [ThatchedRoof001A](https://ambientcg.com/view?id=ThatchedRoof001A), chaume | ambientCG | CC0 1.0 | `batiments/matieres/chaume` |
+| [RoofingTiles003](https://ambientcg.com/view?id=RoofingTiles003), ardoises | ambientCG | CC0 1.0 | `batiments/matieres/tuile` |
+| [Fabric030](https://ambientcg.com/view?id=Fabric030), toile | ambientCG | CC0 1.0 | `batiments/matieres/toile` |
 | [Foliage001](https://ambientcg.com/view?id=Foliage001), brins d'herbe | ambientCG | CC0 1.0 | `essais/herbe_photo_*` |
 | [Foliage002](https://ambientcg.com/view?id=Foliage002), épis | ambientCG | CC0 1.0 | `essais/herbe_photo_*` |
 
 - Les originaux ne sont pas dans le dépôt : les scripts les téléchargent dans `sources/flore/` et refont les images.
 - `tools/flore/ambiance.py` fait `decor/flore/ambiance/` : la photo est repeinte en grandes touches, puis désaturée. Les herbes et les fleurs sont dessinées sans photo.
+- `tools/village/matieres.py` fait `decor/batiments/matieres/` : même peinture, rendue grise ; la couleur vient des sommets.
 - `tools/flore/textures.py` fait `decor/flore/essais/` : premier essai, pixelisé et très coloré, écarté.
