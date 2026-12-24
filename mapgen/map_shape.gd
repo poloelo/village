@@ -281,8 +281,8 @@ func _carve() -> void:
 			heights[i] = minf(heights[i], lerpf(target[i], heights[i], smoothstep(0.0, 2.6, river_gap[i])))
 	for k: int in river_line.size():
 		river_line[k].y += RIVER_DEPTH
-		if map.water[cell_at(river_line[k].x, river_line[k].z)] == MapBase.Water.LAKE: # elle se jette dessous, sans marche
-			river_line[k].y = lake_level - 0.05
+		var left := Vector2(river_line[k].x - river_line[-1].x, river_line[k].z - river_line[-1].z).length()
+		river_line[k].y = lerpf(lake_level - 0.05, river_line[k].y, smoothstep(4.0, 16.0, left)) # elle glisse sous le lac, sans marche
 	# Après la rivière : un chemin au bord de l'eau reste entier.
 	var done := {}
 	for kind: int in [1, 2]:

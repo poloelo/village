@@ -388,6 +388,8 @@ func _build_water() -> void:
 					tool.add_vertex(at + Vector3(corner.x, 0, corner.y) * MapBase.CELL_M * 0.5)
 	var line := shape.river_line
 	for k: int in line.size() - 1:
+		if maxf(line[k].y, line[k + 1].y) < shape.lake_level: # le lac la recouvre déjà : pas deux nappes
+			continue
 		var sides: Array[Vector3] = []
 		for n: int in [k, k + 1]:
 			var way := (line[mini(n + 1, line.size() - 1)] - line[maxi(n - 1, 0)]) * Vector3(1, 0, 1)
