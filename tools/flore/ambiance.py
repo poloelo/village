@@ -16,6 +16,15 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 PHOTOS = ["LeafSet016", "LeafSet019", "Bark001", "Bark014", "Ground037", "Ground023"]
+# Les sols, un par milieu : couleur moyenne visée (0 à 255), saturation gardée, contraste, et trois photos.
+# Les trois variantes d'un sol ont la même couleur moyenne : elles se fondent sans couture.
+SOILS = {
+    "prairie": ((86, 88, 52), 0.6, 0.8, ["Grass004", "Ground037", "Grass003"]),
+    "sous_bois": ((78, 68, 56), 0.6, 0.85, ["Ground023", "Ground042", "Ground038"]),
+    "foret_profonde": ((58, 66, 48), 0.55, 0.85, ["Ground083", "Ground024", "Ground020"]),
+    "berge": ((104, 98, 84), 0.5, 0.8, ["Ground049C", "Gravel022", "Rocks023"]),
+    "marais": ((64, 60, 45), 0.55, 0.8, ["Ground050", "Ground051", "Ground029"]),
+}
 
 # saturation gardée, teinte (rouge, vert, bleu), clarté moyenne visée (0 à 1), contraste
 GRADES = {
@@ -107,7 +116,7 @@ def bleed(image):
 class Photos:
     def __init__(self, folder):
         self.folder = Path(folder)
-        for name in PHOTOS:
+        for name in PHOTOS + [n for soil in SOILS.values() for n in soil[3]]:
             if not (self.folder / name).is_dir():
                 print("téléchargement :", name)
                 ask = urllib.request.Request(f"https://ambientcg.com/get?file={name}_1K-JPG.zip", headers={"User-Agent": "Mozilla/5.0"})
@@ -228,6 +237,158 @@ def grass(_photos):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA").resize((n, n // 2), Image.LANCZOS)
 
 
+CELL = 512  # px par touffe dans la planche des herbes
+
+
+def blade(out, rng, foot, way, long, wide, drop, tint, stiff=1.7):
+    """Un brin peint : ruban courbe, pli au milieu, un côté dans l'ombre, pointe un peu jaunie. Rend sa pointe et sa direction."""
+    n = out.shape[0]
+    steps, across = int(long * 1.5), max(4, int(wide * 1.6))
+    t = np.linspace(0, 1, steps, dtype=np.float32)[:, None]
+    s = np.linspace(-1, 1, across, dtype=np.float32)[None, :]
+    angle = way + drop * t ** stiff
+    x = foot + np.cumsum(np.sin(angle), 0) * long / steps
+    y = n - 1 - np.cumsum(np.cos(angle), 0) * long / steps
+    half = wide / 2 * np.minimum(1, 0.55 + t * 2.2) * np.minimum(1, (1 - t) * 1.9) ** 0.8
+    px, py = (x + s * half * np.cos(angle)).astype(int), (y + s * half * np.sin(angle)).astype(int)
+    fold = np.where(s < 0.05, 1.1, 0.86) + (np.abs(s - 0.05) < 0.1) * 0.1
+    color = np.asarray(tint, np.float32) * ((0.46 + 0.6 * t ** 0.8) * fold)[..., None] + np.array((8, 6, -4), np.float32) * (t ** 3)[..., None]
+    ok = (px >= 0) & (px < n) & (py >= 0) & (py < n)
+    out[py[ok], px[ok], :3], out[py[ok], px[ok], 3] = color[ok], 255
+    return float(x[-1, 0]), float(y[-1, 0]), float(angle[-1, 0])
+
+
+def oval(out, x, y, long, wide, angle, tint):
+    """Petite touche ovale : graine, pétale, feuille de trèfle. Claire d'un côté, sombre de l'autre."""
+    r = int(max(long, wide)) + 1
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1].astype(np.float32)
+    a, b = xx * math.sin(angle) - yy * math.cos(angle), xx * math.cos(angle) + yy * math.sin(angle)
+    inside = (a / long) ** 2 + (b / wide) ** 2 <= 1
+    py, px = (yy + y).astype(int), (xx + x).astype(int)
+    ok = inside & (px >= 0) & (px < out.shape[1]) & (py >= 0) & (py < out.shape[0])
+    out[py[ok], px[ok], :3], out[py[ok], px[ok], 3] = (np.asarray(tint, np.float32) * np.where(b < 0, 1.08, 0.88)[..., None])[ok], 255
+
+
+def plume(out, rng, x, y, angle, long, tint):
+    """Panicule : des graines qui s'écartent d'une tige."""
+    for k in range(26):
+        up = k / 25
+        side = (-1, 1)[k % 2]
+        spread = (1 - up) * long * 0.15 * rng.uniform(0.4, 1.0)
+        a = angle + side * (0.5 - up * 0.35)
+        px, py = x + math.sin(angle) * long * up + math.cos(angle) * side * spread, y - math.cos(angle) * long * up + math.sin(angle) * side * spread
+        oval(out, px, py, 11 - up * 4, 3.6, a, np.array(tint) * rng.uniform(0.8, 1.15))
+
+
+def reed(out, rng, x, y, angle, long):
+    """Épi brun de massette, au bout d'une tige raide."""
+    for k in range(int(long)):
+        t = k / long
+        half = 9 * min(1, t * 8, (1 - t) * 8)
+        for s in np.arange(-half, half):
+            px, py = int(x + math.sin(angle) * k + math.cos(angle) * s), int(y - math.cos(angle) * k + math.sin(angle) * s)
+            if 0 <= px < out.shape[1] and 0 <= py < out.shape[0]:
+                out[py, px] = (*(np.array((92, 66, 46)) * (1.15 if s < 0 else 0.82)), 255)
+
+
+# Une ligne par touffe : verts, brins par couche, longueur (part de la hauteur), largeur, écart du pied, ouverture, retombée, part de sec, extra
+MEADOW = [(112, 112, 66), (100, 106, 64), (124, 118, 74), (94, 100, 62)]
+FOREST = [(104, 112, 66), (92, 106, 68), (108, 110, 70), (84, 98, 70)]
+DEEP = [(62, 82, 60), (54, 76, 62), (72, 88, 60), (50, 68, 56)]
+MARSH = [(92, 96, 56), (82, 90, 58), (104, 100, 60), (76, 84, 58)]
+STRAW = [(140, 126, 90), (126, 112, 80)]
+TUFTS = [
+    (FOREST, (24, 22, 18, 12), (0.55, 0.92), (11, 21), 150, 0.36, (0.35, 1.05), 0.10, ""),      # 0 forêt, en éventail
+    (FOREST, (22, 20, 14, 8), (0.5, 0.86), (9, 16), 170, 0.26, (0.2, 0.8), 0.24, ""),           # 1 forêt, plus droite et plus sèche
+    (MEADOW, (30, 26, 18, 10), (0.4, 0.72), (8, 14), 170, 0.22, (0.1, 0.7), 0.16, "plume"),     # 2 prairie haute, à panicules
+    (STRAW, (26, 24, 16, 8), (0.5, 0.86), (7, 13), 150, 0.24, (0.15, 0.8), 0.5, "plume"),       # 3 folle avoine, sèche
+    (MARSH, (17, 15, 12, 8), (0.6, 0.96), (15, 26), 130, 0.16, (0.0, 0.4), 0.14, "massette"),   # 4 marais, raide et large
+    (DEEP, (30, 28, 24, 16), (0.4, 0.8), (8, 15), 150, 0.5, (0.7, 1.7), 0.05, ""),              # 5 forêt profonde, qui retombe
+    (MEADOW, (60, 54, 44, 30), (0.12, 0.3), (7, 12), 0, 0.3, (0.2, 0.9), 0.12, "fleurs"),       # 6 tapis de prairie, fleurs discrètes
+    (FOREST, (40, 40, 34, 24), (0.08, 0.2), (7, 12), 0, 0.4, (0.3, 1.1), 0.08, "trefles"),      # 7 tapis ras, trèfles
+]
+
+
+def herbs():
+    """Planche de 4 x 2 touffes : une seule matière pour toutes les herbes de la carte."""
+    sheet = Image.new("RGBA", (CELL * 4, CELL * 2))
+    n = CELL * 2
+    for index, (greens, counts, longs, wides, spread, open_, drops, dry, extra) in enumerate(TUFTS):
+        rng = random.Random(100 + index)
+        out = np.zeros((n, n, 4), np.float32)
+        for layer in range(4):
+            if layer < 2 and extra in ("plume", "massette"):  # les tiges à graines, derrière les brins
+                for _ in range((6, 4)[layer] if extra == "plume" else (1, 1)[layer]):
+                    foot = n / 2 + rng.gauss(0, spread * 0.6)
+                    way = (foot - n / 2) / n + rng.gauss(0, 0.1)
+                    tint = np.array(rng.choice(STRAW)) * rng.uniform(0.85, 1.05)
+                    stem = rng.uniform(0.66, 0.8) * n
+                    x, y, angle = blade(out, rng, foot, way, stem, 6 if extra == "plume" else 9, rng.uniform(-0.25, 0.25), tint if extra == "plume" else greens[1], 2.2)
+                    if extra == "plume":
+                        plume(out, rng, x, y, angle, rng.uniform(150, 210), tint * 1.05)
+                    else:
+                        reed(out, rng, x, y, angle, rng.uniform(100, 140))
+            for _ in range(counts[layer]):
+                if spread:
+                    foot = n / 2 + max(-330, min(330, rng.gauss(0, spread)))
+                    way = (foot - n / 2) / 330 * open_ + rng.gauss(0, open_)
+                else:  # tapis : d'un bord à l'autre
+                    foot, way = rng.uniform(30, n - 30), rng.gauss(0, open_)
+                long = rng.uniform(*longs) * n * (1.0, 0.88, 0.7, 0.5)[layer]
+                tint = np.array(rng.choice(STRAW if rng.random() < dry else greens)) * (0.66, 0.82, 0.95, 1.06)[layer] * rng.uniform(0.92, 1.08)
+                blade(out, rng, foot, way, long, rng.uniform(*wides), rng.uniform(*drops) * (1 if way > 0 else -1), tint)
+            if extra == "trefles":
+                for _ in range(26):
+                    x, y = rng.uniform(30, n - 30), n - rng.uniform(20, 150) * (1.1 - layer * 0.15)
+                    turn, size = rng.uniform(-0.6, 0.6), rng.uniform(12, 17)
+                    tint = np.array((82, 98, 62)) * (0.7, 0.85, 1.0, 1.12)[layer]
+                    for k in (-1, 0, 1):
+                        oval(out, x + math.sin(turn + k * 1.5) * size, y - math.cos(turn + k * 1.5) * size * 0.7, size, size * 0.72, turn + k * 1.5, tint * rng.uniform(0.94, 1.06))
+            if extra == "fleurs" and layer > 1:
+                for _ in range(1):
+                    color, heart = rng.choice([((198, 194, 178), (168, 140, 70)), ((186, 160, 84), (140, 108, 56)), ((140, 122, 152), (96, 78, 104))])
+                    x, y, _ = blade(out, rng, rng.uniform(60, n - 60), rng.gauss(0, 0.12), rng.uniform(170, 330), 5, rng.uniform(-0.3, 0.3), (92, 98, 62))
+                    for k in range(7):  # vue de trois quarts
+                        a = k * math.tau / 7
+                        oval(out, x + math.sin(a) * 11, y - math.cos(a) * 7, 8, 5, a, np.array(color) * rng.uniform(0.92, 1.05))
+                    oval(out, x, y, 5, 4, 0, heart)
+        out[..., :3] *= 1.2
+        cell = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA").resize((CELL, CELL), Image.LANCZOS)
+        sheet.paste(bleed(cell), (index % 4 * CELL, index // 4 * CELL))
+    return sheet
+
+
+def soils(photos):
+    """Tous les sols dans une image : une ligne par milieu, une colonne par variante. Godot en fait une pile de textures."""
+    size = 1024
+    sheet = Image.new("RGB", (size * 3, size * len(SOILS)))
+    for row, (goal, keep, contrast, names) in enumerate(SOILS.values()):
+        for column, name in enumerate(names):
+            a = np.asarray(paint(tile(photos.load(name), size), 6, True), np.float32)
+            a = a.mean(2, keepdims=True) + (a - a.mean(2, keepdims=True)) * keep
+            mean = a.mean((0, 1))
+            spread = min(1.0, 24.0 / a.mean(2).std())  # aucune variante ne doit être plus heurtée que les autres
+            a = (a - mean) * contrast * spread * (np.mean(goal) / mean.mean()) ** 0.5 + np.array(goal, np.float32)
+            sheet.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (column * size, row * size))
+    return sheet
+
+
+SOILS_IMPORT = """[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=3
+slices/vertical=%d
+"""
+
+
 def tile(image, size):
     """Carré raccordé : fondu du haut avec le bas quand la photo n'est pas carrée."""
     if image.width != image.height:
@@ -265,7 +426,12 @@ def main():
         note = out / f"{name}.png.import"
         if not note.exists():
             note.write_text(IMPORT % ("true" if cut else "false"))
-    print("fait :", ", ".join(made))
+    herbs().save(out / "herbes.png", optimize=True)
+    soils(photos).save(out / "sols.webp", quality=90, method=6)
+    for name, note in (("herbes.png", IMPORT % "true"), ("sols.webp", SOILS_IMPORT % len(SOILS))):
+        if not (out / f"{name}.import").exists():
+            (out / f"{name}.import").write_text(note)
+    print("fait :", ", ".join(made), "herbes, sols")
 
 
 if __name__ == "__main__":

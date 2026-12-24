@@ -164,6 +164,26 @@ func fan(half: int) -> ArrayMesh:
 	return _leaf.commit()
 
 
+## Touffe de la planche herbes.png (4 x 2 cases). `share` : part de la case utilisée en hauteur ; les tapis n'en prennent que le bas.
+func herb(cell: int, tall: float, planes: int = 3, share: float = 1.0) -> ArrayMesh:
+	var wide := tall / share
+	@warning_ignore("integer_division")
+	var corner_uv := Vector2(cell % 4, cell / 4) * Vector2(0.25, 0.5)
+	for k: int in planes:
+		var side := Vector3.RIGHT.rotated(Vector3.UP, k * PI / planes + rng.randf_range(-0.2, 0.2))
+		var out := side.cross(Vector3.UP)
+		var from := out * rng.randf_range(-0.12, 0.12) * wide
+		var lean := out * rng.randf_range(0.08, 0.28) * tall * (1.0 if k % 2 else -1.0)
+		var steps := 2 if share > 0.5 else 1
+		for step: int in steps:
+			for corner: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
+				var up := (corner.y + step) / steps
+				var u := corner.x if k % 2 == 0 else 1.0 - corner.x
+				var uv := corner_uv + Vector2(lerpf(0.004, 0.246, u), 0.498 - up * share * 0.494)
+				_point(from + side * (corner.x - 0.5) * wide + Vector3.UP * up * tall + lean * up * up, uv, Vector3.UP, 0.25 + 0.75 * minf(1.0, up * 1.6), up * up)
+	return _leaf.commit()
+
+
 ## Masse de feuillage : des plans sur une boule aplatie, tournés vers dehors. Clair dessus, sombre dessous et au cœur.
 func _mass(at: Vector3, size: Vector3, count: int, core: Vector3) -> void:
 	for k: int in count:
