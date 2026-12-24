@@ -16,6 +16,9 @@ enum Phase { LOBBY, PLAY, OVER }
 @export var attack_delay: float = 1.0 ## s entre deux coups
 @export var attack_slow: float = 0.55 ## vitesse du loup pendant le geste
 @export var hurt_push: float = 4.0 ## m/s, élan donné au villageois touché
+@export_group("Répit")
+@export var respite_time: float = 3.0 ## s sans pouvoir être refrappé après un coup
+@export var respite_speed: float = 1.3 ## multiplie la vitesse pendant ce temps ; le loup court à 1,15
 @export_group("Assommer")
 @export var stun_protection: float = 2.0 ## s après le réveil
 @export_group("Capture")
@@ -39,6 +42,7 @@ var stun_left: float = 0.0
 var wolf: int = 0 ## identifiant réseau du loup, 0 au salon
 var order: Array[int] = [] ## joueurs par ordre d'arrivée
 var hp: Dictionary[int, int] = {}
+var respite: Dictionary[int, float] = {} ## s de répit restantes des villageois touchés
 var bodies: Dictionary[int, int] = {} ## corps de chacun, tiré par l'hôte, gardé toute la partie
 
 var patrol: Patrol ## les rondes, ou rien si la carte n'a pas de lieux de travail
@@ -76,6 +80,7 @@ func reset() -> void:
 	wolf = 0
 	order.clear()
 	hp.clear()
+	respite.clear()
 	_history.clear()
 	capture = 0.0
 	stun_left = 0.0
@@ -103,6 +108,7 @@ func player_left(id: int) -> void:
 	order.erase(id)
 	bodies.erase(id)
 	hp.erase(id)
+	respite.erase(id)
 	_history.erase(id)
 	if phase == Phase.PLAY:
 		if id == wolf:
@@ -119,6 +125,7 @@ func start(wolf_peer: int) -> void:
 	wolf = wolf_peer
 	for id: int in order:
 		hp[id] = villager_hp
+	respite.clear()
 	number += 1
 	time_left = duration if session.map == null else session.map.settings.day_length
 	patrol = null if session.map == null else Patrol.new(session.map)
@@ -161,6 +168,8 @@ func _physics_process(delta: float) -> void:
 		if not endless:
 			time_left = maxf(time_left - delta, 0.0)
 		stun_left = maxf(stun_left - delta, 0.0)
+		for id: int in respite.keys():
+			respite[id] = maxf(respite[id] - delta, 0.0)
 	for player: Player in session.players.values():
 		if player.simulated:
 			var at_work := can_work(player) and not can_capture(player) and player.intent.direction == Vector3.ZERO
@@ -222,6 +231,11 @@ func _check_eliminated() -> void:
 	_finish("Le loup a éliminé les villageois !")
 
 
+## Touché à l'instant : il ne peut pas être refrappé et court plus vite.
+func in_respite(id: int) -> bool:
+	return phase == Phase.PLAY and respite.get(id, 0.0) > 0.0
+
+
 ## Villageois debout, à portée du loup assommé.
 func can_capture(player: Player) -> bool:
 	if phase != Phase.PLAY or stun_left <= 0.0 or is_wolf(player) or is_dead(player) or player.is_down() or not session.players.has(wolf):
@@ -276,7 +290,7 @@ func _strike(attacker: Player, aim: Vector3, ping: float) -> void:
 	var victim: Player = null
 	var nearest := attack_reach + 0.2
 	for id: int in order:
-		if id == wolf or hp[id] <= 0:
+		if id == wolf or hp[id] <= 0 or in_respite(id):
 			continue
 		# Entre deux personnages simulés ici, rien n'est vu en retard.
 		var late := 0.0 if attacker.simulated and session.players[id].simulated else ping + NetBuffer.DELAY
@@ -289,6 +303,8 @@ func _strike(attacker: Player, aim: Vector3, ping: float) -> void:
 	if victim == null:
 		return
 	hp[victim.peer] = maxi(hp[victim.peer] - attack_damage, 0)
+	if hp[victim.peer] > 0:
+		respite[victim.peer] = respite_time
 	var push := ((_position_at(victim.peer, now) - from) * Vector3(1, 0, 1)).normalized() * hurt_push
 	if victim.simulated:
 		victim.hurt(push)
@@ -335,10 +351,12 @@ func _wall_between(a: Vector3, b: Vector3) -> bool:
 func _broadcast() -> void:
 	var points := PackedInt32Array()
 	var worn := PackedInt32Array()
+	var rests := PackedFloat32Array()
 	for id: int in order:
 		points.append(hp[id])
 		worn.append(bodies[id])
-	var state := [phase, number, time_left, result, capture, stun_left, wolf, PackedInt32Array(order), points, worn, patrol.pack() if patrol != null else []]
+		rests.append(respite.get(id, 0.0))
+	var state := [phase, number, time_left, result, capture, stun_left, wolf, PackedInt32Array(order), points, worn, rests, patrol.pack() if patrol != null else []]
 	for id: int in multiplayer.get_peers():
 		session.post(self, id, &"_sync", state)
 	_apply()
@@ -346,7 +364,7 @@ func _broadcast() -> void:
 
 @rpc("authority", "unreliable_ordered", "call_remote", 3)
 func _sync(new_phase: int, new_number: int, left: float, text: String, progress: float, stun: float,
-		wolf_peer: int, peers: PackedInt32Array, points: PackedInt32Array, worn: PackedInt32Array, rounds: Array) -> void:
+		wolf_peer: int, peers: PackedInt32Array, points: PackedInt32Array, worn: PackedInt32Array, rests: PackedFloat32Array, rounds: Array) -> void:
 	phase = new_phase as Phase
 	number = new_number
 	time_left = left
@@ -365,6 +383,7 @@ func _sync(new_phase: int, new_number: int, left: float, text: String, progress:
 	bodies.clear()
 	for k: int in peers.size():
 		hp[peers[k]] = points[k]
+		respite[peers[k]] = rests[k]
 		bodies[peers[k]] = clampi(worn[k], 0, Player.BODIES.size() - 1)
 	_apply()
 
@@ -385,7 +404,8 @@ func _apply() -> void:
 		player.set_body(Player.WOLF_BODY if is_wolf(player) else bodies[order[k]])
 		player.dress(skins[k % skins.size()] if is_wolf(player) else null, wolf_tint if is_wolf(player) else Color.WHITE)
 		player.is_wolf = is_wolf(player)
-		player.speed_factor = session.settings.wolf_speed if player.is_wolf else 1.0
+		player.speed_factor = session.settings.wolf_speed if player.is_wolf else (respite_speed if in_respite(player.peer) else 1.0)
+		player.glows = in_respite(player.peer)
 		player.attack_slow = attack_slow
 		player.attack_delay = attack_delay
 		player.set_hp(hp[order[k]], fresh)

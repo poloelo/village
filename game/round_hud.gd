@@ -151,6 +151,8 @@ func _advice(state: Round, me: Player) -> String:
 		return "Maintenez F à deux, dont un avec la corde (%.1f s)" % state.stun_left
 	if state.stun_left > 0.0:
 		return "Le loup est assommé ! %.1f s" % state.stun_left
+	if state.in_respite(me.peer):
+		return "Touché ! File, le loup ne peut pas te frapper : %.1f s" % state.respite[me.peer]
 	if state.patrol != null and state.patrol.is_there(me.peer, me.global_position):
 		if me.carrying:
 			return "E : pose d'abord ce que tu tiens"

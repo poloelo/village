@@ -64,6 +64,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - Sept joueurs au plus : un loup et six villageois (`MAX_PLAYERS` dans `net/session.gd`).
 - Loup : clic gauche pour frapper (1 PV). Il gagne s'il élimine les villageois.
 - Villageois : 3 PV. Un objet lourd (bûche, marmite) lancé sur le loup l'assomme 6 s.
+- Répit : un villageois touché ne peut pas être refrappé pendant 3 s et court plus vite que le loup. Il luit en bleu. Durée et vitesse : nœud Round.
 - Capture : deux villageois maintiennent F 2 s près du loup assommé, dont un avec la corde en main.
 - Sur les cartes sans rondes, les villageois gagnent aussi s'il en reste un après 2 min 30.
 

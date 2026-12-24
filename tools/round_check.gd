@@ -186,6 +186,7 @@ func _hits() -> void:
 		await _on(_wolf, "stand", [Vector3(-2, 0.05, 1.5), test[1]])
 		await _on(_a, "stand", [Vector3(-2 + test[0], 0.05, 1.5), Vector3.LEFT])
 		await _wait(_lag + 0.8)
+		_g.respite.clear() # chaque coup est jugé seul
 		await _on(_wolf, "strike", [test[1]])
 		await _wait(_lag)
 		_expect("%s : PV" % test[3], await _everywhere("hp_seen"), {_a: test[2], _b: 3})
@@ -193,6 +194,7 @@ func _hits() -> void:
 	await _on(_wolf, "stand", [Vector3(-14.7, 0.05, -9), Vector3.RIGHT])
 	await _on(_a, "stand", [Vector3(-13.4, 0.05, -9), Vector3.LEFT])
 	await _wait(_lag + 0.8)
+	_g.respite.clear()
 	await _on(_wolf, "strike", [Vector3.RIGHT])
 	await _wait(_lag)
 	_expect("À travers un mur : PV", _g.hp[_a], 2)
@@ -200,16 +202,45 @@ func _hits() -> void:
 	await _on(_wolf, "stand", [Vector3(-2, 0.05, 1.5), Vector3.RIGHT])
 	await _on(_a, "stand", [Vector3(-0.8, 0.05, 1.5), Vector3.LEFT])
 	await _wait(_lag + 0.8)
+	_g.respite.clear()
 	_on(_wolf, "strike", [Vector3.RIGHT])
 	await _wait(0.25)
+	_g.respite.clear()
 	_on(_wolf, "strike", [Vector3.RIGHT])
 	await _wait(_lag + 0.2)
 	_expect("Deux clics rapides, un seul coup : PV", _g.hp[_a], 1)
+	await _respite()
 	await _on(_wolf, "stand", [_meters_near("Lanterne"), Vector3.RIGHT])
 	await _wait(_lag)
 	await _on(_wolf, "force_grab", [_prop("Lanterne").id])
 	await _wait(_lag)
 	_expect("Le loup ne peut rien porter", _s.held_by(_s.players[_wolf]) == null, true)
+
+
+## Touché, il ne peut pas être refrappé pendant 3 s et court plus vite, sur son écran aussi.
+func _respite() -> void:
+	for id: int in [_a, _b]:
+		_g.hp[id] = 3
+		_g.respite.clear()
+		var hits: Array[int] = []
+		for pause: float in [0.8, 1.2, _g.respite_time]:
+			await _on(_wolf, "stand", [Vector3(-2, 0.05, 1.5), Vector3.RIGHT])
+			await _on(id, "stand", [Vector3(-0.8, 0.05, 1.5), Vector3.LEFT])
+			await _wait(_lag + pause)
+			await _on(_wolf, "strike", [Vector3.RIGHT])
+			await _wait(_lag)
+			hits.append(_g.hp[id])
+		_expect("Coup, coup pendant le répit, coup après : PV", hits, [2, 2, 1])
+		_expect("Il court plus vite pendant le répit", await _on(id, "quickness"), _g.respite_speed)
+		await _wait(_g.respite_time + 0.2)
+		_expect("Puis à sa vitesse normale", await _on(id, "quickness"), 1.0)
+		await _on(id, "stand", [Vector3(-3, 0.05, 5.5), Vector3.RIGHT])
+	_g.hp[_a] = 1
+	_g.hp[_b] = 3
+
+
+func quickness() -> float:
+	return _s.me.speed_factor
 
 
 ## Le villageois passe en courant ; ce que le loup voit à portée doit toucher.
@@ -218,6 +249,7 @@ func _chase() -> void:
 	var agreed := 0
 	for trial: int in 8:
 		_g.hp[_a] = 3
+		_g.respite.clear()
 		await _on(_wolf, "stand", [Vector3(1, 0.05, 3), Vector3.FORWARD])
 		await _on(_a, "stand", [Vector3(-3.5, 0.05, 1.9), Vector3.RIGHT])
 		await _wait(_lag + 0.7)
@@ -298,6 +330,7 @@ func _eliminate() -> void:
 			await _on(_wolf, "stand", [Vector3(-2, 0.05, 1.5), Vector3.RIGHT])
 			await _on(id, "stand", [Vector3(-0.8, 0.05, 1.5), Vector3.LEFT])
 			await _wait(_lag + 0.75)
+			_g.respite.clear()
 			if id == _a and blow == 2:
 				await _on(_a, "force_grab", [_prop("Poule").id])
 				await _wait(_lag)

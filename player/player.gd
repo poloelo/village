@@ -40,6 +40,7 @@ var loaded: bool = false ## porte ou tire un objet lourd
 var is_wolf: bool = false ## rôle et état fixés par la manche
 var dead: bool = false
 var speed_factor: float = 1.0
+var glows: bool = false ## en répit après un coup : une lueur pâle le montre à tous
 var attack_slow: float = 0.5
 var attack_delay: float = 1.0
 var capturing: bool = false ## maintient F près du loup assommé
@@ -300,7 +301,8 @@ func _wanted_direction() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta * 2.5, 0.0)
-	_paint.albedo_color = _tint.lerp(Color(1.0, 0.1, 0.05), _flash)
+	var tint := _tint.lerp(Color(0.35, 0.75, 1.0), 0.55 + 0.35 * sin(Time.get_ticks_msec() * 0.012)) if glows else _tint
+	_paint.albedo_color = tint.lerp(Color(1.0, 0.1, 0.05), _flash)
 	anim.motion.tune(settings)
 	if not simulated:
 		_replay(delta)

@@ -38,7 +38,7 @@ func decide() -> void:
 		ahead = b.player.global_position + forward * 2.0 + forward.cross(Vector3.UP) * 1.6 * signf(sin(b.now * 5.0))
 	if distance > 0.9 or b.is_other_level(spot):
 		b.go_to(ahead, true)
-	if distance < b.session.game.attack_reach * _reach_guess and not b.is_other_level(spot) and b.off_target(spot) < 30.0 and b.now >= _next_strike:
+	if distance < b.session.game.attack_reach * _reach_guess and not b.is_other_level(spot) and b.off_target(spot) < 30.0 and not b.session.game.in_respite(b.people.find_key(prey)) and b.now >= _next_strike:
 		b.player.intent.strike = true
 		_next_strike = b.now + b.session.game.attack_delay + randf() * b.profile.strike_pause
 		_reach_guess = clampf(randfn(0.95, 0.08), 0.7, 1.1) # il juge mal la distance
@@ -76,7 +76,7 @@ func _choose_prey() -> Bot.Sight:
 		var age := b.now - sight.time
 		if b.session.game.hp.get(id, 0) <= 0 or age > 6.0: # les PV sont affichés à l'écran
 			continue
-		var score := b.flat_distance(sight.at) + age * 3.0
+		var score := b.flat_distance(sight.at) + age * 3.0 + (6.0 if b.session.game.in_respite(id) else 0.0) # la lueur se voit
 		if score < best_score:
 			best_score = score
 			best = sight
