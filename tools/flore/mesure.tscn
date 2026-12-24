@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/flore/mesure.gd" id="1"]
+
+[node name="Mesure" type="Node"]
+script = ExtResource("1")

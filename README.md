@@ -57,6 +57,10 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - Combien de fois les villageois se croisent : `godot --headless --path . --script res://tools/mapgen_meet.gd -- --seeds 52,63 --games 200`
 - Les bots marchent, travaillent et fuient sur cette carte, sans sauter ni grimper.
 
+## Végétation (en cours)
+État des lieux, défauts et proposition : `docs/vegetation/INVENTAIRE.md`. À ouvrir puis F6 : `tools/flore/planche.tscn` (planche contact),
+`tools/flore/mesure.tscn` (images par seconde dans quatre biomes).
+
 ## Règles
 - Rondes (`carte.tscn` seulement) : deux par villageois, tirées pour tout le village. Trois étapes chacune : aller au lieu indiqué,
   les mains vides, et maintenir F 8 s. La ronde d'un mort revient aux autres, là où elle en était. Toutes faites, les villageois gagnent ;
