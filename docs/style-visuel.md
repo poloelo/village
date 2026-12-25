@@ -1,7 +1,8 @@
 # Village : style visuel
 
-Il n'existe pas encore de charte validée pour ce jeu. Cette fiche réunit ce que Paul a dit, ce que montre
-le prototype au 23 décembre 2026, et des pistes. Ne pas présenter une piste comme une décision.
+La direction est donnée par Paul (ci-dessous). Le look D, « peint en pixels », la met en œuvre dans `carte_rendu.tscn`.
+Cette fiche réunit ce que Paul a dit, ce que montre le prototype au 25 décembre 2026, et des pistes.
+Ne pas présenter une piste comme une décision.
 
 ## Voulu par Paul
 
@@ -9,6 +10,17 @@ le prototype au 23 décembre 2026, et des pistes. Ne pas présenter une piste co
 - **Lieu :** un village forestier sombre, généré aléatoirement.
 - **Réactions :** chaque geste a une réponse visible dans le monde (rebond, recul, étincelle, bruit), jamais un
   message « impossible ».
+
+- **Monde (25 décembre 2026) :** un style années PS2, textures peintes à la main dans l'esprit de World of Warcraft période
+  classique. L'ambiance de Dredge : un jour calme et coloré, une nuit inquiétante. Sombre mais joli, couleurs franches :
+  pas tout en marron et vert terne, et pas trop sérieux.
+- **Lumière :** elle protège, mais elle révèle. La nuit fait peur et reste lisible : on voit les lanternes, le feu de la
+  place, et les silhouettes qui passent devant. La portée d'une lanterne est claire à l'écran : c'est une règle du jeu.
+- **Pixels (25 décembre 2026) :** l'image et les textures elles-mêmes sont en pixels, « un bon entre-deux, pas trop dégueu et
+  pas trop réaliste ». Aimés : les arbres en pixels, l'eau et son écume en pixels, animées.
+- **Herbe :** duveteuse, en touffes pleines, posée dans le sens de la pente. Pas de brins effilochés ni de plans visibles.
+- **Lisibilité :** un personnage se lit à 30 m le jour, et en silhouette devant une lumière la nuit.
+- **Avant cela, sur la végétation et les maisons :** Team Fortress modernisé, réaliste mais peint, jamais « lollipop ».
 
 ## Ce qui existe
 
@@ -18,7 +30,9 @@ le prototype au 23 décembre 2026, et des pistes. Ne pas présenter une piste co
 | Loup (`perso.glb`) | Ancien villageois low poly, 1 256 triangles, texture pixel de 256 × 256, filtre au plus proche, teinté en rouge. Pas encore de vrai modèle de loup. |
 | Décor (`main.tscn`) | Formes simples en couleurs unies, plein jour, ciel bleu. Décor de test, pas une direction artistique. |
 | Village et forêt (`village.tscn`) | Maisons, arbres et textures de `decor/`. |
-| Carte générée (`carte.tscn`) | En cours : terrain, falaises, forêt, passerelles ; roches provisoires, pas de bâtiments. |
+| Carte générée (`carte.tscn`) | Terrain, falaises, forêt, passerelles, bâtiments ; roches du mont provisoires. |
+| Carte décorée (`carte_decoree.tscn`) | La même, habillée : sous-bois, objets de village. |
+| Essais de rendu (`carte_rendu.tscn`) | Look D (peint en pixels), et trois autres pour comparer ; l'heure réglable, panneau F4. |
 | Objets (`props/`) | Formes simples en couleurs unies. |
 | Interface | Texte blanc à contour sombre, presque rien à l'écran. |
 
@@ -42,8 +56,7 @@ pour un nouveau personnage, sauf demande contraire de Paul.
 
 ## À décider par Paul
 
-- [ ] Ambiance : tendue et flippante, ou chaotique et drôle ?
-- [ ] Rendu : textures peintes et lisses comme le corps des joueurs, ou pixel art low poly comme le loup actuel ?
-- [ ] Couleurs du jour et de la nuit
+- [ ] Valider le look D et la taille de ses pixels (voir `docs/rendu/`)
+- [ ] Le loup, qui reste en pixel art low poly à côté d'un monde peint
 - [ ] La charte du jeu « Royaume » (low poly rétro, textures pixel, couleurs terreuses) s'applique-t-elle ici ?
       Tant que Paul n'a pas répondu : non.

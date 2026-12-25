@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://rendu/shaders/duvet.gdshader" id="1_62d01"]
+[ext_resource type="Texture2D" path="res://decor/flore/duvet/duvet_5.png" id="2_a883o"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_62d01")
+shader_parameter/vent = null
+shader_parameter/vitesse = null
+shader_parameter/portee = 34.0
+shader_parameter/passants = null
+shader_parameter/nombre_passants = null
+shader_parameter/dessin = ExtResource("2_a883o")
+shader_parameter/pied = Color(0.21176471, 0.24705882, 0.16470589, 1)
+shader_parameter/coeur = Color(0.21176471, 0.2901961, 0.23137255, 1)
+shader_parameter/pointe = Color(0.34509805, 0.42745098, 0.32156864, 1)
+shader_parameter/fleur_a = Color(0.6392157, 0.5803922, 0.3529412, 1)
+shader_parameter/fleur_b = Color(0.6392157, 0.5803922, 0.3529412, 1)

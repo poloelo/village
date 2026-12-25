@@ -27,6 +27,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
 - `carte.tscn` (l'ouvrir puis F6) : la carte générée, en cours. F2 : panneau de réglages. Valeurs enregistrées : `carte_reglages.tres`.
   Voir « Carte générée » plus bas. `village.tscn` reste la carte de référence tant que celle-ci n'est pas validée.
 - `carte_decoree.tscn` (l'ouvrir puis F6) : la même carte générée, habillée, graine 2096. Réglages : `carte_decoree_reglages.tres`. Voir « Décor » plus bas.
+- `carte_rendu.tscn` (l'ouvrir puis F6) : la carte décorée avec le nouveau rendu : heures du jour, brume, pixels. F4 : le panneau. Voir « Rendu » plus bas.
 - `decor/` : textures, arbres et maisons, à glisser dans une scène. Les PNG de `decor/textures/` se repeignent à la main.
 - Les fichiers de départ (Blender, Cascadeur, Mixamo) ne sont pas dans le projet : ils sont sur le PC de Paul, `Bureau/projet village`.
 - `tools/village/` : fabrique tout cela (`layout.gd` est le plan). Relancer `build.gd` écrase `village.tscn`.
@@ -69,8 +70,10 @@ Style visé : réaliste mais peint, à la Valve, vert éteint. À voir dans `too
 Herbes et sols des cinq milieux : `tools/flore/herbes.tscn`. L'herbe se couche au passage avec `decor/flore/grass_bend.gd` (`follow(personnage, rayon)`),
 les sols se mélangent dans `decor/flore/sols.gdshader`.
 Feuillus : `FloreMaker.broadleaf(hauteur, tronc nu, envergure, branches)` dans `tools/flore/flore_maker.gd`, avec de vrais rameaux au bout des branches.
-Sur la carte, `tools/flore/fabrique.gd` fabrique les arbres (complet, `_moyen` de loin, `_loin` en silhouette), les touffes et leurs matières dans
-`decor/flore/` ; `mapgen/map_grass.gd` sème l'herbe de chaque milieu à 46 m autour du joueur. Lumière et brume : nœuds `Soleil` et `Ambiance` de `carte.tscn`.
+Sur la carte, `tools/flore/fabrique.gd` fabrique les arbres (complet, `_moyen` de loin, `_loin` en silhouette), leurs matières dans
+`decor/flore/` ; `mapgen/map_grass.gd` sème l'herbe de chaque milieu à 46 m autour du joueur, inclinée selon la pente.
+Touffes : `decor/flore/duvet/`, dessinées par `python3 tools/flore/duvet.py`, mises en forme (tailles et couleurs en tête) par `tools/flore/duvet_maker.gd`.
+Les anciennes, en brins fins, restent dans `decor/flore/herbes/` (`HERBS`, dans `map_grass.gd`). Lumière et brume : nœuds `Soleil` et `Ambiance` de `carte.tscn`.
 Images refaites par `python3 tools/flore/ambiance.py` (couleurs et grosseur du pinceau en tête), photos citées dans `docs/vegetation/SOURCES.md`.
 Premiers essais, pixelisés et écartés : `tools/flore/essais.tscn`.
 
@@ -83,6 +86,16 @@ Premiers essais, pixelisés et écartés : `tools/flore/essais.tscn`.
 - Plantes et bois mort : `decor/flore/sous_bois/`, faits par `tools/flore/sous_bois.gd` ; leurs images sont dessinées par `python3 tools/flore/sous_bois.py`.
   Relancer ces outils écrase les modèles.
 - Contrôle : `godot --headless --path . --script res://tools/mapgen_check.gd -- --seeds 2096 --settings res://carte_decoree_reglages.tres --decorated`
+
+## Rendu
+`carte_rendu.tscn` s'ouvre sur un point de vue fixe. **F4** : look, moment ou heure, points de vue, « Jouer » pour revenir au menu, curseurs,
+enregistrement, comparaison avant / après, mesure des images par seconde. Captures : `docs/rendu/`.
+- Un look = un fichier de `rendu/looks/` (`Look` : la peinture ; quatre `Mood` : aube, jour, crépuscule, nuit). `WorldLight` fond d'un moment à l'autre selon l'heure.
+  Quatre looks : A peint et brumeux, B PS2, C conte sombre, D peint en pixels (celui de départ).
+- Pixels : « Pixels de texture par mètre » (la même taille sur tout le décor) et « Lignes d'image » (0 : toutes).
+- Les shaders de `rendu/shaders/` remplacent ceux du décor le temps de la partie (`WorldMaterials`) : aucun fichier du décor n'est modifié, « Avant » remet tout.
+- `SquareFires` : feu et torches de la place. Trois lanternes (ponton, mine, forêt) sont ajoutées par `LookViews`, pour juger la nuit.
+- L'heure ne vient pas encore de la partie : « Le temps passe » fait défiler un jour en 2 minutes. Cloche, réserve et niveaux de qualité : à faire.
 
 ## Règles
 - Rondes (`carte.tscn` seulement) : deux par villageois, tirées pour tout le village. Trois étapes chacune : aller au lieu indiqué,

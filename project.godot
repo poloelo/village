@@ -39,3 +39,58 @@ common/physics_interpolation=true
 [rendering]
 
 anti_aliasing/quality/msaa_3d=1
+
+[shader_globals]
+
+rendu_paliers={
+"type": "float",
+"value": 0.0
+}
+rendu_fondu={
+"type": "float",
+"value": 0.5
+}
+rendu_pixels={
+"type": "float",
+"value": 0.0
+}
+rendu_sol={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+rendu_feuille={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+rendu_lueur={
+"type": "float",
+"value": 0.35
+}
+rendu_soleil={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+rendu_brume_proche={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+rendu_brume_loin={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+rendu_brume_soleil={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+rendu_brume_mesure={
+"type": "vec4",
+"value": Vector4(8, 60, 0, 1)
+}
+rendu_creux={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+rendu_creux_mesure={
+"type": "vec4",
+"value": Vector4(-12, 4, 0, 0)
+}

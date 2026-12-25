@@ -7,7 +7,7 @@ const SIDE: float = 12.0 ## m, un carré
 const REACH: float = 46.0 ## m, la plus haute herbe disparaît là (voir `portee` dans les matières)
 const HIGH: float = 45.0 ## m : caméra plus haute que ça, vue d'ensemble, pas d'herbe
 const TASKS: int = 3 ## carrés semés à la fois
-const HERBS: String = "res://decor/flore/herbes/herbe_%d.res"
+const HERBS: String = "res://decor/flore/duvet/duvet_%d.res"
 const TALL_FROM: Array[float] = [0.02, 0.02, 0.0, 0.02, -0.05, 0.02, -1.0, -0.02] ## plaques : plus c'est haut, plus elles sont rares
 ## Par milieu : [herbe, touffes par m², taille]. 0 et 1 sous-bois, 2 et 3 prairie, 4 massettes, 5 forêt profonde, 6 et 7 tapis
 const SOWN: Dictionary[int, Array] = {
@@ -167,7 +167,7 @@ func _sow(home: Vector2i) -> void:
 			if pick < 0.0:
 				var spot := _spot(x, z, kind[0])
 				if spot.w > 0.0:
-					_add(rows, kind[0], spot, turn, kind[2] * spot.w * lerpf(0.75, 1.15, luck))
+					_add(rows, kind[0], spot, _lean(x, z), turn, kind[2] * spot.w * lerpf(0.75, 1.15, luck))
 				break
 	_lock.lock()
 	_sown[home] = rows
@@ -190,10 +190,16 @@ func _spot(x: float, z: float, herb: int) -> Vector4:
 	if y < maxf(_levels[cell], shape.river_top[i]) + (-0.4 if herb == REEDS else 0.04) or shape.river_gap[i] < 0.4:
 		return Vector4.ZERO
 	var trampled := 1.0 if herb >= 6 else lerpf(0.35, 1.0, smoothstep(0.6, 3.6, shape.site_gap[i])) # rase au pied des maisons
-	return Vector4(x, y - 0.03, z, clampf(0.75 + maxf(lush, 0.0) * 0.8 + gap * 0.1, 0.6, 1.15) * trampled)
+	return Vector4(x, y - 0.05, z, clampf(0.75 + maxf(lush, 0.0) * 0.8 + gap * 0.1, 0.6, 1.15) * trampled)
 
 
-static func _add(rows: Array[PackedFloat32Array], herb: int, spot: Vector4, turn: float, size: float) -> void:
-	var c := cos(turn) * size
-	var s := sin(turn) * size
-	rows[herb].append_array([c, 0.0, s, spot.x, 0.0, size, 0.0, spot.y, -s, 0.0, c, spot.z])
+## La pente sous la touffe, mesurée sur sa largeur. L'herbe pousse un peu vers le ciel : elle ne suit pas tout à fait.
+func _lean(x: float, z: float) -> Vector3:
+	const HALF: float = 0.35
+	var up := Vector3(shape.ground(x - HALF, z) - shape.ground(x + HALF, z), HALF * 2.0, shape.ground(x, z - HALF) - shape.ground(x, z + HALF))
+	return up.normalized().slerp(Vector3.UP, 0.1)
+
+
+static func _add(rows: Array[PackedFloat32Array], herb: int, spot: Vector4, up: Vector3, turn: float, size: float) -> void:
+	var b := (Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, turn)).scaled_local(Vector3.ONE * size)
+	rows[herb].append_array([b.x.x, b.y.x, b.z.x, spot.x, b.x.y, b.y.y, b.z.y, spot.y, b.x.z, b.y.z, b.z.z, spot.z])
