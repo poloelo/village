@@ -25,6 +25,8 @@ func _run() -> void:
 	var scenes := Session.arg("scenes", "sol,murs,toits,hasard")
 	if scenes.contains("sol"):
 		await _ground()
+		await _crouch()
+		await _sprint()
 		await _reactive()
 	if scenes.contains("murs"):
 		await _walls()
@@ -159,6 +161,89 @@ func _reactive() -> void:
 		await _wait(0.8)
 
 
+## Accroupi tant que Ctrl est tenu ; en courant, Ctrl glisse toujours, puis il reste accroupi.
+func _sprint() -> void:
+	var set_up := _s.settings
+	_put(Vector3(1, 0.02, 41), Vector3.FORWARD)
+	await _wait(0.4)
+	_hold([KEY_W])
+	await _wait(0.1)
+	_release()
+	await _wait(0.05)
+	_hold([KEY_W])
+	await _wait(1.0)
+	_expect("Avancer deux fois : %.2f m/s, endurance %.2f" % [_speed(), _s.me.stamina], absf(_speed() - set_up.sprint_speed) < 0.1 and _s.me.stamina < 0.85 and _s.me.stamina > 0.65)
+	_release()
+	await _wait(0.5)
+	_put(Vector3(1, 0.02, 41), Vector3.FORWARD)
+	await _wait(0.3)
+	_hold([KEY_W])
+	await _wait(0.1)
+	_release()
+	await _wait(0.05)
+	_hold([KEY_W])
+	await _wait(0.2)
+	_s.me.stamina = 0.05
+	await _wait(1.0)
+	_expect("Endurance vidée : %.2f m/s" % _speed(), absf(_speed() - set_up.run_speed) < 0.1 and _s.me.is_winded())
+	_release()
+	await _wait(Player.BREATH + set_up.sprint_rest * (Player.SECOND_WIND + 0.05))
+	_expect("Après une pause : endurance %.2f" % _s.me.stamina, _s.me.stamina > Player.SECOND_WIND and not _s.me.is_winded())
+	_put(Vector3(1, 0.02, 41), Vector3.FORWARD)
+	await _wait(0.3)
+	_hold([KEY_W])
+	await _wait(0.8)
+	_expect("Avancer une fois : marche à %.2f m/s" % _speed(), absf(_speed() - set_up.walk_speed) < 0.1)
+	_release()
+	await _wait(0.4)
+
+
+func _crouch() -> void:
+	_put(Vector3(0, 0.02, 17), Vector3.FORWARD)
+	await _wait(0.3)
+	_key(KEY_CTRL, true)
+	await _wait(0.4)
+	var still := _s.me.anim.state
+	_hold([KEY_W])
+	await _wait(0.6)
+	_expect("Ctrl : %s, puis %s à %.2f m/s" % [still, _s.me.anim.state, _speed()], still == &"CrouchIdle" and _s.me.anim.state == &"CrouchMove" and absf(_speed() - Player.CROUCH_SPEED) < 0.05)
+	_key(KEY_CTRL, false)
+	await _wait(0.4)
+	_expect("Ctrl relâché : debout (%s)" % _s.me.anim.state, _s.me.anim.state == &"Move")
+	_release()
+	await _wait(0.4)
+	_put(Vector3(0, 0.02, 17), Vector3.FORWARD)
+	await _wait(0.2)
+	_hold([KEY_SHIFT, KEY_W])
+	await _wait(0.6)
+	var slides: int = _m.done.get(&"SLIDE", 0)
+	_key(KEY_CTRL, true)
+	await _wait(_s.settings.slide_time + 0.4)
+	_expect("Ctrl en courant : %d glissade, puis %s" % [_m.done.get(&"SLIDE", 0) - slides, _s.me.anim.state], _m.done.get(&"SLIDE", 0) == slides + 1 and _s.me.anim.state == &"CrouchMove")
+	_key(KEY_CTRL, false)
+	_release()
+	await _wait(0.5)
+
+
+## Plus grand déplacement d'une main ou d'un pied pendant qu'il tient le mur, en m.
+var _grip_from: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
+var _grip_slip: float = 0.0
+var _grip_count: int = 0
+
+func _probe_grips(_delta: float) -> void:
+	var grip := _s.me.anim.motion.grip
+	var skeleton := _s.me.anim.motion._skeleton
+	for k: int in 4:
+		if not grip._holding[k] or grip.weight < 1.0:
+			_grip_from[k] = Vector3.INF
+			continue
+		var at := skeleton.get_global_transform_interpolated() * skeleton.get_bone_global_pose(grip._bones[k][2]).origin
+		if _grip_from[k] == Vector3.INF:
+			_grip_from[k] = at
+			_grip_count += 1
+		_grip_slip = maxf(_grip_slip, at.distance_to(_grip_from[k]))
+
+
 func _time_to_floor() -> float:
 	var v := _s.me.velocity.y
 	var h := maxf(_s.me.global_position.y, 0.0)
@@ -169,6 +254,7 @@ func _time_to_floor() -> float:
 
 func _walls() -> void:
 	# Escalade seule sur la tour de 6,5 m : pas assez pour atteindre le haut.
+	_s.me.anim.motion._skeleton.add_child(PoseStep.make("MesurePrises", _probe_grips))
 	_put(Vector3(5.2, 0.02, 30), Vector3.LEFT)
 	await _wait(0.2)
 	_hold([KEY_SHIFT, KEY_W])
@@ -184,6 +270,7 @@ func _walls() -> void:
 			await _photo("escalade")
 	_release()
 	_expect("Escalade : %.2f s, pieds au plus haut %.2f m, retombé à %.2f m" % [frames / 60.0, _top, _s.me.global_position.y], absf(frames / 60.0 - 1.2) < 0.05 and _s.me.global_position.y < 0.1)
+	_expect("  %d prises, la pire glisse de %.1f cm" % [_grip_count, _grip_slip * 100.0], _grip_count >= 4 and _grip_slip < 0.04)
 	# Les deux murs face à face, en sautant de l'un à l'autre.
 	_put(Vector3(-0.5, 0.02, 30), Vector3.LEFT) # le mur mince d'abord, la tour ensuite
 	await _wait(0.5)
@@ -372,7 +459,7 @@ func _hands() -> void:
 		_put(Vector3(0, 0.02, 17), Vector3.FORWARD)
 		prop.put(_s.me.hold_point())
 		prop.set_holder(_s.me)
-		await _wait(0.8)
+		await _wait(1.6) # le temps de se relever
 		var still := prop.global_position.distance_to(_s.me.anim.hands())
 		await _photo("porter_" + title)
 		_hold([KEY_SHIFT, KEY_W])

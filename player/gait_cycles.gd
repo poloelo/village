@@ -6,7 +6,9 @@ extends RefCounted
 ## autres de combien le décaler pour qu'il recule à vitesse constante. Une seule mesure par corps.
 
 const LIBRARY: StringName = &"cycles"
-const FORWARD: Array[StringName] = [&"Walk", &"Run", &"MocapDash", &"CarryWalk", &"CarryRun", &"HeavyWalk", &"WolfWalk", &"WolfRun"]
+const FORWARD: Array[StringName] = [&"Walk", &"Run", &"JogForward", &"RunForward", &"CrouchedWalk", &"CarryWalk", &"CarryRun", &"HeavyWalk", &"WolfWalk", &"WolfRun"]
+## Cycles lus ailleurs que dans le .glb du corps : [nom du cycle, clip].
+const ELSEWHERE: Dictionary[StringName, StringName] = {&"JogForward": &"mixamo/JogForward", &"RunForward": &"mixamo/RunForward", &"CrouchedWalk": &"mixamo/CrouchedWalk"}
 const AROUND: Dictionary[StringName, Vector3] = {
 	&"MocapWalkBack": Vector3.BACK * -1.0, &"MocapWalkLeft": Vector3.RIGHT, &"MocapWalkRight": Vector3.LEFT}
 ## Biais fabriqués en mélangeant deux cycles : mesurés eux aussi, car leur foulée n'est pas la moyenne des deux.
@@ -20,10 +22,12 @@ const TURNED: Dictionary[StringName, Array] = {
 ## Marches capturées, trop accroupies pour nos corps : le bassin remonte jusqu'à ce que la jambe d'appui soit
 ## presque tendue. Part de la jambe utilisée au plus long ; 0,996 laisse 10° au genou.
 const UPRIGHT: Dictionary[StringName, float] = {&"Walk": 0.996, &"MocapWalkBack": 0.98, &"MocapWalkLeft": 0.98, &"MocapWalkRight": 0.98,
-	&"Run": 0.95, &"MocapDash": 0.95}
+	&"Run": 0.95}
 ## Dans ces mêmes clips, le pied posé pique du nez, orteils sous le sol : degrés à relever.
 const TOES: Dictionary[StringName, float] = {&"Walk": 15.0, &"MocapWalkBack": 15.0, &"MocapWalkLeft": 15.0, &"MocapWalkRight": 15.0,
-	&"Run": 16.0, &"MocapDash": 13.0}
+	&"Run": 16.0}
+## Le pied prend la vitesse du sol avant de le toucher, au lieu de racler : part du temps en l'air où ça commence et finit.
+const LANDING: Dictionary[StringName, Vector2] = {&"JogForward": Vector2(0.68, 0.93), &"RunForward": Vector2(0.68, 0.93)}
 const MAX_LIFT: float = 0.14 ## m
 const LEGS: Array[String] = ["Left", "Right"]
 const SAMPLES: int = 60 ## images par cycle
@@ -80,7 +84,7 @@ func _measure(model: Node3D) -> void:
 			if not _bones.has(link):
 				_bones.append(link)
 	for clip: StringName in FORWARD + AROUND.keys():
-		if _player.has_animation(clip):
+		if _player.has_animation(ELSEWHERE.get(clip, clip)):
 			_add_cycle(clip, way(clip))
 	for clip: StringName in DIAGONALS:
 		if DIAGONALS[clip].all(func(part: StringName) -> bool: return stride.has(part)):
@@ -185,7 +189,7 @@ func _stances(track: Array[PackedVector3Array], toward: Vector3) -> Array[Vector
 # --- Fabrication d'un cycle ----------------------------------------------
 
 func _add_cycle(clip: StringName, toward: Vector3) -> void:
-	var source := _player.get_animation(clip)
+	var source := _player.get_animation(ELSEWHERE.get(clip, clip))
 	var tracks := _tracks(source)
 	var total := source.length
 	var count := int(clampf(total * 90.0, 60.0, 200.0))
@@ -255,6 +259,7 @@ func _add_cycle(clip: StringName, toward: Vector3) -> void:
 					cycle.position_track_insert_key(track, phase, pose.origin)
 				else:
 					cycle.rotation_track_insert_key(track, phase, pose.basis.get_rotation_quaternion())
+	_center_hips(cycle, clip)
 	if UPRIGHT.has(clip) and _player.has_animation(&"MocapWalkBack"): # pas le loup
 		for side: String in LEGS: # après la recherche des appuis, qui lit le clip d'origine
 			_raise_toes(cycle, side + "Foot", TOES[clip])
@@ -263,6 +268,24 @@ func _add_cycle(clip: StringName, toward: Vector3) -> void:
 	_ends[clip] = ends
 	length[clip] = time
 	library.add_animation(clip, cycle)
+
+
+## Chaque clip porte le bassin plus ou moins en avant : sans ce recentrage, le corps entier avance
+## ou recule de plusieurs centimètres en changeant d'allure.
+func _center_hips(cycle: Animation, clip: StringName) -> void:
+	var hips := _skeleton.find_bone("Hips")
+	var track := _tracks(cycle)[hips].x
+	if track < 0:
+		return
+	var above := _skeleton.get_bone_global_rest(_skeleton.get_bone_parent(hips))
+	var mean := Vector3.ZERO
+	for k: int in SAMPLES:
+		mean += above * cycle.position_track_interpolate(track, float(k) / SAMPLES) / SAMPLES
+	var gap := (mean - _skeleton.get_bone_global_rest(hips).origin) * Vector3(1, 0, 1)
+	if OS.get_cmdline_user_args().has("--cycles"):
+		print("%s : bassin recentré de %.0f cm de côté, %.0f cm en avant" % [clip, -gap.x * 100.0, -gap.z * 100.0])
+	for key: int in cycle.track_get_key_count(track):
+		cycle.track_set_key_value(track, key, (cycle.track_get_key_value(track, key) as Vector3) - above.basis.inverse() * gap)
 
 
 ## Foulée prélevée dans un clip plus long : sa fin rejoint en douceur ce qui précède son début.
@@ -425,6 +448,12 @@ func _add_contacts(cycle: Animation, clip: StringName, toward: Vector3, starts: 
 				var next := fixes[0] - middle
 				next.y = -height.call(first)
 				fix = fix.lerp(next, smoothstep(0.0, 1.0, part))
+				if LANDING.has(clip):
+					var ahead := func(at: int) -> float:
+						var points: PackedVector3Array = feet[at % SAMPLES][foot]
+						return (points[0].z + points[1].z) * 0.5
+					var goal_z: float = ahead.call(first) + next.z + stride[clip] * (SAMPLES - step) / SAMPLES
+					fix.z = lerpf(fix.z, goal_z - ahead.call(k), smoothstep(LANDING[clip].x, LANDING[clip].y, part))
 				fix.y = maxf(fix.y, CLEAR * pow(sin(PI * part), 0.35) - height.call(k))
 			tall = maxf(tall, absf(fix.y))
 			cycle.track_insert_key(shift, float(k) / SAMPLES, fix)

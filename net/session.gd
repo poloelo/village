@@ -67,7 +67,7 @@ func _ready() -> void:
 	elif arg("solo") != "":
 		solo.start(int(arg("solo")) as Solo.Kind, int(arg("level", "1")))
 	if arg("check") != "":
-		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check", "mouvements": "move_check", "ressenti": "feel_check", "corps": "body_check", "gestes": "work_check", "visee": "aim_check", "marche": "walk_check", "village": "village_check", "carte": "map_net_check"}.get(arg("part"), "net_check")).new()
+		var check: Node = load("res://tools/%s.gd" % {"manche": "round_check", "bots": "bot_check", "solo": "solo_check", "mouvements": "move_check", "ressenti": "feel_check", "corps": "body_check", "gestes": "work_check", "visee": "aim_check", "marche": "walk_check", "village": "village_check", "carte": "map_net_check", "virages": "turn_check", "tremble": "shake_check"}.get(arg("part"), "net_check")).new()
 		check.name = "Check"
 		add_child(check)
 
@@ -244,7 +244,6 @@ func _on_grab(player: Player) -> void:
 
 func _on_throw(direction: Vector3, power: float, player: Player) -> void:
 	if held_by(player) != null:
-		player.play_throw()
 		_release(player, direction, power)
 
 
@@ -378,6 +377,7 @@ func _physics_process(delta: float) -> void:
 		if player.simulated:
 			player.target = null if player.is_wolf or player.is_down() else find_target(player)
 		player.carrying = held != null
+		player.held = held
 		player.loaded = held != null and (held.lourd or (held.est_corde and held.end_a != null and held.end_a.lourd) or _tows_heavy(held))
 	if me != null:
 		me.watched = _someone_to_watch()

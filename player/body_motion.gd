@@ -7,10 +7,14 @@ extends Node
 ## soit 7 cm de glisse à 4 m/s.
 
 const TITLE: String = "Appuis" ## nom du nœud, visé par les pistes de GaitCycles
-const MAX_SLIP: float = 0.3 ## m, plus grand écart rattrapé par la jambe
+const MAX_SLIP: float = 0.16 ## m, rayon autour de sa place normale où un pied peut rester ; au bord, il se lève
+const CATCH_TIME: float = 0.14 ## s, petit pas de rattrapage
+const CATCH_HIGH: float = 0.07 ## m
 const RELEASE: float = 14.0 ## par s, retour du pied à l'animation une fois en l'air
 const TELEPORT: float = 1.0 ## m en une image : on repart de zéro
 const REACH: float = 0.998 ## part de la jambe tendue à ne pas dépasser
+const SOFT: float = 0.02 ## part de la jambe : le genou se tend en douceur au lieu de claquer
+const DROP_SPEED: float = 22.0 ## vivacité du bassin quand il descend ou remonte ; jamais d'un coup
 const MAX_DROP: float = 0.08 ## m, le bassin descend un peu quand la jambe est trop courte
 const CALM: float = 0.25 ## s pour que les ressorts oublient une vitesse constante
 const SENSE: float = 0.35 ## part des à-coups du déplacement transmise aux ressorts
@@ -25,16 +29,37 @@ const GAZE: Dictionary[String, float] = {"Neck": 0.35, "Head": 0.75}
 const GAZE_YAW: float = 50.0 ## degrés, de chaque côté
 const GAZE_PITCH: float = 25.0
 const GAZE_LAG: float = 0.12 ## s, retard du regard sur la visée
+## Virages : le pied en l'air se pose déjà tourné vers là où le corps sera au milieu de l'appui.
+const STANCE: float = 0.3 ## part du cycle entre la pose du pied et le milieu de son appui
+const MAX_LEAD: float = 35.0 ## degrés d'avance au plus
+const APART: float = 0.19 ## m, écart de côté gardé entre les chevilles en tournant : les jambes ne se croisent pas
+const WIDER: float = 0.02 ## m, écart de côté permis en plus de celui de l'animation quand un pied se pose : il revient près de l'autre dès le premier pas
+const MAX_YAW: float = 30.0 ## degrés entre un pied posé et l'animation ; au-delà il pivote
+## Petits pas sur place, quand le corps tourne ou vient de s'arrêter.
+const STEP_AT: float = 12.0 ## degrés d'écart qui font lever le pied pendant qu'il tourne
+const SETTLE_AT: float = 7.0 ## degrés, une fois arrêté
+const STEP_TIME: float = 0.22 ## s
+const STEP_HIGH: float = 0.07 ## m
+const LEAN: float = 7.0 ## degrés d'inclinaison du dos dans un virage, au plus
+const TURN_AHEAD: float = 14.0 ## degrés d'avance du buste sur le bassin, au plus
 const HEAD_LENGTH: float = 0.2
 const HAND_LENGTH: float = 0.12
+const MAX_WRIST: float = 60.0 ## degrés, pli du poignet ajouté au plus pour tenir un objet
 
 # Remplis par les pistes des cycles, mélangés par l'AnimationTree ; 0 hors de la marche.
 var left: float = 0.0
 var right: float = 0.0
 var left_shift := Vector3.ZERO
 var right_shift := Vector3.ZERO
+var grips := Vector4.ZERO ## mains puis pieds qui tiennent le mur, rempli par le clip d'escalade
+var grip: WallGrips
+var carried: Prop ## objet dans les mains : elles restent posées dessus
+var carry_time: float = 0.1 ## s pour que les mains le rejoignent
 var twist: float = 0.0 ## angle du bassin dans les pas de côté
 
+var still: bool = false ## immobile, debout : les pieds ne bougent que par petits pas
+var cadence: float = 1.0 ## cycles par seconde
+var spin: float = 0.0 ## rad par s, vitesse à laquelle le corps tourne, lissée
 var untwist: float = 0.0 ## 1 quand les bras ont leur propre pose : le buste reste alors face à la cible
 
 var gaze: float = 0.0 ## 1 quand la tête doit regarder la cible
@@ -47,10 +72,32 @@ var on: bool = true
 var _skeleton: Skeleton3D
 var _soles: Array[Array]
 var _legs: Array[PackedInt32Array] = [] ## [cuisse, tibia, pied]
+var _sides: Array[Vector3] = [] ## axe de côté de chaque pied, dans le repère de son os
 var _hips: int
+var _poses: Array[Transform3D] = [] ## pose animée de l'image d'avant
+var _from: Array[Transform3D] = [] ## pose d'où repart un geste qui en coupe un autre
+var _settle_left: float = 0.0
+var _settle_time: float = 0.1
 var _drop: float = 0.0
+var _drop_speed: float = 0.0
+var _weight: Array[float] = [0.0, 0.0] ## poids porté par chaque pied, lissé
+var _raw_spin: float = 0.0
 var _slip: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] ## décalage rattrapé, dans le monde
 var _down: Array[bool] = [false, false] ## posé à l'image d'avant
+var _yaw: Array[float] = [0.0, 0.0] ## angle ajouté à chaque pied, en radians
+var _heading: Array[float] = [0.0, 0.0] ## orientation de chaque pied à l'image d'avant, dans le monde
+var _lift: Array[float] = [0.0, 0.0] ## m, hauteur du petit pas
+var _catch: Array[float] = [0.0, 0.0] ## s restantes du pas de rattrapage
+var _ankle: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] ## chevilles à l'image d'avant, dans le monde
+var _catch_from: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO] ## cheville et orientation au départ de ce pas, dans le monde
+var _catch_yaw: Array[float] = [0.0, 0.0]
+var _stepping: int = -1 ## pied levé pour un petit pas
+var _stepped: int = 1 ## le dernier à l'avoir fait
+var _step_time: float = 0.0
+var _step_from := Vector3.ZERO ## cheville et orientation au départ du petit pas, dans le monde
+var _step_yaw: float = 0.0
+var _body_yaw: float = 0.0
+var _speed: float = 0.0 ## m/s
 var _last: Array[PackedVector3Array] = [[], []] ## talon et pointe à l'image d'avant, dans le monde
 var _center := Node3D.new() ## avance à la vitesse moyenne : les ressorts ne sentent que ses variations
 var _drift := Vector3.ZERO
@@ -59,6 +106,9 @@ var _fresh: bool = true
 var _limited: Dictionary[int, float] = {}
 var _before: Dictionary[int, Quaternion] = {}
 var _tuned := PackedFloat32Array()
+var _carry: float = 0.0
+var _carry_at := Vector3.ZERO
+var _wrists := Vector3.ZERO
 var _target := Node3D.new() ## point regardé, suit la visée avec un peu de retard
 var _looking := Vector3.ZERO
 var _looks: Array[LookAtModifier3D] = [] ## [cou, tête]
@@ -78,7 +128,12 @@ func _build(torso: float) -> void:
 	_hips = _skeleton.find_bone("Hips")
 	for side: String in GaitCycles.LEGS:
 		_legs.append(PackedInt32Array([_skeleton.find_bone(side + "UpperLeg"), _skeleton.find_bone(side + "LowerLeg"), _skeleton.find_bone(side + "Foot")]))
+		_sides.append(_skeleton.get_bone_global_rest(_legs[-1][2]).basis.inverse() * Vector3.RIGHT)
+	_skeleton.add_child(PoseStep.make("Fondu", _settle))
 	_skeleton.add_child(PoseStep.make("Pieds", _place_feet))
+	grip = WallGrips.new(_skeleton)
+	_skeleton.add_child(PoseStep.make("Prises", func(delta: float) -> void: grip.apply(_skeleton, grips, delta)))
+	_skeleton.add_child(PoseStep.make("Porte", _hold_object))
 	_center.top_level = true
 	_center.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_center)
@@ -176,6 +231,26 @@ func tune(settings: Settings) -> void:
 		hands.set_gravity(k, settings.hand_gravity)
 
 
+## À appeler quand un geste en coupe un autre en plein fondu : l'AnimationTree sauterait à la nouvelle pose.
+func settle(seconds: float) -> void:
+	_from = _poses.duplicate()
+	_settle_time = seconds
+	_settle_left = seconds
+
+
+func _settle(delta: float) -> void:
+	_settle_left = 0.0 if _fresh or _from.is_empty() else maxf(_settle_left - delta, 0.0)
+	var share := smoothstep(0.0, 1.0, 1.0 - _settle_left / _settle_time)
+	_poses.resize(_skeleton.get_bone_count())
+	for bone: int in _poses.size():
+		var pose := _skeleton.get_bone_pose(bone)
+		if _settle_left > 0.0:
+			pose = _from[bone].interpolate_with(pose, share)
+			_skeleton.set_bone_pose_position(bone, pose.origin)
+			_skeleton.set_bone_pose_rotation(bone, pose.basis.get_rotation_quaternion())
+		_poses[bone] = pose
+
+
 func restart() -> void:
 	_fresh = true
 
@@ -191,40 +266,199 @@ func _place_feet(delta: float) -> void:
 		_drift = Vector3.ZERO
 		_center.global_position = _where
 		_slip = [Vector3.ZERO, Vector3.ZERO]
+		_yaw = [0.0, 0.0]
+		_lift = [0.0, 0.0]
+		_catch = [0.0, 0.0]
+		_stepping = -1
+		spin = 0.0
+		_raw_spin = 0.0
+		_drop = 0.0
+		_drop_speed = 0.0
+		_body_yaw = _flat_angle(world.basis.z)
 		_last = [PackedVector3Array(), PackedVector3Array()]
 		head.reset()
 		hands.reset()
+	_speed = lerpf(_speed, ((world.origin - _where) * Vector3(1, 0, 1)).length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 	_follow(world.origin, delta)
+	var body_yaw := _flat_angle(world.basis.z)
+	# Lissé deux fois : la physique avance par à-coups de 1/60 s, l'écran non.
+	_raw_spin = lerpf(_raw_spin, angle_difference(_body_yaw, body_yaw) / maxf(delta, 0.001), 1.0 - exp(-28.0 * delta))
+	spin = lerpf(spin, _raw_spin, 1.0 - exp(-28.0 * delta))
+	_body_yaw = body_yaw
 	var feet: Array[Transform3D] = []
 	for k: int in 2:
 		feet.append(_skeleton.get_bone_global_pose(_legs[k][2]))
 	_face_target()
+	_lean_into_turn()
+	var lead := clampf(spin * STANCE / maxf(cadence, 0.5), -deg_to_rad(MAX_LEAD), deg_to_rad(MAX_LEAD))
+	if still:
+		_small_steps(feet, world, delta)
+	else:
+		_stepping = -1
 	var need := 0.0
+	var apart := feet[0].origin.x - feet[1].origin.x # écart voulu par l'animation
+	if not still:
+		apart += left_shift.x - right_shift.x
 	for k: int in 2:
 		var foot := feet[k]
-		foot.origin += [left_shift, right_shift][k]
+		if not still:
+			foot.origin += [left_shift, right_shift][k]
+		var plain := _foot_angle(k, world.basis * foot.basis) # orientation donnée par l'animation
+		var down: bool = still or [left, right][k] > 0.5
+		# Trop loin de sa place : il se lève et se repose, au lieu d'étirer la jambe ou de traîner.
+		if down and not still and _catch[k] <= 0.0 and _catch[1 - k] <= 0.0 and _down[k] \
+				and (_slip[k].length() > MAX_SLIP * 0.97 or absf(_yaw[k]) > deg_to_rad(MAX_YAW) * 0.97):
+			_catch[k] = CATCH_TIME
+			_catch_from[k] = _ankle[k]
+			_catch_yaw[k] = _heading[k]
+		_catch[k] = maxf(_catch[k] - delta, 0.0) if down and not still else 0.0
+		var catching := _catch[k] > 0.0
+		var moved := smoothstep(0.15, 0.95, 1.0 - _catch[k] / CATCH_TIME) # il se lève d'abord, puis avance
+		if catching:
+			down = false
+			_lift[k] = maxf(_lift[k], sin(PI * (1.0 - _catch[k] / CATCH_TIME)) * CATCH_HIGH)
+		if k == _stepping:
+			down = false
+		elif down and _down[k]:
+			_yaw[k] = clampf(angle_difference(plain, _heading[k]), -deg_to_rad(MAX_YAW), deg_to_rad(MAX_YAW))
+		elif catching:
+			_yaw[k] = angle_difference(plain, lerp_angle(_catch_yaw[k], plain + lead, moved))
+		elif not down:
+			_yaw[k] = lerp_angle(_yaw[k], lead, 1.0 - exp(-RELEASE * delta))
+		foot.basis = Basis(Vector3.UP, _yaw[k]) * foot.basis
+		_heading[k] = plain + _yaw[k]
 		var points := PackedVector3Array([world * (foot * (_soles[k][0] as Vector3)), world * (foot * (_soles[k][1] as Vector3))])
-		var down: bool = [left, right][k] > 0.5
-		if down and _down[k] and not _last[k].is_empty():
+		if k == _stepping:
+			pass # `_small_steps` a déjà choisi sa place
+		elif down and _down[k] and not _last[k].is_empty():
 			var low := 0 if points[0].y + _last[k][0].y < points[1].y + _last[k][1].y else 1
 			_slip[k] = (_slip[k] - (points[low] - _last[k][low]) * Vector3(1, 0, 1)).limit_length(MAX_SLIP)
 		elif not down:
-			_slip[k] *= exp(-RELEASE * delta)
+			# Tourner autour du bassin : le pied tombe là où la hanche sera, pas là où elle est.
+			var ahead := (foot.origin * Vector3(1, 0, 1)).rotated(Vector3.UP, lead) - foot.origin * Vector3(1, 0, 1)
+			var side := 1.0 if k == 0 else -1.0 # la gauche du personnage est +X
+			var other := feet[1 - k].origin.x + (0.0 if k == 1 else (world.basis.inverse() * _slip[1]).x)
+			var gap := side * (foot.origin.x + ahead.x - other)
+			ahead.x += side * maxf(APART - gap, 0.0) * minf(absf(spin), 1.0)
+			ahead.x -= side * maxf(gap - maxf(apart + WIDER, APART), 0.0) * (1.0 - smoothstep(2.0, 3.0, _speed)) # à la marche seulement
+			var goal := world.basis * ahead.limit_length(MAX_SLIP * 0.8)
+			if catching:
+				var now := world * foot.origin
+				_slip[k] = ((_catch_from[k].lerp(now + goal, moved) - now) * Vector3(1, 0, 1)).limit_length(MAX_SLIP * 1.25)
+			else:
+				_slip[k] = _slip[k].lerp(goal, 1.0 - exp(-RELEASE * delta))
 		_down[k] = down
 		_last[k] = points
-		foot.origin += world.basis.inverse() * _slip[k]
+		if k != _stepping:
+			_lift[k] *= exp(-RELEASE * delta)
+		foot.origin += world.basis.inverse() * _slip[k] + Vector3.UP * _lift[k]
+		_ankle[k] = world * foot.origin
 		feet[k] = foot
-		if down:
+		_weight[k] = lerpf(_weight[k], 1.0 if down else 0.0, 1.0 - exp(-20.0 * delta))
+		if _weight[k] > 0.01:
 			var to := foot.origin - _skeleton.get_bone_global_pose(_legs[k][0]).origin
 			var far := Vector2(to.x, to.z).length()
-			need = maxf(need, -to.y - sqrt(maxf(pow(_leg_length(k) * REACH, 2.0) - far * far, 0.0)))
-	_drop = clampf(maxf(need, _drop * exp(-10.0 * delta)), 0.0, MAX_DROP)
+			need = maxf(need, _weight[k] * (-to.y - sqrt(maxf(pow(_leg_length(k) * REACH, 2.0) - far * far, 0.0))))
+	# Ressort sans rebond : le bassin accélère et freine, il ne saute pas.
+	var left_over := _drop - minf(need, MAX_DROP)
+	var push := (_drop_speed + DROP_SPEED * left_over) * delta
+	var fade := exp(-DROP_SPEED * delta)
+	_drop_speed = (_drop_speed - DROP_SPEED * push) * fade
+	_drop = clampf(minf(need, MAX_DROP) + (left_over + push) * fade, 0.0, MAX_DROP)
 	if _drop > 0.0005:
 		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(_hips)).basis
 		_skeleton.set_bone_pose_position(_hips, _skeleton.get_bone_pose_position(_hips) + above.inverse() * (Vector3.DOWN * _drop))
 	for k: int in 2:
-		_bend_leg(k, feet[k])
+		_bend_leg(k, feet[k], _yaw[k])
 	_aim_gaze(delta)
+
+
+## L'objet suit les mains avec du retard, surtout s'il est lourd : les bras se tendent vers lui au lieu de se fermer dans le vide.
+func _hold_object(delta: float) -> void:
+	if is_instance_valid(carried):
+		_carry_at = carried.get_global_transform_interpolated().origin
+		_wrists = carried.poignets
+		_carry = move_toward(_carry, 1.0, delta / maxf(carry_time, 0.01))
+	else:
+		_carry = move_toward(_carry, 0.0, delta * 9.0)
+	if _carry <= 0.0:
+		return
+	var center := _skeleton.get_global_transform_interpolated().affine_inverse() * _carry_at
+	for k: int in 2:
+		var side := 1.0 if k == 0 else -1.0
+		var hand := _skeleton.get_bone_global_pose(grip._bones[k][2]).origin
+		var goal := center + Vector3(side * _wrists.x, _wrists.y, _wrists.z)
+		goal.y = maxf(goal.y, 0.06) # pas dans le sol
+		WallGrips._reach(_skeleton, grip._bones[k], (goal - hand) * smoothstep(0.0, 1.0, _carry), side, INF)
+		# Les doigts passent sous l'objet ou le long de ses côtés, au lieu de pendre.
+		var bone := grip._bones[k][2]
+		var turn := _skeleton.get_bone_global_pose(bone).basis.get_rotation_quaternion()
+		var fingers := Quaternion(turn * Vector3.UP, Vector3(-side * 0.25, 0.1, 1.0).normalized())
+		var part := smoothstep(0.0, 1.0, _carry) * minf(1.0, deg_to_rad(MAX_WRIST) / maxf(fingers.get_angle(), 0.01))
+		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone)).basis.get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(bone, above.inverse() * Quaternion.IDENTITY.slerp(fingers, part) * turn)
+
+
+static func _flat_angle(way: Vector3) -> float:
+	return atan2(way.x, way.z)
+
+
+## Vers où pointe le pied dans le monde, lu sur son axe de côté : juste même talon levé.
+func _foot_angle(k: int, foot: Basis) -> float:
+	return _flat_angle((foot * _sides[k]).cross(Vector3.UP))
+
+
+## Un pied à la fois : le pied du côté où l'on tourne part le premier, l'autre le rejoint.
+func _small_steps(feet: Array[Transform3D], world: Transform3D, delta: float) -> void:
+	var turning := absf(spin) > 0.4
+	if _stepping < 0:
+		var limit := deg_to_rad(STEP_AT if turning else SETTLE_AT)
+		var errors: Array[float] = []
+		for k: int in 2:
+			errors.append(maxf(absf(_yaw[k]) / limit, _slip[k].length() / (0.12 if turning else 0.04)))
+		if maxf(errors[0], errors[1]) < 1.0:
+			return
+		if minf(errors[0], errors[1]) < 1.0:
+			_stepping = 0 if errors[0] > errors[1] else 1
+		elif turning and _step_time > STEP_TIME * 2.0:
+			_stepping = 0 if spin > 0.0 else 1 # premier pas : côté du virage (à gauche si l'angle augmente)
+		else:
+			_stepping = 1 - _stepped
+		_step_time = 0.0
+		_step_from = world * feet[_stepping].origin + _slip[_stepping]
+		_step_yaw = _heading[_stepping]
+	_step_time += delta
+	var k := _stepping
+	if k < 0:
+		return
+	# Plus il tourne vite, plus le pas est rapide et va loin.
+	var length := STEP_TIME / clampf(1.0 + absf(spin) * 0.12, 1.0, 1.7)
+	var part := clampf(_step_time / length, 0.0, 1.0)
+	var ease_in := smoothstep(0.0, 1.0, part)
+	var lead := clampf(spin * 0.2, -deg_to_rad(MAX_LEAD), deg_to_rad(MAX_LEAD))
+	var goal := world * (feet[k].origin.rotated(Vector3.UP, lead))
+	var plain := _foot_angle(k, world.basis * feet[k].basis)
+	_yaw[k] = angle_difference(plain, lerp_angle(_step_yaw, plain + lead, ease_in))
+	_slip[k] = (_step_from.lerp(goal, ease_in) - world * feet[k].origin) * Vector3(1, 0, 1)
+	_lift[k] = sin(PI * part) * STEP_HIGH
+	if part >= 1.0:
+		_stepped = k
+		_stepping = -1
+		_step_time = 0.0
+		_down[k] = false # il se verrouille ici à partir de cette image
+
+
+## Le buste part le premier vers la nouvelle direction, et penche un peu vers l'intérieur en avançant.
+func _lean_into_turn() -> void:
+	var ahead := deg_to_rad(TURN_AHEAD) * tanh(spin * 0.3)
+	var lean := -deg_to_rad(LEAN) * tanh(spin * _speed * 0.12)
+	if absf(ahead) + absf(lean) < 0.005:
+		return
+	for bone: String in ["Spine", "Chest"]:
+		var id := _skeleton.find_bone(bone)
+		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(id)).basis.get_rotation_quaternion()
+		var turn := above.inverse() * Quaternion(Vector3.UP, ahead * 0.5) * Quaternion(Vector3.BACK, lean * 0.5) * above
+		_skeleton.set_bone_pose_rotation(id, turn * _skeleton.get_bone_pose_rotation(id))
 
 
 ## Dernière pose avant les ressorts : leurs limites se comptent à partir d'elle.
@@ -268,18 +502,22 @@ func _leg_length(k: int) -> float:
 
 
 ## Amène la cheville à sa place sans changer le côté où plie le genou ni l'inclinaison du pied.
-func _bend_leg(k: int, foot: Transform3D) -> void:
+func _bend_leg(k: int, foot: Transform3D, yaw: float) -> void:
 	var thigh := _skeleton.get_bone_global_pose(_legs[k][0])
 	var shin := _skeleton.get_bone_global_pose(_legs[k][1])
 	var ankle := _skeleton.get_bone_global_pose(_legs[k][2]).origin
 	var upper := (shin.origin - thigh.origin).length()
 	var lower := (ankle - shin.origin).length()
 	var way := (foot.origin - thigh.origin).normalized()
-	var far := clampf((foot.origin - thigh.origin).length(), absf(upper - lower) + 0.01, (upper + lower) * REACH)
+	var far := maxf((foot.origin - thigh.origin).length(), absf(upper - lower) + 0.01)
+	var full := (upper + lower) * REACH
+	var soft := (upper + lower) * SOFT
+	if far > full - soft: # près d'être tendue, elle ralentit
+		far = full - soft * exp(-(far - full + soft) / soft)
 	var ahead := foot.basis * ((_soles[k][1] as Vector3) - (_soles[k][0] as Vector3)) # jambe tendue : vers la pointe du pied
 	var line := (ankle - thigh.origin).normalized()
 	var bend := (shin.origin - thigh.origin).slide(line) + ahead.slide(line) * 0.05
-	bend = (Quaternion(line, way) * bend).slide(way).normalized()
+	bend = (Quaternion(Vector3.UP, yaw * 0.5) * Quaternion(line, way) * bend).slide(way).normalized() # le genou suit la pointe du pied
 	var along := (upper * upper + far * far - lower * lower) / (2.0 * far)
 	var knee := thigh.origin + way * along + bend * sqrt(maxf(upper * upper - along * along, 0.0))
 	var end := thigh.origin + way * far

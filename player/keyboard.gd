@@ -1,7 +1,9 @@
 class_name Keyboard
 extends Controller
-## Clavier et souris. Touches physiques : ZQSD / WASD, Maj, Espace, Ctrl (glisser), E (prendre / lâcher),
+## Clavier et souris. Touches physiques : ZQSD / WASD, Maj (courir), avancer deux fois et garder appuyé (sprinter), Espace, Ctrl (glisser en courant, sinon s'accroupir), E (prendre / lâcher),
 ## F (corde ou capture), clic droit maintenu (lancer), clic gauche (frapper), molette, Échap.
+
+const DOUBLE_TAP: float = 0.3 ## s entre les deux appuis
 
 @export var mouse_sensitivity: float = 0.0025
 
@@ -9,15 +11,22 @@ extends Controller
 var _use_tap: bool = false
 var _charge_tap: bool = false
 var _charging: bool = false
+var _sprinting: bool = false
+var _since_ahead: float = INF ## s depuis le dernier appui sur avancer
 
 
-func think(intent: Intent, _delta: float) -> void:
+func think(intent: Intent, delta: float) -> void:
 	var keys := Vector3(
 		int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)), 0,
 		int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W)))
 	intent.direction = keys.normalized().rotated(Vector3.UP, intent.yaw)
-	intent.run = Input.is_physical_key_pressed(KEY_SHIFT)
+	_since_ahead += delta
+	_sprinting = _sprinting and Input.is_physical_key_pressed(KEY_W)
+	intent.sprint = _sprinting
+	intent.run = _sprinting or Input.is_physical_key_pressed(KEY_SHIFT)
 	intent.use = _use_tap or Input.is_physical_key_pressed(KEY_F)
+	intent.crouch = Input.is_physical_key_pressed(KEY_CTRL)
+	intent.rise = Input.is_physical_key_pressed(KEY_SPACE)
 	_charging = _charging and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	intent.charge = _charge_tap or _charging
 	_use_tap = false
@@ -31,6 +40,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.physical_keycode:
 			KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			KEY_E: intent.grab = true
+			KEY_W:
+				_sprinting = _since_ahead < DOUBLE_TAP
+				_since_ahead = 0.0
 			KEY_F: _use_tap = true
 			KEY_SPACE: intent.jump = true
 			KEY_CTRL: intent.slide = true

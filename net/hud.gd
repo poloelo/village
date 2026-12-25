@@ -6,7 +6,7 @@ signal host_pressed(lag: float)
 signal join_pressed(address: String)
 signal solo_pressed(kind: Solo.Kind, level: int, crowd: int)
 
-const HELP := "ZQSD : marcher   Maj : courir   Espace : sauter, grimper   Ctrl : glisser   E : prendre / lâcher   Clic droit : lancer   F : corde, capture, travail   Échap : souris"
+const HELP := "ZQSD : marcher   Maj : courir   Z deux fois : sprinter   Espace : sauter, grimper   Ctrl : s'accroupir, glisser en courant   E : prendre / lâcher   Clic droit : lancer   F : corde, capture, travail   Échap : souris"
 
 var crowd := SpinBox.new() ## joueurs en solo, loup compris
 
@@ -15,6 +15,7 @@ var _notice := Label.new()
 var _status := Label.new()
 var _hint := Label.new()
 var _charge := ProgressBar.new()
+var _stamina := ProgressBar.new()
 var _flash_until: int = 0
 var _flash_text: String = ""
 
@@ -66,6 +67,13 @@ func _ready() -> void:
 	_charge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 36)
 	_charge.visible = false
 	add_child(_charge)
+	_stamina.max_value = 1.0
+	_stamina.step = 0.005
+	_stamina.show_percentage = false
+	_stamina.custom_minimum_size = Vector2(220, 8)
+	_stamina.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 20)
+	_stamina.visible = false
+	add_child(_stamina)
 
 
 func _add_solo_menu() -> void:
@@ -95,6 +103,7 @@ func show_menu(text: String) -> void:
 	_status.text = ""
 	_hint.text = ""
 	_charge.visible = false
+	_stamina.visible = false
 
 
 func show_game() -> void:
@@ -110,17 +119,22 @@ func refresh(session: Session) -> void:
 	var me := session.me
 	var role := "Hôte" if session.is_host() else "Invité, aller-retour %d ms" % session.ping_ms
 	if session.solo.active:
-		_status.text = "%s   F1 : panneau de test\n%s" % [session.solo.title(), HELP if me != null else "Clic : changer de bot"]
+		_status.text = "%s   F1 : panneau de test   F3 : voler\n%s" % [session.solo.title(), HELP if me != null else "Clic : changer de bot"]
 	else:
 		_status.text = "%s   %d/%d joueurs   latence simulée %d ms\n%s" % [role, session.players.size(), Session.MAX_PLAYERS, session.lag_ms, HELP]
 	_charge.visible = me != null and me.charge >= 0.0
+	_stamina.visible = me != null and me.stamina < 1.0 # pleine, elle ne sert à rien
 	if me == null:
 		_hint.text = ""
 		return
 	var held := session.held_by(me)
 	_charge.value = me.charge
+	_stamina.value = me.stamina
+	_stamina.modulate = Color(1.0, 0.45, 0.35) if me.is_winded() else Color.WHITE
 	if Time.get_ticks_msec() < _flash_until:
 		_hint.text = _flash_text
+	elif me.flying:
+		_hint.text = "Vol   Espace : monter   Ctrl : descendre   Maj : vite   F3 : arrêter"
 	elif held != null and held.est_corde and me.target != null:
 		_hint.text = "F : attacher à %s" % me.target.title
 	elif held != null:
@@ -129,3 +143,11 @@ func refresh(session: Session) -> void:
 		_hint.text = "E : prendre %s" % me.target.title
 	else:
 		_hint.text = ""
+
+
+## F11 : plein écran ou fenêtre.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F11:
+		var full := get_window().mode == Window.MODE_FULLSCREEN
+		get_window().mode = Window.MODE_MAXIMIZED if full else Window.MODE_FULLSCREEN

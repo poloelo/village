@@ -13,6 +13,15 @@ signal prop_pushed(prop: Prop, direction: Vector3, speed: float)
 const KNOCK_TIME: float = 0.62 ## s, durée de KnockBack
 const GET_UP_TIME: float = 0.98 ## s, durée de GetUp, comprise dans le temps au sol
 const WOLF_BODY: int = -1
+const CROUCH_SPEED: float = 1.0 ## m/s, accroupi
+const WALK_SPIN: float = 330.0 ## degrés par s, le corps se tourne en marchant
+const RUN_SPIN: float = 480.0
+const STILL_SPIN: float = 170.0
+const STILL_GAP: float = 60.0 ## degrés entre le corps et la caméra avant de se tourner sur place
+const SPIN_GAIN: float = 60.0 ## rad par s²
+const OVERHEAD: float = 0.24 ## m, un gros objet se lance au-dessus des mains, sans toucher la tête
+const BREATH: float = 0.8 ## s sans sprinter avant que l'endurance remonte
+const SECOND_WIND: float = 0.3 ## part à retrouver pour repartir après l'avoir vidée
 const BODIES: Array[PackedScene] = [preload("res://assets/perso/perso_meshy.glb")]
 const WOLF: PackedScene = preload("res://assets/perso/perso.glb")
 const STRIKE_TIME: float = 0.35 ## s pendant lesquelles frapper ralentit le loup
@@ -36,6 +45,7 @@ var intent := Intent.new()
 var settings: Settings
 var target: Prop ## objet à portée de main, tenu à jour par la session
 var carrying: bool = false ## tenu à jour par la session
+var held: Prop ## l'objet porté, tenu à jour par la session
 var loaded: bool = false ## porte ou tire un objet lourd
 var is_wolf: bool = false ## rôle et état fixés par la manche
 var dead: bool = false
@@ -49,6 +59,9 @@ var props: Array[Prop] = []
 var body: int = 0 ## numéro dans BODIES, ou WOLF_BODY ; fixé par la manche
 var charge: float = -1.0 ## 0-1 pendant l'appui, -1 sinon
 var buffer := NetBuffer.new()
+var stamina: float = 1.0 ## 0-1
+var sprinting: bool = false
+var flying: bool = false ## outil de test : vole et traverse tout, voir `fly`
 var moves: Moves ## mouvements agiles, seulement si simulé ici
 var anim: PlayerAnim
 var ground_speed: float = 0.0 ## m/s réellement parcourus à plat
@@ -64,13 +77,21 @@ var _flash: float = 0.0
 var _hp: int = 0
 var _last_attack: float = -INF
 var _was_using: bool = false
+var _spin: float = 0.0 ## rad par s, vitesse à laquelle le corps se tourne
+var _turning_still: bool = false ## il se tourne sur place vers la caméra
 var _turning: float = 0.0 ## s de retournement rapide restantes
 var _was_charging: bool = false
+var _let_go: float = 0.0 ## s avant que l'objet lancé quitte la main
+var _power: float = 0.0
 var _air_time: float = 0.0
+var _landing := Vector3.ZERO ## dernier endroit survolé où se poser sans risque
+var _exhausted: bool = false ## vidé : il faut relâcher et souffler avant de resprinter
+var _breath: float = 0.0 ## s depuis le dernier sprint
 var _strike_left: float = 0.0
 var _down_left: float = 0.0
 var _down_for: float = 0.0 ## s depuis le choc
 var _had_prop: bool = false
+var _grabbed_for: float = 0.0 ## s depuis la prise
 var _throws: int = 0 ## gestes faits : un nombre qui change relance le geste chez les autres
 var _strikes: int = 0
 
@@ -101,7 +122,7 @@ func _wear() -> void:
 	_paint = mesh.get_active_material(0).duplicate()
 	_paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS if body == WOLF_BODY \
 		else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	mesh.material_override = _paint
+	mesh.set_surface_override_material(0, _paint) # la peau seulement : les yeux gardent leur matière
 
 
 func set_body(number: int) -> void:
@@ -133,6 +154,9 @@ func place(at: Vector3) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
 	moves.reset()
+	stamina = 1.0
+	_exhausted = false
+	sprinting = false
 	anim.motion.restart()
 	reset_physics_interpolation()
 
@@ -205,9 +229,18 @@ func aim() -> Vector3:
 
 
 ## Où l'objet porté est attiré : entre les deux mains, ou dans le dos si elles sont prises.
+## Vrai pendant qu'il soulève l'objet qu'il vient de prendre.
+func is_lifting() -> bool:
+	return carrying and _grabbed_for < 0.8
+
+
 func hold_point() -> Vector3:
 	if PlayerAnim.HANDS_BUSY.has(anim.state):
 		return global_position - facing() * 0.35 + Vector3.UP * 1.1
+	if carrying and held != null and _grabbed_for < PlayerAnim.grab_time(loaded):
+		return held.global_position # il attend que les mains arrivent
+	if is_aiming():
+		return anim.hands() + Vector3.UP * OVERHEAD if is_big() else anim.throwing_hand()
 	return anim.hands()
 
 
@@ -219,21 +252,45 @@ func is_down() -> bool:
 	return dead or (_down_left > 0.0 if simulated else anim.is_on_ground())
 
 
+## Endurance vidée, pas encore de quoi resprinter.
+func is_winded() -> bool:
+	return _exhausted
+
+
+## Accroupi tant que Ctrl est tenu, au sol. Pas le loup, ni en portant lourd, ni en armant un lancer.
+func is_crouched() -> bool:
+	return intent.crouch and not is_wolf and not loaded and charge < 0.0 and not is_down() and moves.kind == Moves.Kind.FREE and _air_time <= 0.12
+
+
 ## Renversé par un objet lourd qui arrive dans cette direction.
 func knock(direction: Vector3, seconds: float = 0.0) -> void:
 	_down_left = maxf(_down_left, seconds if seconds > 0.0 else down_time)
 	_down_for = 0.0
 	_strike_left = 0.0
 	charge = -1.0
+	_let_go = 0.0
 	moves.cancel()
 	anim.stop_act()
 	velocity = direction * 2.5 + Vector3.UP * 1.5
 	_model.rotation.y = atan2(-direction.x, -direction.z) # tombe en arrière
 
 
-func play_throw() -> void:
+## Relâcher lance le geste ; l'objet part au bon moment, un peu plus tard.
+func _start_throw() -> void:
 	_throws += 1
-	anim.act(&"Throw")
+	_power = charge
+	_let_go = anim.release_throw(is_big(), charge)
+	charge = -1.0
+
+
+## Porte un objet à lancer à deux mains.
+func is_big() -> bool:
+	return held != null and held.lourd
+
+
+## Arme un lancer, ou l'objet n'a pas encore quitté sa main.
+func is_aiming() -> bool:
+	return charge >= 0.0 or anim.is_letting_go()
 
 
 func _play_strike() -> void:
@@ -258,7 +315,7 @@ func _keep_work() -> void:
 		anim.show_state(&"Idle", 1.0, 0.0) # il recommence
 	if work == &"":
 		return
-	if intent.direction != Vector3.ZERO or intent.jump or intent.grab or intent.use or intent.charge or intent.strike \
+	if intent.direction != Vector3.ZERO or intent.crouch or intent.jump or intent.grab or intent.use or intent.charge or intent.strike \
 			or is_down() or carrying or capturing or _air_time > 0.12:
 		work = &""
 	elif anim.state == work and anim.elapsed >= anim.work_length(work) - PlayerAnim.FADE:
@@ -277,11 +334,10 @@ func _act() -> void:
 			grab_pressed.emit()
 		if intent.use and not _was_using:
 			rope_pressed.emit()
-		if intent.charge and not _was_charging and carrying:
+		if intent.charge and not _was_charging and carrying and _let_go <= 0.0:
 			charge = 0.0
 		elif not intent.charge and charge >= 0.0:
-			throw_released.emit(aim(), charge)
-			charge = -1.0
+			_start_throw()
 		if intent.strike and is_wolf and NetBuffer.now() - _last_attack >= attack_delay * 1000.0:
 			_last_attack = NetBuffer.now()
 			_play_strike()
@@ -314,19 +370,29 @@ func _physics_process(delta: float) -> void:
 	_down_left = maxf(_down_left - delta, 0.0)
 	_down_for += delta
 	_strike_left = maxf(_strike_left - delta, 0.0)
+	if _let_go > 0.0:
+		_let_go -= delta
+		if _let_go <= 0.0:
+			throw_released.emit(aim(), _power)
 	if charge >= 0.0:
 		charge = minf(charge + delta / charge_time, 1.0) if carrying else -1.0
 	var direction := _wanted_direction()
+	_spend_breath(direction, delta)
 	var before := global_position
-	if is_down():
+	if flying and is_down():
+		fly(false)
+	if flying:
+		_fly(direction, delta)
+	elif is_down():
 		moves.rest()
 		_walk(direction, delta)
 	elif not moves.tick(direction, delta):
 		_walk(direction, delta)
 	var travel := (global_position - before) * Vector3(1, 0, 1) / delta
-	ground_speed = travel.length()
-	moves.check_inside(delta)
-	_air_time = 0.0 if is_on_floor() else _air_time + delta
+	ground_speed = 0.0 if flying else travel.length()
+	if not flying:
+		moves.check_inside(delta)
+	_air_time = 0.0 if flying or is_on_floor() else _air_time + delta
 	_face(direction, delta)
 	intent.clear_pulses()
 	_turn_steps(travel, delta)
@@ -335,9 +401,58 @@ func _physics_process(delta: float) -> void:
 	_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
 
 
-## Marche, course et chute libre. Il freine plus fort qu'il n'accélère.
+## Commence ou arrête de voler. Arrêté dans un mur ou sous le sol, il revient au dernier endroit sûr.
+func fly(on: bool) -> void:
+	if on == flying or (on and is_down()):
+		return
+	if on:
+		moves.cancel()
+		_landing = global_position
+	flying = on
+	velocity = Vector3.ZERO
+	if not on and not _can_land():
+		global_position = _landing
+		reset_physics_interpolation()
+	moves.reset()
+
+
+func _fly(direction: Vector3, delta: float) -> void:
+	var way := direction + Vector3.UP * (float(intent.rise) - float(intent.crouch))
+	velocity = velocity.lerp(way * settings.fly_speed * (3.0 if intent.run else 1.0), 1.0 - exp(-10.0 * delta))
+	global_position += velocity * delta
+	if _can_land():
+		_landing = global_position
+
+
+## Vrai s'il y a la place de tenir ici et un sol quelque part en dessous.
+func _can_land() -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 500.0, 1)
+	return moves.is_free(global_position + Vector3.UP * 0.05, 1, 0.08) and not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Endurance : le sprint la vide, le reste la remplit après un court répit.
+func _spend_breath(direction: Vector3, delta: float) -> void:
+	sprinting = intent.sprint and not _exhausted and direction != Vector3.ZERO and not is_wolf and not carrying \
+		and not loaded and not capturing and charge < 0.0 and not intent.crouch
+	if sprinting and ground_speed > settings.walk_speed:
+		stamina = maxf(stamina - delta / settings.sprint_time, 0.0)
+		_breath = 0.0
+		_exhausted = stamina <= 0.0
+		return
+	_breath += delta
+	if _breath > BREATH:
+		stamina = minf(stamina + delta / settings.sprint_rest, 1.0)
+	if stamina >= SECOND_WIND and not intent.sprint:
+		_exhausted = false
+
+
+## Marche, course, sprint et chute libre. Il freine plus fort qu'il n'accélère.
 func _walk(direction: Vector3, delta: float) -> void:
 	var speed := settings.run_speed if intent.run else settings.walk_speed
+	if sprinting:
+		speed = maxf(settings.sprint_speed, speed)
+	if is_crouched():
+		speed = minf(CROUCH_SPEED, settings.walk_speed)
 	speed *= speed_factor * (attack_slow if is_wolf and _strike_left > 0.0 else 1.0)
 	if loaded:
 		speed *= heavy_factor
@@ -368,12 +483,42 @@ func _face(direction: Vector3, delta: float) -> void:
 	elif _turning > 0.0: # sorti du demi-tour : il se retourne vite
 		_turning -= delta
 		quick = turn_speed * 2.2
-	elif charge >= 0.0 or (is_wolf and _strike_left > 0.0):
+	elif is_aiming() or (is_wolf and _strike_left > 0.0):
 		look = aim() * Vector3(1, 0, 1) # on se tourne vers la cible en armant
 	elif task != &"" and (task_at - global_position).length() > 1.0:
 		look = (task_at - global_position) * Vector3(1, 0, 1)
+	elif is_wolf:
+		pass
+	else:
+		_face_smoothly(direction, delta)
+		return
+	_spin = 0.0
 	if look != Vector3.ZERO:
 		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(look.x, look.z), 1.0 - exp(-quick * delta))
+
+
+## En marchant, le corps tourne avec de l'élan et les jambes partent déjà dans la nouvelle direction.
+## Immobile, il ne se tourne vers la caméra que si elle s'est assez éloignée.
+func _face_smoothly(direction: Vector3, delta: float) -> void:
+	var look := direction
+	var top := deg_to_rad(RUN_SPIN if ground_speed > settings.walk_speed + 0.3 else WALK_SPIN)
+	if direction == Vector3.ZERO:
+		look = aim() * Vector3(1, 0, 1)
+		top = deg_to_rad(STILL_SPIN)
+		var gap := facing().angle_to(look)
+		if not PlayerAnim.STILL.has(anim.state) or capturing or gap < deg_to_rad(4.0):
+			_turning_still = false
+		elif gap > deg_to_rad(STILL_GAP):
+			_turning_still = true
+		if not _turning_still:
+			look = Vector3.ZERO
+	else:
+		_turning_still = false
+	var wanted := 0.0
+	if look != Vector3.ZERO:
+		wanted = clampf(angle_difference(_model.rotation.y, atan2(look.x, look.z)) * turn_speed, -top, top)
+	_spin = move_toward(_spin, wanted, SPIN_GAIN * delta)
+	_model.rotation.y = wrapf(_model.rotation.y + _spin * delta, -PI, PI)
 
 
 ## Un personnage bute contre les objets : on transmet la poussée à l'hôte.
@@ -416,7 +561,7 @@ func _animate(delta: float) -> void:
 ## En armant un lancer, le corps regarde la cible : les jambes vont alors de côté ou à reculons.
 func _turn_steps(travel: Vector3, delta: float) -> void:
 	var angle := 0.0
-	if charge >= 0.0 and not is_wolf:
+	if is_aiming() and not is_wolf:
 		angle = facing().signed_angle_to(travel, Vector3.UP) if travel.length() > 0.15 else anim.heading
 	anim.heading = rotate_toward(anim.heading, angle, delta * 14.0)
 
@@ -426,6 +571,8 @@ func _choose_state(speed: float) -> StringName:
 		if _down_for < KNOCK_TIME:
 			return &"KnockBack"
 		return &"Down" if dead or _down_left > GET_UP_TIME else &"GetUp"
+	if flying:
+		return &"Fall"
 	if moves.clip() != &"":
 		return moves.clip()
 	if _air_time > 0.12:
@@ -439,6 +586,8 @@ func _choose_state(speed: float) -> StringName:
 	var still := speed < 0.15
 	if is_wolf:
 		return &"WolfIdle" if still else &"WolfMove"
+	if is_crouched():
+		return &"CrouchIdle" if still else &"CrouchMove"
 	if loaded:
 		return &"HeavyIdle" if still else &"HeavyMove"
 	if carrying:
@@ -449,10 +598,17 @@ func _choose_state(speed: float) -> StringName:
 ## Bras et prise : déduits de la même façon sur tous les écrans.
 func _dress_arms(delta: float) -> void:
 	if carrying and not _had_prop:
-		anim.act(&"PickUp")
+		anim.act(&"PickUp", PlayerAnim.GRAB_PACE[int(loaded)])
+		anim.cancel_throw()
+		_grabbed_for = 0.0
 	_had_prop = carrying
+	_grabbed_for += delta
+	if carrying and _grabbed_for >= PlayerAnim.grab_time(loaded) and _grabbed_for - delta < PlayerAnim.grab_time(loaded):
+		anim.pace_act(PlayerAnim.LIFT_PACE[int(loaded)]) # il se relève au rythme de l'objet
+	anim.motion.carried = held if carrying and (is_big() or not is_aiming()) and not PlayerAnim.HANDS_BUSY.has(anim.state) and not PlayerAnim.ON_GROUND.has(anim.state) else null
+	anim.motion.carry_time = PlayerAnim.grab_time(loaded)
 	anim.motion.aim = aim()
-	anim.show_hold(carrying, loaded, charge >= 0.0, delta)
+	anim.show_hold(carrying, loaded, charge, is_big(), delta)
 
 
 # --- Réseau --------------------------------------------------------------
@@ -473,6 +629,7 @@ func _replay(delta: float) -> void:
 	global_position = (a[0] as Vector3).lerp(b[0], w)
 	_model.rotation.y = lerp_angle(a[1], b[1], w)
 	_arm.rotation = Vector3(lerpf(a[3], b[3], w), lerp_angle(a[2], b[2], w), 0)
+	var before := charge
 	charge = a[8]
 	_turn_steps(velocity * Vector3(1, 0, 1), delta)
 	var state := PlayerAnim.STATES[clampi(a[4], 0, PlayerAnim.STATES.size() - 1)]
@@ -480,7 +637,7 @@ func _replay(delta: float) -> void:
 	anim.show_state(state, pace, delta, float(a[5]) + w * float(part[3]))
 	if a[9] != _throws:
 		_throws = a[9]
-		anim.act(&"Throw")
+		anim.release_throw(is_big(), maxf(before, 0.0))
 	if a[10] != _strikes:
 		_strikes = a[10]
 		anim.act(&"WolfAttack")

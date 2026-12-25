@@ -50,9 +50,10 @@ func _run() -> void:
 
 
 func _expect(title: String, got: Variant, wanted: Variant) -> void:
-	if got != wanted:
+	var same: bool = (got is Array) == (wanted is Array) and got == wanted # un tableau : les écrans ne sont pas d'accord
+	if not same:
 		_bad += 1
-	print("%s %s : %s%s" % ["ok   " if got == wanted else "ÉCHEC", title, got, "" if got == wanted else " (attendu %s)" % wanted])
+	print("%s %s : %s%s" % ["ok   " if same else "ÉCHEC", title, got, "" if same else " (attendu %s)" % wanted])
 
 
 ## Exécute une fonction chez un joueur, hôte compris.
@@ -566,7 +567,7 @@ func _throw_log(thrower: int, victim: int) -> void:
 			await _on(id, "stand", [Vector3(3, 0.05, 5.2), Vector3.LEFT])
 	await _wait(_lag + 0.4)
 	await _on(thrower, "_throw_now")
-	await _wait(0.6 + _lag * 0.6)
+	await _wait(0.8 + _lag * 0.6)
 
 
 ## Assomme comme le ferait une bûche, sans dépendre d'un lancer réussi.

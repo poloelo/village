@@ -1,6 +1,6 @@
 class_name TestPanel
 extends CanvasLayer
-## Panneau de test (F1), en solo seulement : réglages en direct, ralenti, bots figés.
+## Panneau de test (F1), en solo seulement : réglages en direct, ralenti, bots figés, vol (aussi F3).
 
 const SLOW: float = 0.25
 
@@ -8,6 +8,7 @@ var _box := PanelContainer.new()
 var _sliders: Array[HSlider] = []
 var _slow := CheckButton.new()
 var _freeze := CheckButton.new()
+var _fly := CheckButton.new()
 var _springs := CheckBox.new()
 var _notice := Label.new()
 
@@ -36,21 +37,26 @@ func _ready() -> void:
 	_slow.toggled.connect(set_slow)
 	_freeze.text = "Figer les bots"
 	_freeze.toggled.connect(func(on: bool) -> void: Bot.frozen = on)
+	_fly.text = "Voler (F3)"
+	_fly.toggled.connect(set_fly)
 	var toggles := HBoxContainer.new()
 	column.add_child(toggles)
-	for toggle: CheckButton in [_slow, _freeze]:
+	for toggle: CheckButton in [_slow, _freeze, _fly]:
 		toggle.focus_mode = Control.FOCUS_NONE
 		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		toggles.add_child(toggle)
-	_add_works(column)
-	_add_button(column, "Remettre à zéro (joueurs et objets)", func() -> void:
+	var buttons := GridContainer.new()
+	buttons.columns = 2
+	column.add_child(buttons)
+	_add_works(buttons)
+	_add_button(buttons, "Remettre à zéro (joueurs et objets)", func() -> void:
 		_solo.restart()
 		_show_mouse())
-	_add_button(column, "Enregistrer mes réglages", save)
-	_add_button(column, "Reprendre les réglages enregistrés", func() -> void:
+	_add_button(buttons, "Enregistrer mes réglages", save)
+	_add_button(buttons, "Reprendre les réglages enregistrés", func() -> void:
 		_session.settings.apply(_session.saved_settings.values())
 		_read())
-	_add_button(column, "Retour au menu", _solo.quit)
+	_add_button(buttons, "Retour au menu", _solo.quit)
 	column.add_child(_notice)
 
 
@@ -60,6 +66,7 @@ func _add_works(column: Control) -> void:
 	menu.text = "Jouer un geste…"
 	menu.flat = false
 	menu.focus_mode = Control.FOCUS_NONE
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for work: Array in PlayerAnim.WORKS:
 		menu.get_popup().add_item(work[1])
 	menu.get_popup().index_pressed.connect(func(k: int) -> void:
@@ -106,10 +113,13 @@ func _add_button(column: Control, text: String, action: Callable) -> void:
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(action)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(button)
 
 
 func _process(_delta: float) -> void:
+	_fly.disabled = _session.me == null # spectateur : personne à faire voler
+	_fly.set_pressed_no_signal(_session.me != null and _session.me.flying)
 	if not _solo.active and (_box.visible or _slow.button_pressed or _freeze.button_pressed): # partie quittée
 		_box.visible = false
 		_slow.button_pressed = false
@@ -120,6 +130,9 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F1 and _solo.active:
 		toggle()
+		get_viewport().set_input_as_handled()
+	elif key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F3 and _solo.active and _session.me != null:
+		set_fly(not _session.me.flying)
 		get_viewport().set_input_as_handled()
 
 
@@ -143,6 +156,12 @@ func _read() -> void:
 		_sliders[k].set_value_no_signal(values[k])
 		_sliders[k].value_changed.emit(_sliders[k].value)
 	_springs.button_pressed = _session.settings.secondary_motion
+
+
+## Seulement en solo : en ligne, ce serait tricher.
+func set_fly(on: bool) -> void:
+	if _solo.active and _session.me != null:
+		_session.me.fly(on)
 
 
 ## Moins de pas par seconde plutôt que des pas plus courts : la physique reste la même.

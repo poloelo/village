@@ -5,7 +5,7 @@ Prototype séparé de « royaume ». But : savoir si une poursuite en ligne est 
 ## Test solo, avec des bots
 Le menu règle le nombre de joueurs, loup compris (3 à 7, ou `--joueurs=7`) ; bac à sable et capture ont leur propre effectif.
 F5, puis choisir le niveau des bots et une situation : bac à sable, un loup me chasse, je suis le loup,
-capture, bots seuls. **F1** ouvre le panneau : réglages en direct, ralenti, figer les bots, remettre à zéro,
+capture, bots seuls. **F1** ouvre le panneau : réglages en direct, ralenti, figer les bots, voler (F3 : traverse tout, Espace monte, Ctrl descend, Maj accélère), remettre à zéro,
 enregistrer. « Enregistrer » écrit `reglages.tres`, relu à chaque lancement, en ligne aussi.
 
 Les bots n'ont que des moyens humains : ils voient devant eux et pas à travers les murs, réagissent en
@@ -28,7 +28,7 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
   Voir « Carte générée » plus bas. `village.tscn` reste la carte de référence tant que celle-ci n'est pas validée.
 - `carte_decoree.tscn` (l'ouvrir puis F6) : la même carte générée, habillée, graine 2096. Réglages : `carte_decoree_reglages.tres`. Voir « Décor » plus bas.
 - `decor/` : textures, arbres et maisons, à glisser dans une scène. Les PNG de `decor/textures/` se repeignent à la main.
-- `sources/` : fichiers de départ des animations et scènes Cascadeur. Ignoré par Godot et par git.
+- Les fichiers de départ (Blender, Cascadeur, Mixamo) ne sont pas dans le projet : ils sont sur le PC de Paul, `Bureau/projet village`.
 - `tools/village/` : fabrique tout cela (`layout.gd` est le plan). Relancer `build.gd` écrase `village.tscn`.
 
 ## Carte générée
@@ -98,6 +98,7 @@ Premiers essais, pixelisés et écartés : `tools/flore/essais.tscn`.
 ## Se déplacer
 - Clôture : elle se franchit toute seule en courant dessus.
 - Glissade : Ctrl en courant.
+- Accroupi : tenir Ctrl, à l'arrêt ou en marchant (1 m/s). Visuel seulement : la hauteur de collision ne change pas.
 - Escalade : sauter en avançant contre un mur (1,2 s au plus). Au rebord, continuer d'avancer pour se hisser,
   reculer ou Ctrl pour lâcher. Les toits qui dépassent s'attrapent aussi.
 - Saut mural : Espace contre un mur en l'air, une fois par mur avant de retoucher le sol.
@@ -107,7 +108,7 @@ Premiers essais, pixelisés et écartés : `tools/flore/essais.tscn`.
 - Bac à sable : le parcours est derrière le mur sud, ouvert dans cette situation seulement.
 
 ## Commandes
-ZQSD marcher, Maj courir, Espace sauter, Ctrl glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
+ZQSD marcher, Maj courir, Z deux fois (garder appuyé) sprinter tant qu'il reste de l'endurance, Espace sauter, Ctrl s'accroupir ou glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer,
 F corde, capture ou travail, Échap libère la souris.
 
 ## Réglages dans l'inspecteur
@@ -123,7 +124,8 @@ F corde, capture ou travail, Échap libère la souris.
 - `player/player.gd` obéit à un `Intent`, rempli par `keyboard.gd` ou par `bots/bot.gd`.
 - `player/moves.gd` : clôture, glissade, escalade, saut mural, réception ; `player/player_anim.gd` : l'AnimationTree.
 - `player/gait_cycles.gd` mesure la foulée de chaque corps au chargement ; `player/body_motion.gd` garde les pieds
-  posés à leur place et ajoute les ressorts de la tête et des mains.
+  posés à leur place et ajoute les ressorts de la tête et des mains ; `player/wall_grips.gd` : prises de l'escalade.
+- Plein écran 1920×1080 ; F11 passe en fenêtre. Deux instances côte à côte : ajouter `--windowed`.
 - Un seul corps de villageois, `perso_meshy.glb` ; en ajouter un à `Player.BODIES` suffit pour que l'hôte tire au sort. Le loup garde `perso.glb`.
   Vitesses et durées des clips : `assets/perso/ANIMATIONS.md`.
 - `simulated` = calculé sur cette machine ; `is_me` = ma caméra et mon écran.
@@ -140,6 +142,8 @@ F corde, capture ou travail, Échap libère la souris.
 - `tools/village_check.gd` : la carte du village, toits, portes, lisière, objets.
 - `tools/move_check.gd` : chaque mouvement, les toits, et 5 minutes de touches au hasard.
 - `tools/feel_check.gd` : glisse des pieds, ressorts, et 15 minutes de touches au hasard, pour chaque corps.
+- `tools/turn_check.gd` : marche et course en virage, rotation sur place : glisse, pivot et croisement des pieds.
+- `tools/shake_check.gd` : tremblements et sauts du corps, à la cadence d'un écran 144 Hz.
 - `tools/work_check.gd` : chaque geste Mixamo, pour chaque corps.
 - `tools/body_check.gd` : deux instances en ligne, même corps pour le même joueur sur chaque écran.
 - `tools/map_net_check.gd` : trois instances de `carte.tscn` (sept avec `--guests=6`), chacun reçoit la carte de l'hôte et voit les mêmes rondes.

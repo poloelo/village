@@ -3,6 +3,7 @@ extends SceneTree
 ## Écrit une bibliothèque par corps : assets/perso/mixamo_*.res, lue par PlayerAnim.
 ## godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb
 ## --clip=NOM:CHEMIN.fbx (autant de fois que voulu) ajoute un clip ou remplace celui du GLB.
+## --garder : ne touche pas aux clips déjà convertis, ajoute seulement ceux de --clip.
 ## NOM-loop : il boucle ; NOM@60 : 60 images par seconde au lieu de 30.
 
 const BODIES: Array[String] = ["perso_meshy", "perso"]
@@ -10,6 +11,10 @@ const FPS: float = 30.0
 const SKIP: Array[String] = ["TPose"]
 ## Déplacement retiré : ces clips doivent rester sur place.
 const IN_PLACE: Array[String] = ["JogForward", "RunForward", "WheelbarrowWalk", "CrouchedWalk"]
+## Haut du corps seulement : les jambes et le bassin restent à la marche. [début, fin] gardés, en s, puis part gardée
+## de la rotation du bassin, reportée sur le dos.
+const UPPER: Dictionary[String, Array] = {"ThrowHeavy": [0.55, 2.1, 1.0], "ThrowLight": [1.55, 3.0, 0.1]}
+const LOWER: Array[String] = ["Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"]
 const MAP: Dictionary[String, String] = {"Hips": "Hips", "Spine": "Spine", "Chest": "Spine2", "Neck": "Neck", "Head": "Head",
 	"LeftShoulder": "LeftShoulder", "LeftUpperArm": "LeftArm", "LeftLowerArm": "LeftForeArm", "LeftHand": "LeftHand",
 	"RightShoulder": "RightShoulder", "RightUpperArm": "RightArm", "RightLowerArm": "RightForeArm", "RightHand": "RightHand",
@@ -34,7 +39,7 @@ func _process(_delta: float) -> bool:
 			_main_bind = _src_bind
 			for clip: StringName in _src_player.get_animation_list():
 				var title := String(clip).trim_suffix("-loop")
-				if not SKIP.has(title):
+				if not SKIP.has(title) and not OS.get_cmdline_user_args().has("--garder"):
 					_keep(title, clip, String(clip).ends_with("-loop"), FPS)
 		elif arg.begins_with("--clip="):
 			extra.append(arg.trim_prefix("--clip="))
@@ -123,14 +128,16 @@ func _convert(body: String) -> void:
 	root.add_child(model)
 	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var bind := _binds(model, skeleton)
-	var library := AnimationLibrary.new()
+	var path := "res://assets/perso/%s.res" % body.replace("perso", "mixamo")
+	var library: AnimationLibrary = load(path) if OS.get_cmdline_user_args().has("--garder") else AnimationLibrary.new()
 	for title: String in _clips:
 		var clip: Array = _clips[title]
 		_src = clip[0]
 		_src_player = clip[1]
 		_src_bind = clip[2]
+		if library.has_animation(title):
+			library.remove_animation(title)
 		library.add_animation(title, _retarget(clip[3], title, clip[4], clip[5], model, skeleton, bind))
-	var path := "res://assets/perso/%s.res" % body.replace("perso", "mixamo")
 	print("%s : %d clips, %s" % [path, library.get_animation_list().size(), error_string(ResourceSaver.save(library, path, ResourceSaver.FLAG_COMPRESS))])
 	model.free()
 
@@ -169,6 +176,33 @@ func _retarget(clip: StringName, title: String, loop: bool, fps: float, model: N
 			made.rotation_track_insert_key(tracks[bone], at, local)
 			if bone == "Hips":
 				made.position_track_insert_key(moving, at, parent.affine_inverse() * pose[bone].origin)
+	if UPPER.has(title):
+		return _upper_only(made, base, skeleton, bind, fps, UPPER[title][0], UPPER[title][1], UPPER[title][2])
+	return made
+
+
+## Le dos garde l'orientation qu'il avait dans le clip, mais posé sur un bassin droit.
+func _upper_only(full: Animation, base: String, skeleton: Skeleton3D, bind: Dictionary[String, Transform3D], fps: float,
+		from: float, to: float, share: float) -> Animation:
+	var made := Animation.new()
+	made.length = to - from
+	var hips_track := full.find_track("%s:Hips" % base, Animation.TYPE_ROTATION_3D)
+	var above := bind[skeleton.get_bone_name(skeleton.get_bone_parent(skeleton.find_bone("Hips")))].basis.get_rotation_quaternion()
+	var rest := bind["Hips"].basis.get_rotation_quaternion()
+	for bone: String in MAP:
+		if LOWER.has(bone):
+			continue
+		var source := full.find_track("%s:%s" % [base, bone], Animation.TYPE_ROTATION_3D)
+		var track := made.add_track(Animation.TYPE_ROTATION_3D)
+		made.track_set_path(track, "%s:%s" % [base, bone])
+		for k: int in roundi((to - from) * fps) + 1:
+			var turn := full.rotation_track_interpolate(source, from + k / fps)
+			if bone == "Spine":
+				var hips := above * full.rotation_track_interpolate(hips_track, from + k / fps)
+				var ahead := hips * rest.inverse() * Vector3.BACK
+				var yaw := Quaternion(Vector3.UP, -atan2(ahead.x, ahead.z) * (1.0 - share))
+				turn = (rest.inverse() * yaw * hips * turn).normalized()
+			made.rotation_track_insert_key(track, k / fps, turn)
 	return made
 
 

@@ -6,6 +6,7 @@
 | perso.glb | le loup seulement, avec texture_*.png | 38 |
 
 Animations sur place, avant vers +Z, 1 unité = 1 m. Les boucles sont réglées à l'import (noms sans « -loop » dans Godot).
+perso_meshy a deux surfaces : 0 la peau (`D_corrige`), 1 les yeux, fixés à l'os Head. Ses poids viennent de l'ancien corps, os et clips inchangés.
 Texture de perso_meshy : linéaire avec mipmaps. Celle du loup reste au plus proche.
 
 ## Vitesse du sol, mesurée au chargement
@@ -15,7 +16,7 @@ Texture de perso_meshy : linéaire avec mipmaps. Celle du loup reste au plus pro
 |---|---|---|
 | Walk | 1,53 | 1,39 |
 | Run | 3,10 | 3,77 |
-| MocapDash | 4,14 | - |
+| JogForward | 2,23 | 2,34 |
 | MocapWalkBack | 1,15 | - |
 | MocapWalkLeft | 1,26 | - |
 | MocapWalkRight | 1,12 | - |
@@ -30,25 +31,34 @@ le même pied. Cadence = vitesse réelle / foulée du mélange. Le Run de perso_
 une seule est gardée. Pour voir toutes les mesures, lancer le jeu avec `-- --cycles`.
 
 ## Qui joue quand
-- Vers l'avant : Walk jusqu'à 1,5 m/s, Run vers 2,7, MocapDash dès 3,8 (`PlayerAnim.GAITS`).
+- Vers l'avant : Walk jusqu'à 1,5 m/s, JogForward (trot Mixamo, lu dans `mixamo_*.res`) de 2,7 à 4,2, puis RunForward (`Run Forward.fbx`) dès 5,2 pour le sprint (`PlayerAnim.GAITS`). Run et MocapDash ne servent plus au déplacement.
 - En armant un lancer, le corps regarde la cible et les jambes suivent le déplacement. MocapWalkLeft et
   MocapWalkRight sont des marches vers l'avant, bassin tourné de 80° : le buste compense. Les biais sont fabriqués à partir
   de ces clips, de Walk et de MocapWalkBack. Au-delà de 109°, le bassin passe de l'autre côté et le perso recule.
 - Un pied posé ne bouge plus : la jambe se plie pour rattraper l'écart (`player/body_motion.gd`).
+- En marchant, un pied se pose au plus 2 cm plus loin de l'autre que dans l'animation (`BodyMotion.WIDER`) : après un virage, ils se rapprochent vite.
+- Objet porté : les mains le suivent (`BodyMotion._hold_object`), à la place donnée par `poignets` sur chaque objet. Cadences dans `PlayerAnim.GRAB_PACE` et `LIFT_PACE`.
 - Dans les fichiers, mais pas encore utilisées : MocapRunTired, MocapWalkNormal, MocapWalkTired, MocapWalkOld,
-  MocapWalkProud, MocapWalkSad, MocapWalkGiant, MocapWalkHappy, MocapWalkNotConfident, CrouchIdle, CrouchWalk.
+  MocapWalkProud, MocapWalkSad, MocapWalkGiant, MocapWalkHappy, MocapWalkNotConfident, CrouchWalk, Climb (remplacé par ClimbWall).
+- Accroupi : CrouchIdle à l'arrêt, CrouchedWalk (Mixamo) en marchant, foulée de 1,24 m.
 
 ## Gestes Mixamo
-`mixamo_*.res` : 17 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
+`mixamo_*.res` : 21 clips par corps, convertis du squelette Mixamo vers nos 20 os (les doigts sont perdus).
 Joués sur place par `Player.start_work()`, liste dans `PlayerAnim.WORKS` ; bouger ou agir les arrête. À essayer en solo :
 F1 > « Jouer un geste… ». Pour les refaire depuis un nouveau GLB :
-`godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb --clip=JogForward-loop@60:CHEMIN/Jogging_miroir_60fps.fbx --clip="SitTalking-loop:CHEMIN/Sitting Talking.fbx" --clip="CrouchedWalk-loop:CHEMIN/Crouched Walking.fbx"`
-`--clip` ajoute ou remplace un clip (Trot vient de la version retouchée dans Cascadeur, à 60 images par seconde).
-Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis discuter, Attente, Trot et Course bouclent ; S'asseoir enchaîne sur Assis.
+`godot --headless --path . --script tools/import_mixamo.gd -- --source=CHEMIN/perso_mixamo.glb --clip="SitTalking-loop:CHEMIN/Sitting Talking.fbx" --clip="CrouchedWalk-loop:CHEMIN/Crouched Walking.fbx"`
+`--garder` ne touche pas aux autres clips et n'ajoute que ceux de `--clip`. Les fichiers de départ sont dans `Bureau/projet village`.
+`--clip` ajoute ou remplace un clip. Trot vient du GLB : `Jog Forward.fbx` seul donne une pose cassée.
+Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis discuter, Attente, Trot, Course et Envie pressante bouclent ; S'asseoir enchaîne sur Assis.
+`i_need_to_pee_animation` (« Envie pressante ») est une blague : l'essai de marche à jambes serrées, figé en geste.
+Il ne vient pas de Mixamo : sans `--garder`, l'import le perdrait.
 
 ## Visée et retouches
-- `player/pose_fixes.gd` : degrés ajoutés aux pistes de certains os, au chargement, sur tous les corps. Les .glb ne changent pas.
-- Le dos ne prend que 65 % de la pose ThrowReady (`PlayerAnim.AIM_BACK`, nœuds « dos » et « prise_dos » de l'arbre), les bras 100 %.
+- `player/pose_fixes.gd` : retouche les mains et le dos au passage du rebord, au chargement. Les .glb ne changent pas.
+- Lancer : ThrowLight (`Throw Object.fbx`, objets légers, main droite) et ThrowHeavy (`Throw In.fbx`, objets lourds, deux mains),
+  haut du corps seulement (`UPPER` dans `tools/import_mixamo.gd`) : les jambes restent à la marche.
+  La jauge fait avancer l'élan ; relâcher joue la suite, et l'objet part 0,14 s (pleine charge) à 0,22 s après (`PlayerAnim.THROWS`, `LET_GO`).
+  Pour les refaire : `--garder --clip="ThrowHeavy@60:CHEMIN/Throw In.fbx" --clip="ThrowLight@60:CHEMIN/Throw Object (petits objets).fbx"`.
 - La torsion des pas de côté est retirée par étage : bassin 50 %, bas du dos 20 %, haut du dos 20 % (`BodyMotion.UNTWIST`).
 - Regard : deux LookAtModifier3D, RegardNeck (35 %) et RegardHead (75 %), actifs seulement en visant, avec 0,12 s de retard.
 - Mesure : `--headless --fixed-fps 60 --path . -- --part=visee --check=DOSSIER [--corps=0]`.
@@ -60,13 +70,23 @@ Creuser, Traire, Pousser une brouette, Accroupi, Marche accroupie, Assis, Assis 
   visant ou en portant lourd. Réglages : `PIVOT_FROM`, `PIVOT_END`, `PIVOT_TIME`, `PIVOT_GRIP` dans `player/moves.gd`.
 - Mesure : `--headless --fixed-fps 60 --path . -- --part=marche --check=DOSSIER [--corps=0]`.
 
+## Trot et sprint
+- Trot et sprint gardent les clés Mixamo d'origine : seul le placement des pieds est corrigé (appuis, hauteur). Ni lissage ni jambes redressées.
+- `LANDING` : le pied prend la vitesse du sol avant de se poser.
+
+## Escalade
+- ClimbWall (Mixamo « Climbing Up Wall ») boucle en 2 s, prises à 0,5 m/s. `WallGrips.prepare` le rapproche du mur et note les prises.
+- En jeu, un membre qui tient ne bouge plus ; chaque nouvelle prise est décalée au hasard (`HANDS`, `FEET`).
+- Rebord (`PoseFixes`) : `GRIPS` tourne les mains doigts vers le haut ; `LEDGE_*` relève le bassin et le dos, pour que la cuisse
+  ne colle pas à la poitrine.
+
 ## Mouvement secondaire
 SpringBoneSimulator3D sur Neck -> Head et LowerArm -> Hand, après l'AnimationTree. Réglable au panneau F1. Les ressorts ne
 sentent que les changements de vitesse. Ajout maximal : 22° pour la tête, 28° pour une main. Ceux des mains s'effacent
 quand elles portent, visent ou grimpent. Capsule de collision sur le torse, à l'épaisseur du corps.
 
 ## Boucles
-Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, ThrowReady, LassoSpin, Pull, Tied, Capture, Down, et toutes les Mocap*
+Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, ThrowReady (ne sert plus), LassoSpin, Pull, Tied, Capture, Down, et toutes les Mocap*
 
 ## Une seule fois (durée, moment utile)
 | Clip | Durée | À savoir |
@@ -79,7 +99,7 @@ Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, Thro
 | Vault | 0,50 | clôture de 1 m, 2 m parcourus, mains sur la barre au milieu |
 | ClimbUp | 0,75 | voir ci-dessous |
 | PickUp | 0,42 | l'objet vient en main à 0,13 |
-| Throw | 0,55 | l'objet part à 0,14 |
+| Throw | 0,55 | ne sert plus, voir ThrowLight et ThrowHeavy |
 | Attack | 0,55 | touche à 0,20 |
 | WolfAttack | 0,55 | touche à 0,17 |
 | LassoThrow | 0,50 | la corde part à 0,19 |
@@ -98,3 +118,20 @@ Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, Thro
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | haut | 0 | -.02 | -.04 | .064 | .313 | .615 | .877 | 1.032 | 1.143 | 1.254 | 1.412 | 1.595 | 1.70 | 1.726 | 1.744 | 1.75 |
 | avant | 0 | 0 | 0 | .002 | .006 | .014 | .025 | .049 | .115 | .202 | .315 | .461 | .56 | .605 | .637 | .65 |
+
+## Virages et rotation sur place
+- Aucun clip en plus : tout est calculé par-dessus dans `player/body_motion.gd`, donc aussi chez les autres joueurs.
+- Le pied posé garde sa place et son orientation ; le pied en l'air vise déjà la nouvelle direction (`STANCE`, `MAX_LEAD`)
+  et ne se pose pas en travers de l'autre (`APART`). Le buste part en premier et penche dans le virage (`TURN_AHEAD`, `LEAN`).
+- Un pied reste à 16 cm au plus de sa place normale (`MAX_SLIP`), 20 cm le temps d'un pas ; au bord il se lève et se repose
+  (`CATCH_TIME`, `CATCH_HIGH`) au lieu d'étirer la jambe.
+- Immobile, le villageois se tourne vers la caméra à partir de 60° d'écart (`STILL_GAP` dans `player.gd`), par petits pas
+  (`STEP_AT`, `STEP_TIME`, `STEP_HIGH`). La tête suit la caméra avant le corps (`GLANCE` dans `player_anim.gd`).
+- Mesure : `--headless --fixed-fps 60 --path . -- --part=virages --check=DOSSIER`.
+
+## Pas de tremblement
+- Le bassin descend par un ressort (`DROP_SPEED`) et le genou se tend en douceur (`SOFT`), dans `body_motion.gd`.
+- `Run` porte le bassin 26 cm derrière les autres clips : `GaitCycles` recentre chaque cycle au chargement. Les .glb ne changent pas.
+- Le mélange des allures avance à chaque image affichée (`PlayerAnim._process`), jamais par pas physique.
+- Un geste qui en coupe un autre en plein fondu repart de la pose affichée (`BodyMotion.settle`).
+- Mesure : `--headless --fixed-fps 144 --path . -- --part=tremble --check=DOSSIER`. À 60 images/s, une partie des défauts ne se voit pas.

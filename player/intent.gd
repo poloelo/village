@@ -5,10 +5,13 @@ extends RefCounted
 
 var direction := Vector3.ZERO ## à plat, dans le monde, longueur 0-1
 var run: bool = false
+var sprint: bool = false ## maintenu ; sans endurance, il court
 var yaw: float = 0.0 ## visée, en radians
 var pitch: float = -0.22
 var charge: bool = false ## maintenu : arme le lancer ; relâché : lance
 var use: bool = false ## F maintenu
+var crouch: bool = false ## maintenu : accroupi ; en vol, descendre
+var rise: bool = false ## maintenu, en vol : monter
 # Impulsions : remises à faux par le personnage une fois lues.
 var jump: bool = false
 var grab: bool = false
@@ -19,8 +22,11 @@ var slide: bool = false ## glisser ; suspendu à un rebord : lâcher
 func stop() -> void:
 	direction = Vector3.ZERO
 	run = false
+	sprint = false
 	charge = false
 	use = false
+	crouch = false
+	rise = false
 	clear_pulses()
 
 

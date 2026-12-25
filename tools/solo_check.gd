@@ -74,7 +74,7 @@ func _sandbox() -> void:
 	await _wait(1.0)
 	_expect("La charge monte tant qu'on appuie", _s.me.charge > 0.6, true)
 	_mouse(MOUSE_BUTTON_RIGHT, false)
-	await _wait(0.5)
+	await _wait(0.9)
 	_expect("Bot immobile assommé pour %.1f s" % _s.game.stun_left, _s.game.stun_left > 5.0, true)
 	await _photo("bac_assomme")
 	await _wait(6.5)
@@ -180,8 +180,8 @@ func _panel() -> void:
 	await _wait(0.1)
 	_expect("F1 ouvre le panneau", panel._box.visible, true)
 	await _photo("panneau")
-	for change: Array in [[1, 6.0], [3, 2.0], [4, 1.5], [6, 3.0]]:
-		panel._sliders[change[0]].value = change[1]
+	for change: Array in [[&"run_speed", 6.0], [&"jump_height", 2.0], [&"throw_factor", 1.5], [&"stun_time", 3.0]]:
+		panel._sliders[Settings.SLIDERS.find_custom(func(s: Array) -> bool: return s[0] == change[0])].value = change[1]
 	_expect("Course réglée à 6 (m/s)", snappedf(await _run_speed(), 0.1), 6.0)
 	_s.me.place(Vector3(0, 0.05, 16))
 	await _wait(0.3)
@@ -225,6 +225,25 @@ func _panel() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("res://reglages_essai.tres"))
 	_s.saved_settings = real
 	_s.settings.apply(real.values())
+	# Vol : monter, traverser un mur, ne pas rester sous le sol.
+	_s.me.place(Vector3(0, 0.05, 6))
+	await _wait(0.3)
+	_tap(KEY_F3)
+	_key(KEY_SPACE, true)
+	await _wait(1.0)
+	_key(KEY_SPACE, false)
+	await _wait(0.5)
+	var high := _s.me.global_position.y
+	await _wait(0.5)
+	_expect("F3 : il vole et reste en l'air (%.1f m)" % high, high > 5.0 and absf(_s.me.global_position.y - high) < 0.1 and _s.me.flying, true)
+	_expect("  case cochée", panel._fly.button_pressed, true)
+	_key(KEY_CTRL, true)
+	await _wait(2.5)
+	_key(KEY_CTRL, false)
+	_expect("Il traverse le sol (%.1f m)" % _s.me.global_position.y, _s.me.global_position.y < -3.0, true)
+	panel._fly.button_pressed = false
+	await _wait(1.5)
+	_expect("Arrêté sous le sol : reposé dessus (%.2f m)" % _s.me.global_position.y, _s.me.is_on_floor() and _s.me.global_position.y > -0.1 and not _s.me.flying, true)
 	# Bots figés.
 	_s.solo.quit()
 	await _open(Solo.Kind.SPECTATOR)
