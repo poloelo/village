@@ -4,6 +4,8 @@ render_mode specular_disabled;
 
 #include "rendu.gdshaderinc"
 
+global uniform float rendu_lueur; // le verre des lanternes s'éteint le jour
+
 uniform vec4 couleur : source_color = vec4(1.0);
 uniform sampler2D dessin : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 lueur = vec4(0.0); // couleur émise, déjà multipliée par sa force
@@ -23,7 +25,7 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = couleur.rgb * COLOR.rgb * lire(dessin, UV, VERTEX, 1.5).rgb;
-	EMISSION = lueur.rgb;
+	EMISSION = lueur.rgb * clamp(rendu_lueur * 1.4, 0.06, 1.0);
 	ROUGHNESS = 1.0;
 }
 

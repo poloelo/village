@@ -95,7 +95,14 @@ enregistrement, comparaison avant / après, mesure des images par seconde. Captu
 - Pixels : « Pixels de texture par mètre » (la même taille sur tout le décor) et « Lignes d'image » (0 : toutes).
 - Les shaders de `rendu/shaders/` remplacent ceux du décor le temps de la partie (`WorldMaterials`) : aucun fichier du décor n'est modifié, « Avant » remet tout.
 - `SquareFires` : feu et torches de la place. Trois lanternes (ponton, mine, forêt) sont ajoutées par `LookViews`, pour juger la nuit.
-- L'heure ne vient pas encore de la partie : « Le temps passe » fait défiler un jour en 2 minutes. Cloche, réserve et niveaux de qualité : à faire.
+- L'heure suit la partie (`DayClock`) : 8 h au départ, la nuit quand le chrono arrive à zéro. Elle se calcule du chrono de l'hôte, donc
+  elle est la même chez tous. Bouger l'heure dans F4 la détache ; « L'heure suit la partie » la rattache. « Le temps passe » : un jour en 2 minutes.
+- Le soir : à 17 h 24 (il reste environ 1 min 30), la cloche sonne six coups et des corbeaux s'envolent du clocher (`Belfry`). Puis le grand feu, les quatre
+  torches et les lanternes s'allument l'un après l'autre. Le son est fabriqué par `python3 tools/village/cloche.py`.
+- La fumée du charbonnier (`Smoke`) monte au-dessus de la forge et se voit par-dessus la forêt, de jour comme de nuit.
+- « Nuit, réserve vide » (F4, `gloom` de `WorldLight`) assombrit toute la nuit. Aucune règle ne s'en sert : la réserve n'existe pas encore.
+- Reste à faire : brouillard, sols, feuillages, eau, touche finale, puis niveaux de qualité.
+- Test en ligne de l'heure : les commandes en tête de `tools/map_net_check.gd`, avec `carte_rendu.tscn` à la place de `carte.tscn`.
 
 ## Règles
 - Rondes (`carte.tscn` seulement) : deux par villageois, tirées pour tout le village. Trois étapes chacune : aller au lieu indiqué,

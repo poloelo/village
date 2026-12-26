@@ -4,6 +4,7 @@ extends Node3D
 ## et la touche finale. `look` vide : la scène telle qu'elle était. Rien n'est écrit dans les assets.
 
 signal look_changed
+signal refreshed ## l'ambiance vient d'être réglée
 
 const SHADERS: String = "res://rendu/shaders/"
 const NOISE: String = "res://decor/flore/matieres/bruit.tres"
@@ -15,6 +16,7 @@ const MOON_LOWEST: float = 44.0 ## degrés : la lune dessinée est basse, mais u
 @export var look: Look
 @export_range(0.0, 24.0, 0.05) var hour: float = 13.0
 @export var day_minutes: float = 0.0 ## durée d'un jour entier ; 0 : l'heure ne bouge pas
+@export_range(0.0, 1.0, 0.01) var gloom: float = 0.0 ## la réserve n'a pas payé : la nuit est plus noire. Aucune règle ne s'en sert encore
 @export var sun_turn: float = 200.0 ## degrés : où le soleil est à midi
 @export var moon_turn: float = 232.0 ## degrés : où la lune est à minuit
 
@@ -31,7 +33,8 @@ var _halo_paint := ShaderMaterial.new()
 var _water := ShaderMaterial.new()
 var _rim := ShaderMaterial.new()
 var _materials := WorldMaterials.new()
-var _lamps: Array[Array] = [] ## [lumière, force d'origine]
+var _lamps: Array[Array] = [] ## [lumière, force d'origine, seuil : à quel point il doit faire soir pour qu'elle s'allume]
+var _halo_of: Array[int] = [] ## la lampe de chaque halo ; au-delà de la dernière, les feux de la place
 var _mist: StandardMaterial3D
 var _mist_color: Color
 var _first_environment: Environment
@@ -115,11 +118,14 @@ func refresh() -> void:
 	if not _on:
 		return
 	mood = look.mood_at(hour)
+	if gloom > 0.0:
+		mood = mood.darkened(gloom)
 	_set_style()
 	_set_lights()
 	_set_sky()
 	_set_fog()
 	_set_final()
+	refreshed.emit()
 
 
 # --- Construction ------------------------------------------------------------
@@ -186,6 +192,7 @@ func _dress() -> void:
 ## Les lampes de la scène, sauf les feux qui se règlent seuls. Un objet qu'on porte éclaire, mais n'a pas de halo fixe.
 func find_lamps() -> void:
 	_lamps.clear()
+	_halo_of.clear()
 	var spots: Array[Array] = []
 	for node: Node in get_parent().find_children("*", "OmniLight3D", true, false):
 		var lamp := node as OmniLight3D
@@ -193,14 +200,18 @@ func find_lamps() -> void:
 			continue
 		if not lamp.has_meta(&"base"):
 			lamp.set_meta(&"base", lamp.light_energy)
-		_lamps.append([lamp, lamp.get_meta(&"base")])
-		if lamp.get_parent() is Prop:
+		var held := lamp.get_parent() is Prop
+		var at := lamp.global_position
+		_lamps.append([lamp, lamp.get_meta(&"base"), 0.0 if held else lerpf(0.08, 0.62, fposmod(at.x * 0.37 + at.z * 0.61, 1.0))])
+		if held:
 			continue
 		if lamp.get_parent().name.begins_with("Lampions"):
 			for k: int in 5:
 				spots.append([lamp.global_transform * Vector3((k - 2) * 1.3, 0.15 + 0.12 * absf(k - 2), 0), 0.6])
+				_halo_of.append(_lamps.size() - 1)
 		else:
-			spots.append([lamp.global_position, 1.2])
+			spots.append([at, 1.2])
+			_halo_of.append(_lamps.size() - 1)
 	if _fires != null:
 		spots.append_array(_fires.spots())
 	var many := MultiMesh.new()
@@ -356,15 +367,31 @@ func _set_lights() -> void:
 	_environment.ambient_light_energy = mood.ambient_energy
 	for row: Array in _lamps:
 		if is_instance_valid(row[0]):
-			(row[0] as OmniLight3D).light_energy = float(row[1]) * mood.lamp_energy
-			(row[0] as OmniLight3D).visible = mood.lamp_energy > 0.02
+			var lamp := row[0] as OmniLight3D
+			lamp.light_energy = float(row[1]) * mood.lamp_energy * _lit(row[2])
+			lamp.visible = lamp.light_energy > 0.02
 	if _fires != null:
 		_fires.power = mood.lamp_energy * 0.5
 		_fires.heat = clampf(mood.halo, 0.0, 1.0)
+	_set_halos()
 	_halo_paint.set_shader_parameter(&"force", mood.halo)
 	_halos.visible = mood.halo > 0.02
 	_rim.set_shader_parameter(&"teinte", _vector(mood.rim_color, 1.0))
 	_rim.set_shader_parameter(&"force", mood.rim)
+
+
+## Les lampes s'allument une à une à la tombée du soir, et s'éteignent de même à l'aube.
+func _lit(threshold: float) -> float:
+	return 1.0 if threshold <= 0.0 else smoothstep(threshold, threshold + 0.06, mood.halo + gloom * 0.5)
+
+
+func _set_halos() -> void:
+	var many := _halos.multimesh
+	if many == null:
+		return
+	for k: int in many.instance_count:
+		var lit := _lit(_lamps[_halo_of[k]][2]) if k < _halo_of.size() else _fires.level(k - _halo_of.size())
+		many.set_instance_color(k, Color(1.0, 0.52, 0.18) * lit)
 
 
 func _set_sky() -> void:

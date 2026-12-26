@@ -1,9 +1,11 @@
 class_name SquareFires
 extends Node3D
 ## Le feu de la place et ses quatre torchères. `heat` : 0 éteint, 1 en plein feu ; WorldLight le règle selon l'heure.
+## Ils s'allument l'un après l'autre, le grand feu d'abord.
 
 const HEARTH: Vector3 = Vector3(0, 0, -1.2)
 const TORCHES: Array[Vector3] = [Vector3(3.4, 0, 6.6), Vector3(-3.6, 0, 6.4), Vector3(-7.8, 0, -4.4), Vector3(3.6, 0, -6.4)]
+const STARTS: Array[float] = [0.08, 0.2, 0.3, 0.4, 0.5] ## la chaleur à laquelle chacun prend
 const IRON: Color = Color(0.24, 0.22, 0.24)
 const WOOD: Color = Color(0.42, 0.27, 0.17)
 const STONE: Color = Color(0.46, 0.45, 0.43)
@@ -35,7 +37,12 @@ func _process(_delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	for k: int in _lights.size():
 		var beat := 0.88 + 0.08 * sin(t * 9.0 + k * 2.1) + 0.06 * sin(t * 23.0 + k * 5.3)
-		_lights[k].light_energy = _lights[k].get_meta(&"base") * heat * power * beat
+		_lights[k].light_energy = _lights[k].get_meta(&"base") * level(k) * power * beat
+
+
+## 0 éteint, 1 en plein feu : 0 le grand feu, puis les torchères.
+func level(k: int) -> float:
+	return smoothstep(STARTS[k], STARTS[k] + 0.12, heat)
 
 
 ## Où sont les flammes, pour les halos : [endroit, taille].
@@ -47,12 +54,14 @@ func spots() -> Array[Array]:
 
 
 func _show() -> void:
-	for flame: MeshInstance3D in _flames:
-		flame.visible = heat > 0.02
-	for light: OmniLight3D in _lights:
-		light.visible = heat > 0.02
-	for ember: CPUParticles3D in _embers:
-		ember.emitting = heat > 0.3
+	for k: int in _flames.size(): # les trois premières sont celles du grand feu
+		var lit := level(maxi(k - 2, 0))
+		_flames[k].visible = lit > 0.02
+		_flames[k].scale = Vector3.ONE * float(_flames[k].get_meta(&"size")) * maxf(lerpf(0.35, 1.0, lit), 0.01)
+	for k: int in _lights.size():
+		_lights[k].visible = level(k) > 0.02
+		_embers[k].emitting = level(k) > 0.5
+		_embers[k].visible = level(k) > 0.02
 	_paint.set_shader_parameter(&"force", 0.6 + 0.4 * heat)
 
 
@@ -137,6 +146,7 @@ func _flame(at: Vector3, size: float) -> void:
 	made.transform = Transform3D(Basis.from_scale(Vector3.ONE * size), at)
 	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	made.extra_cull_margin = 1.0
+	made.set_meta(&"size", size)
 	add_child(made)
 	_flames.append(made)
 

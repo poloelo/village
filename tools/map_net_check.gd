@@ -39,6 +39,8 @@ func _run() -> void:
 		_say(alone and _s.me.moves.is_free(at + Vector3.UP * 0.05, 1), "joueur %d : sa place de départ est libre" % peer)
 		_say(absf(at.y - _s.map.ground_at(at.x, at.z)) < 0.3, "joueur %d les pieds au sol" % peer)
 	await _check_patrols(wolf)
+	if get_node_or_null("/root/Main/Lumiere") != null:
+		await _check_hour()
 	print("=== %s" % ("TOUT EST BON" if _bad == 0 else "%d ÉCHECS" % _bad))
 	for id: int in multiplayer.get_peers():
 		_order.rpc_id(id, -1, "quit", [])
@@ -99,3 +101,17 @@ func places_of() -> Dictionary:
 	for player: Player in _s.players.values():
 		made[player.peer] = [player.global_position, player.visible]
 	return made
+
+
+## Seulement avec carte_rendu.tscn : l'heure suit le chrono de l'hôte, au même point sur chaque écran.
+func _check_hour() -> void:
+	_say(hour_seen() < 9.5, "le matin au début de la manche (%.1f h)" % hour_seen())
+	_s.game.time_left = _s.map.settings.day_length * 0.15
+	await _wait(3.0)
+	for id: int in multiplayer.get_peers():
+		var there: float = await _ask_to(id, "hour_seen")
+		_say(there > 18.5 and absf(there - hour_seen()) < 0.15, "invité %d : le même soir que l'hôte (%.2f h et %.2f h)" % [id, there, hour_seen()])
+
+
+func hour_seen() -> float:
+	return (get_node("/root/Main/Lumiere") as WorldLight).hour

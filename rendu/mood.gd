@@ -83,6 +83,19 @@ const COLORS: Array[Array] = [
 @export var rim: float = 0.2
 
 
+## La même nuit sans feu : la réserve n'a pas payé. 0 : rien ne change ; 1 : le village est presque éteint. Le jour n'est pas touché.
+func darkened(amount: float) -> Mood:
+	var made := mix(self, 0.0)
+	var a := clampf(amount, 0.0, 1.0) * clampf(1.0 - sun_energy, 0.0, 1.0)
+	for row: Array in [[&"ambient_energy", 0.5], [&"moon_energy", 0.45], [&"lamp_energy", 0.55], [&"window_glow", 0.9], [&"halo", 0.5], [&"stars", 0.5],
+			[&"fog_start", 0.7], [&"fog_range", 0.45], [&"saturation", 0.12]]:
+		made.set(row[0], get(row[0]) * (1.0 - row[1] * a))
+	for title: StringName in [&"fog_near", &"fog_far", &"hollow_color", &"sky_middle", &"sky_horizon", &"cloud_light"]:
+		made.set(title, (get(title) as Color).darkened(0.55 * a))
+	made.vignette = minf(vignette + 0.2 * a, 1.0)
+	return made
+
+
 ## L'ambiance à mi-chemin : 0 celle-ci, 1 l'autre.
 func mix(other: Mood, amount: float) -> Mood:
 	var made := Mood.new()

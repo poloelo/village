@@ -6,6 +6,9 @@
 [ext_resource type="Resource" path="res://rendu/looks/pixel.tres" id="4_look"]
 [ext_resource type="Script" path="res://rendu/look_views.gd" id="5_vues"]
 [ext_resource type="Script" path="res://rendu/look_panel.gd" id="6_pan"]
+[ext_resource type="Script" path="res://rendu/day_clock.gd" id="7_heure"]
+[ext_resource type="Script" path="res://rendu/belfry.gd" id="8_clocher"]
+[ext_resource type="Script" path="res://rendu/smoke.gd" id="9_fumee"]
 
 [node name="Main" instance=ExtResource("1_carte")]
 
@@ -15,6 +18,16 @@ script = ExtResource("2_feux")
 [node name="Lumiere" type="Node3D" parent="."]
 script = ExtResource("3_lum")
 look = ExtResource("4_look")
+hour = 8.0
+
+[node name="Horloge" type="Node" parent="."]
+script = ExtResource("7_heure")
+
+[node name="Clocher" type="Node3D" parent="."]
+script = ExtResource("8_clocher")
+
+[node name="Fumee" type="MeshInstance3D" parent="."]
+script = ExtResource("9_fumee")
 
 [node name="Vues" type="Node3D" parent="."]
 script = ExtResource("5_vues")

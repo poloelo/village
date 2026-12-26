@@ -36,8 +36,8 @@ func _ready() -> void:
 		add_child(made)
 	light.find_lamps()
 	light.set_look(light.look)
-	if view < 0 and not _session.running and Session.arg("solo") == "" and Session.arg("check") == "":
-		look_from(0)
+	if view < 0 and not _session.running: # derrière le menu : la place. La caméra du joueur prend la suite
+		_aim(0)
 
 
 ## Va à un point de vue ; -1 rend la main au jeu.
@@ -52,14 +52,18 @@ func look_from(index: int) -> void:
 		if _session.me != null:
 			(_session.me.find_children("*", "Camera3D", true, false)[0] as Camera3D).make_current()
 		else:
-			_camera.current = false
+			_aim(0)
 		return
+	_aim(index)
+	for place: Array in VIEWS[index][4]:
+		_add_extra(Vector3(place[0], 0, place[1]), deg_to_rad(place[2]))
+
+
+func _aim(index: int) -> void:
 	var row := VIEWS[index]
 	_camera.fov = row[3]
 	_camera.look_at_from_position(_above(row[1]), _above(row[2]))
 	_camera.make_current()
-	for place: Array in row[4]:
-		_add_extra(Vector3(place[0], 0, place[1]), deg_to_rad(place[2]))
 
 
 func _above(at: Vector3) -> Vector3:

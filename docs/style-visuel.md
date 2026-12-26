@@ -1,6 +1,6 @@
 # Village : style visuel
 
-La direction est donnée par Paul (ci-dessous). Le look D, « peint en pixels », la met en œuvre dans `carte_rendu.tscn`.
+La direction est donnée par Paul (ci-dessous). Le look D, « peint en pixels », choisi par Paul le 26 décembre 2026, la met en œuvre dans `carte_rendu.tscn`.
 Cette fiche réunit ce que Paul a dit, ce que montre le prototype au 25 décembre 2026, et des pistes.
 Ne pas présenter une piste comme une décision.
 
@@ -32,7 +32,7 @@ Ne pas présenter une piste comme une décision.
 | Village et forêt (`village.tscn`) | Maisons, arbres et textures de `decor/`. |
 | Carte générée (`carte.tscn`) | Terrain, falaises, forêt, passerelles, bâtiments ; roches du mont provisoires. |
 | Carte décorée (`carte_decoree.tscn`) | La même, habillée : sous-bois, objets de village. |
-| Essais de rendu (`carte_rendu.tscn`) | Look D (peint en pixels), et trois autres pour comparer ; l'heure réglable, panneau F4. |
+| Essais de rendu (`carte_rendu.tscn`) | Look D (peint en pixels), choisi ; trois autres pour comparer. L'heure suit la partie ; cloche, torches et fumée le soir. Panneau F4. |
 | Objets (`props/`) | Formes simples en couleurs unies. |
 | Interface | Texte blanc à contour sombre, presque rien à l'écran. |
 
@@ -56,7 +56,6 @@ pour un nouveau personnage, sauf demande contraire de Paul.
 
 ## À décider par Paul
 
-- [ ] Valider le look D et la taille de ses pixels (voir `docs/rendu/`)
 - [ ] Le loup, qui reste en pixel art low poly à côté d'un monde peint
 - [ ] La charte du jeu « Royaume » (low poly rétro, textures pixel, couleurs terreuses) s'applique-t-elle ici ?
       Tant que Paul n'a pas répondu : non.

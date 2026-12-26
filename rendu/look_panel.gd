@@ -11,16 +11,19 @@ var _phases: Array[Button] = []
 var _hour := HSlider.new()
 var _clock := Label.new()
 var _tuning := VBoxContainer.new() ## les curseurs, refaits à chaque look et à chaque moment
+var _follow := CheckButton.new()
 var _notice := Label.new()
 var _shown: Array = [] ## look et moment que les curseurs montrent
 var _last: Look ## pour revenir de « Avant »
 
 @onready var _light: WorldLight = $"../Lumiere"
 @onready var _views: LookViews = $"../Vues"
+@onready var _clockwork: DayClock = $"../Horloge"
 
 
 func _ready() -> void:
 	layer = 20
+	visible = false
 	_box.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_box.custom_minimum_size.x = 400
@@ -30,7 +33,7 @@ func _ready() -> void:
 	_add_line(column, "Rendu (F4 pour cacher)")
 	_looks = _add_row(column, NAMES, _choose)
 	_add_button(column, "Comparer avant / après", _compare)
-	_phases = _add_row(column, Look.PHASES, func(k: int) -> void: _hour.value = LookViews.MOMENTS[k])
+	_phases = _add_row(column, Look.PHASES, func(k: int) -> void: _set_hour(LookViews.MOMENTS[k]))
 	var time := HBoxContainer.new()
 	column.add_child(time)
 	_clock.custom_minimum_size.x = 60
@@ -40,13 +43,35 @@ func _ready() -> void:
 	_hour.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hour.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_hour.focus_mode = Control.FOCUS_NONE
-	_hour.value_changed.connect(_light.set_hour)
+	_hour.value_changed.connect(_set_hour)
 	time.add_child(_hour)
 	var runs := CheckButton.new()
 	runs.text = "Le temps passe"
 	runs.focus_mode = Control.FOCUS_NONE
-	runs.toggled.connect(func(on: bool) -> void: _light.day_minutes = SPEED if on else 0.0)
+	runs.toggled.connect(func(on: bool) -> void:
+		_light.day_minutes = SPEED if on else 0.0
+		if on:
+			_clockwork.follows = false)
 	time.add_child(runs)
+	_follow.text = "L'heure suit la partie"
+	_follow.focus_mode = Control.FOCUS_NONE
+	_follow.button_pressed = true
+	_follow.toggled.connect(func(on: bool) -> void: _clockwork.follows = on)
+	column.add_child(_follow)
+	_add_button(column, "Sonner la cloche", ($"../Clocher" as Belfry).ring)
+	var dark := HBoxContainer.new()
+	column.add_child(dark)
+	_add_line(dark, "Nuit, réserve vide")
+	var gloom := HSlider.new()
+	gloom.max_value = 1.0
+	gloom.step = 0.01
+	gloom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gloom.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gloom.focus_mode = Control.FOCUS_NONE
+	gloom.value_changed.connect(func(value: float) -> void:
+		_light.gloom = value
+		_light.refresh())
+	dark.add_child(gloom)
 	var places: Array[String] = []
 	for row: Array in LookViews.VIEWS:
 		places.append((row[0] as String).get_slice(" ", 0) if row[0] == "Forêt profonde" else (row[0] as String).trim_prefix("La ").trim_prefix("Le ").capitalize())
@@ -69,6 +94,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_hour.set_value_no_signal(_light.hour)
+	_follow.set_pressed_no_signal(_clockwork.follows)
 	_clock.text = "%02d h %02d" % [int(_light.hour), int(fmod(_light.hour, 1.0) * 60.0)]
 	if _shown != [_light.look, Look.phase_at(_light.hour)]:
 		_read()
@@ -81,6 +107,12 @@ func _input(event: InputEvent) -> void:
 		if visible:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
+
+
+## Une heure choisie à la main tient bon : elle ne suit plus la partie.
+func _set_hour(value: float) -> void:
+	_clockwork.follows = false
+	_light.set_hour(value)
 
 
 func _add_line(column: Control, text: String) -> void:
@@ -207,6 +239,9 @@ func _reload() -> void:
 
 
 func _measure() -> void:
+	var followed := _clockwork.follows
+	_clockwork.follows = false # sinon l'heure de la partie reviendrait pendant la mesure
 	var table := await _views.measure(func(text: String) -> void: _notice.text = text)
+	_clockwork.follows = followed
 	_notice.text = table + "\n(copié : colle-le dans la conversation)"
 	DisplayServer.clipboard_set(table)
