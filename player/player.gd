@@ -22,12 +22,14 @@ const STILL_AFTER: float = 0.1 ## s sans avancer avant l'attente : changer vite 
 const SPIN_GAIN: float = 40.0 ## rad par s²
 const PIVOT_SPIN: float = 720.0 ## degrés par s, en sortant d'un demi-tour en courant
 const OVERHEAD: float = 0.24 ## m, un gros objet se lance au-dessus des mains, sans toucher la tête
+const STEP_HIGH: float = 0.32 ## m, marche ou pierre montée sans sauter
 const BREATH: float = 0.8 ## s sans sprinter avant que l'endurance remonte
 const SECOND_WIND: float = 0.3 ## part à retrouver pour repartir après l'avoir vidée
 const BODIES: Array[PackedScene] = [preload("res://assets/perso/perso_meshy.glb")]
 const WOLF: PackedScene = preload("res://assets/perso/perso.glb")
 const STRIKE_TIME: float = 0.35 ## s pendant lesquelles frapper ralentit le loup
 
+@export var alone: bool = false ## sans session ni manche : pose la scène dans un niveau, elle se joue au clavier
 @export_group("Déplacement")
 @export var turn_speed: float = 10.0 ## vivacité du demi-tour
 @export_group("Objets")
@@ -71,7 +73,12 @@ var work: StringName = &"" ## geste en cours, parmi PlayerAnim.WORKS ; bouger l'
 var task: StringName = &"" ## geste de l'étape de ronde, tant qu'on y travaille ; fixé par la manche
 var task_at: Vector3 ## ce qu'il regarde en travaillant
 
+var _dust: StepDust
+var _climbing_step: bool = false
 var _zoom: float
+var _view: Vector3 ## point suivi par la caméra
+var _lag: float = 0.0
+var _fov: float
 var _paint: StandardMaterial3D
 var _tint := Color.WHITE
 var _flash: float = 0.0
@@ -105,7 +112,11 @@ var _strikes: int = 0
 
 
 func _ready() -> void:
+	if alone:
+		_be_alone()
 	_zoom = camera_distance
+	_fov = _camera.fov
+	_view = global_position + Vector3.UP * 1.5
 	_arm.spring_length = _zoom
 	_arm.add_excluded_object(get_rid())
 	_wear()
@@ -119,9 +130,20 @@ func _ready() -> void:
 		show_view()
 
 
+## Jouable tout seul : il se règle avec `reglages.tres` et obéit au clavier.
+func _be_alone() -> void:
+	simulated = true
+	is_me = true
+	if settings == null:
+		settings = load("res://reglages.tres").duplicate()
+	if controller == null:
+		controller = Keyboard.new()
+
+
 ## Prépare le modèle en place : animations, peinture, ressorts.
 func _wear() -> void:
 	anim = PlayerAnim.make(_model)
+	_dust = StepDust.make(_model, anim.motion)
 	var mesh: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
 	_paint = mesh.get_active_material(0).duplicate()
 	_paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS if body == WOLF_BODY \
@@ -162,6 +184,7 @@ func place(at: Vector3) -> void:
 	_exhausted = false
 	sprinting = false
 	anim.motion.restart()
+	_view = at + Vector3.UP * 1.5
 	reset_physics_interpolation()
 
 
@@ -370,6 +393,7 @@ func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta * 2.5, 0.0)
 	_paint.albedo_color = _tint.lerp(Color(1.0, 0.1, 0.05), _flash)
 	anim.motion.tune(settings)
+	_dust.amount = settings.dust
 	if not simulated:
 		_replay(delta)
 		return
@@ -402,14 +426,28 @@ func _physics_process(delta: float) -> void:
 	ground_speed = 0.0 if flying else travel.length()
 	if not flying:
 		moves.check_inside(delta)
-	_air_time = 0.0 if flying or is_on_floor() else _air_time + delta
+	_air_time = 0.0 if flying or is_on_floor() or _climbing_step else _air_time + delta
 	_face(direction, delta)
 	intent.clear_pulses()
 	_turn_steps(travel, delta)
 	anim.motion.way = direction
 	_animate(delta)
-	_arm.global_position = (watched if dead and is_instance_valid(watched) else self).global_position + Vector3.UP * 1.5
+	_follow_camera(delta)
+
+
+## La caméra suit avec un léger retard, avale les marches, et s'ouvre un peu en sprintant.
+func _follow_camera(delta: float) -> void:
+	var goal := (watched if dead and is_instance_valid(watched) else self).global_position + Vector3.UP * 1.5
+	var lag := 0.0 if is_aiming() or is_watching() else settings.camera_lag
+	_lag = move_toward(_lag, lag, delta * 0.5)
+	if _view.distance_to(goal) > 3.0 or _lag <= 0.001:
+		_view = goal
+	else:
+		_view = _view.lerp(goal, 1.0 - exp(-delta / _lag))
+	_arm.global_position = _view
 	_arm.spring_length = lerpf(_arm.spring_length, _zoom, 1.0 - exp(-12.0 * delta))
+	var fast := smoothstep(settings.run_speed, maxf(settings.sprint_speed, settings.run_speed + 0.1), ground_speed) if sprinting else 0.0
+	_camera.fov = lerpf(_camera.fov, _fov + settings.camera_speed * fast, 1.0 - exp(-5.0 * delta))
 
 
 ## Commence ou arrête de voler. Arrêté dans un mur ou sous le sol, il revient au dernier endroit sûr.
@@ -468,16 +506,67 @@ func _walk(direction: Vector3, delta: float) -> void:
 	if loaded:
 		speed *= heavy_factor
 	var flat := Vector3(velocity.x, 0, velocity.z)
+	if is_on_floor() and not is_down() and not moves.pivoting:
+		flat = _steer(flat, direction, delta)
 	var brakes := is_on_floor() and (direction == Vector3.ZERO or flat.dot(direction) < 0.0 or flat.length() > speed + 0.1)
-	var grip := settings.braking if brakes else settings.acceleration
+	var grip := settings.braking if brakes else settings.acceleration * _start_push(flat.length(), speed, direction)
 	if moves.pivoting:
 		grip *= Moves.PIVOT_GRIP
 	grip *= 0.25 if is_down() else maxf(moves.control, 0.0)
 	flat = flat.move_toward(direction * speed, grip * delta)
-	velocity = Vector3(flat.x, velocity.y + get_gravity().y * delta, flat.z)
+	velocity = Vector3(flat.x, velocity.y + get_gravity().y * moves.weight() * delta, flat.z)
+	_climbing_step = _climb_step(flat, delta)
+	if _climbing_step:
+		velocity.y = 0.0
 	move_and_slide()
 	_push_light_props(direction * speed)
 	_push_props(direction * speed) # la vitesse voulue : la réelle est déjà freinée par le choc
+
+
+## En virage, l'élan tourne avec lui au lieu de se perdre. Au-delà de 120°, c'est un demi-tour : il freine.
+func _steer(flat: Vector3, direction: Vector3, delta: float) -> Vector3:
+	if direction == Vector3.ZERO or flat.length() < 0.5 or flat.normalized().dot(direction.normalized()) < -0.5:
+		return flat
+	var gap := flat.signed_angle_to(direction, Vector3.UP)
+	var most := deg_to_rad(settings.steering) * delta
+	return flat.rotated(Vector3.UP, clampf(gap, -most, most))
+
+
+## Monte une marche : la capsule est soulevée juste assez pour rouler sur le bord. Décor seulement.
+func _climb_step(flat: Vector3, delta: float) -> bool:
+	if flat.length() < 0.2 or is_down() or not (is_on_floor() or _climbing_step):
+		return false
+	var way := flat.normalized()
+	var feet := global_position
+	var space := get_world_3d().direct_space_state
+	var next := flat.length() * delta
+	# Le bord : un rayon à plat trouve la face, un autre le dessus.
+	for low: float in [0.03, 0.12, 0.22]:
+		var from := feet + Vector3.UP * low
+		var face := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * (Moves.RADIUS + next + 0.02), 1))
+		if face.is_empty() or absf(face.normal.y) > 0.3 or face.collider.is_in_group(Moves.FORBIDDEN):
+			continue
+		var over: Vector3 = face.position + way * 0.03
+		var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(over.x, feet.y + STEP_HIGH + 0.05, over.z), Vector3(over.x, feet.y, over.z), 1))
+		if top.is_empty() or top.normal.y < 0.7:
+			continue
+		var high: float = top.position.y - feet.y
+		if high < 0.02 or high > STEP_HIGH or not moves.is_free(top.position + way * 0.1 + Vector3.UP * 0.28): # la marche suivante ne compte pas
+			continue
+		var ahead := maxf(((face.position - feet) * Vector3(1, 0, 1)).length() - next, 0.0)
+		var lift := high + sqrt(maxf(Moves.RADIUS * Moves.RADIUS - ahead * ahead, 0.0)) - Moves.RADIUS + 0.004
+		if lift > 0.0 and not test_move(global_transform, Vector3.UP * lift):
+			global_position.y += lift
+		return true
+	return false
+
+
+## Nerveux au départ, puis de plus en plus doux en approchant de la vitesse voulue. Seulement au sol.
+func _start_push(now: float, wanted: float, way: Vector3) -> float:
+	if not is_on_floor() or loaded or is_down():
+		return 1.0
+	var ready := 0.0 if is_aiming() or is_watching() else clampf(facing().dot(way), 0.0, 1.0) # d'abord se tourner, puis pousser ; pas de côté : départ doux
+	return lerpf(1.0, settings.start_boost, ready * clampf(1.0 - now / maxf(wanted, 0.1), 0.0, 1.0))
 
 
 func _face(direction: Vector3, delta: float) -> void:

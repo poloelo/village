@@ -27,6 +27,7 @@ func think(intent: Intent, delta: float) -> void:
 	intent.use = _use_tap or Input.is_physical_key_pressed(KEY_F)
 	intent.crouch = Input.is_physical_key_pressed(KEY_CTRL)
 	intent.rise = Input.is_physical_key_pressed(KEY_SPACE)
+	intent.short_jump = not intent.rise
 	_charging = _charging and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	intent.charge = _charge_tap or _charging
 	_use_tap = false

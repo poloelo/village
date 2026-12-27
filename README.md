@@ -77,13 +77,23 @@ Même réseau local : les invités entrent l'adresse IP locale de l'hôte. Par I
   et n'a pas le saut mural. Le mur d'enceinte ne se grimpe pas.
 - Bac à sable : le parcours est derrière le mur sud, ouvert dans cette situation seulement.
 
+- Virage : l'élan tourne avec le perso au lieu de se perdre. Demi-tour en courant : il freine d'abord.
+- Saut : appui bref, petit saut ; Espace tenu, saut entier. Il retombe plus vite qu'il ne monte.
+- Marches et pierres jusqu'à 32 cm (`Player.STEP_HIGH`) : elles se montent sans sauter.
+
+## Le personnage seul
+- `player/essai.tscn` (l'ouvrir puis F6) : terrain d'essai sans réseau ni manche, avec pentes, escalier et parcours. F1 : tous les réglages.
+- Dans n'importe quelle scène : glisser `player/player.tscn` et cocher `Alone`.
+- Pour un autre jeu : `sh tools/export_perso.sh DOSSIER_VIDE` en fait un projet Godot à part (Git Bash sous Windows).
+- Test : `godot --headless --fixed-fps 60 --path . res://player/essai.tscn -- --check`
+
 ## Commandes
 ZQSD marcher, Maj courir, Z deux fois (garder appuyé) sprinter tant qu'il reste de l'endurance, Espace sauter, Ctrl s'accroupir ou glisser, E prendre ou lâcher, clic droit maintenu puis relâché lancer (les mains vides : il garde les yeux sur la visée et court de côté ou à reculons),
 F corde, capture ou travail, Échap libère la souris.
 
 ## Réglages dans l'inspecteur
 - `reglages.tres` (ou panneau F1) : marche, course, accélération, saut, lancer, vitesse du loup, assommage,
-  freinage, glissade, escalade, saut mural, grosse chute, et la section « Mouvement secondaire »
+  freinage, départ, virage, saut court, retombée, pieds sur la pente, poids du corps, caméra, poussière, glissade, escalade, saut mural, grosse chute, et la section « Mouvement secondaire »
   (raideur, frottement, gravité de la tête et des mains, case pour tout couper).
   En ligne, ceux de l'hôte s'appliquent à tous.
 - `main.tscn`, nœud Round : durée, PV, attaque du loup, capture, départs.

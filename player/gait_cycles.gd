@@ -469,7 +469,7 @@ func _add_contacts(cycle: Animation, clip: StringName, toward: Vector3, starts: 
 					fix.y = maxf(fix.y, CLEAR * pow(sin(PI * part), 0.35) - height.call(k))
 			tall = maxf(tall, absf(fix.y))
 			cycle.track_insert_key(shift, float(k) / SAMPLES, fix)
-	if Session.arg("cycles") != "":
+	if OS.get_cmdline_user_args().has("--cycles"):
 		var worst: Array[float] = []
 		for path: PackedVector3Array in paths:
 			var far := 0.0

@@ -164,3 +164,11 @@ Idle, CarryIdle, HeavyIdle, WolfIdle, CrouchIdle, Fall, Slide, Climb, Hang, Thro
 - Le mélange des allures avance à chaque image affichée (`PlayerAnim._process`), jamais par pas physique.
 - Un geste qui en coupe un autre en plein fondu repart de la pose affichée (`BodyMotion.settle`).
 - Mesure : `--headless --fixed-fps 144 --path . -- --part=tremble --check=DOSSIER`. À 60 images/s, une partie des défauts ne se voit pas.
+
+## Sol, poids et poussière
+Calculés par-dessus les clips dans `player/body_motion.gd`, donc aussi chez les autres joueurs. Ne pas les mettre dans les clips.
+- Pente et marches : un rayon sous la cheville et un sous la pointe donnent la hauteur de chaque pied ; le bassin descend vers le plus bas (`SLOPE_DROP`).
+  Un pied resté plus de 27 cm plus bas (`TOO_LOW`) se lève. Hors sol (`PlayerAnim.AIRBORNE`), rien n'est cherché.
+- Poids : penché au départ et au freinage (`PUSH_LEAN`), genoux pliés à la réception (`LAND_DIP`), marches avalées par le bassin (`RISE_PACE`).
+- Signaux `stepped` et `landed` : `player/step_dust.gd` en fait de la poussière ; des bruits de pas peuvent s'y brancher.
+- À faire dans Cascadeur : voir `docs/prompt-animations.md`.

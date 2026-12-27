@@ -293,6 +293,8 @@ func _key(key: Key, down: bool) -> void:
 
 func _tap(key: Key) -> void:
 	_key(key, true)
+	if key == KEY_SPACE: # tenu : un appui bref ferait un petit saut
+		await get_tree().create_timer(0.7, true, true).timeout
 	_key(key, false)
 
 

@@ -148,5 +148,5 @@ static func prepare(clip: Animation, base: String, skeleton: Skeleton3D) -> void
 		place.x = (place.x - middle) * SWAY
 		place.z += WALL - depth / maxi(count, 1)
 		clip.track_set_key_value(hips, key, above.affine_inverse() * place)
-	if Session.arg("cycles") != "":
+	if OS.get_cmdline_user_args().has("--cycles"):
 		print("  escalade : prises à %.2f m/s, mur rapproché de %.2f m" % [-usual * SAMPLES / clip.length, WALL - depth / maxi(count, 1)])

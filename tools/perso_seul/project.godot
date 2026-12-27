@@ -1,0 +1,25 @@
+config_version=5
+
+[application]
+
+config/name="perso"
+run/main_scene="res://player/essai.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[layer_names]
+
+3d_physics/layer_1="decor"
+3d_physics/layer_2="objets"
+3d_physics/layer_3="joueurs"
+3d_physics/layer_4="objets legers"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true

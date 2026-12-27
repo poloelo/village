@@ -6,6 +6,7 @@ extends RefCounted
 var direction := Vector3.ZERO ## à plat, dans le monde, longueur 0-1
 var run: bool = false
 var sprint: bool = false ## maintenu ; sans endurance, il court
+var short_jump: bool = false ## saut relâché : la montée est écourtée
 var yaw: float = 0.0 ## visée, en radians
 var pitch: float = -0.22
 var charge: bool = false ## maintenu : arme le lancer, ou fixe la visée les mains vides ; relâché : lance

@@ -16,6 +16,7 @@ const TELEPORT: float = 1.0 ## m en une image : on repart de zéro
 const REACH: float = 0.998 ## part de la jambe tendue à ne pas dépasser
 const SOFT: float = 0.02 ## part de la jambe : le genou se tend en douceur au lieu de claquer
 const DROP_SPEED: float = 22.0 ## vivacité du bassin quand il descend ou remonte ; jamais d'un coup
+const SLOPE_SPEED: float = 48.0 ## la même quand le sol n'est pas plat
 const MAX_DROP: float = 0.08 ## m, le bassin descend un peu quand la jambe est trop courte
 const CALM: float = 0.25 ## s pour que les ressorts oublient une vitesse constante
 const SENSE: float = 0.35 ## part des à-coups du déplacement transmise aux ressorts
@@ -51,7 +52,21 @@ const TORSION_PACE: float = 8.0 ## vivacité du dos, par s ; moins que GAZE_PACE
 ## En changeant de direction, la tête puis le dos y vont avant le bassin.
 const LEAD_MAX: float = 35.0 ## degrés d'avance au plus
 const LEAD_KEEP: float = 0.25 ## s, direction gardée après avoir lâché les touches
+const LEAD_PACE: float = 23.0 ## vivacité de la tête quand elle annonce un virage : le corps tourne vite, elle doit partir avant
 const TORSION_SHARE: Dictionary[String, float] = {"Spine": 0.35, "Chest": 0.65}
+## Sol sous chaque pied : pentes et marches.
+const FEEL_UP: float = 0.45 ## m au-dessus et en dessous du personnage où chercher le sol
+const ANKLE: float = 0.08 ## m, de la semelle à la cheville
+const FEEL_PACE: float = 28.0 ## par s, vivacité du pied vers l'inclinaison du sol
+const RISE_PACE: float = 13.0 ## par s, le bassin avale les marches au lieu de sauter avec elles
+const MAX_TILT: float = 35.0 ## degrés
+const TOO_LOW: float = 0.27 ## m, un pied resté plus bas que ça derrière lui se lève
+const SLOPE_DROP: float = 0.3 ## m, le bassin peut descendre d'autant pour le pied le plus bas
+## Poids du corps : penché vers l'avant en partant, vers l'arrière en freinant ; genoux qui plient en se recevant.
+const PUSH_LEAN: float = 9.0 ## degrés au plus
+const LAND_DIP: float = 0.16 ## m, descente du bassin au plus
+const LAND_FROM: float = 1.5 ## m/s, chute à partir de laquelle il plie les genoux
+const LAND_PACE: float = 13.0 ## par s, vivacité de la descente et de la remontée
 const HEAD_LENGTH: float = 0.2
 const HAND_LENGTH: float = 0.12
 const MAX_WRIST: float = 60.0 ## degrés, pli du poignet ajouté au plus pour tenir un objet
@@ -80,6 +95,12 @@ var aiming: bool = false ## il vise : il regarde sa cible, pas son chemin
 var torsion: float = 0.0 ## 1 quand le dos peut se tourner vers le regard
 var head_follow: float = 0.8 ## réglages du panneau F1
 var torso_follow: float = 0.4
+signal stepped(at: Vector3, speed: float) ## un pied se pose ; vitesse à plat, en m/s
+signal landed(at: Vector3, speed: float) ## il touche le sol ; vitesse de chute, en m/s
+
+var grounded: bool = true ## debout sur le sol : les pieds en suivent la forme
+var foot_ground: float = 1.0
+var weight: float = 1.0
 var foot_lock: float = 1.0 ## 1 : un pied posé ne glisse pas du tout ; 0 : il suit l'animation
 var aim := Vector3.BACK ## direction de la cible, dans le monde
 var hands_free: bool = true ## faux quand elles portent, grimpent ou se battent
@@ -122,6 +143,15 @@ var _step_yaw: float = 0.0
 var _body_yaw: float = 0.0
 var _speed: float = 0.0 ## m/s
 var _last: Array[PackedVector3Array] = [[], []] ## talon et pointe à l'image d'avant, dans le monde
+var _ground: Array[float] = [0.0, 0.0] ## m, hauteur du sol sous chaque pied, par rapport au personnage
+var _floor: Array[float] = [0.0, 0.0] ## m, la même dans le monde, lissée
+var _height: float = 0.0 ## m, hauteur du bassin dans le monde, lissée
+var _slope: Array[Vector3] = [Vector3.UP, Vector3.UP] ## sa pente, dans le monde
+var _fall: float = 0.0 ## m/s, vitesse de chute, lissée
+var _was_grounded: bool = true
+var _dip := Vector2.ZERO ## m et m/s, genoux pliés à la réception
+var _travel := Vector3.ZERO ## m/s, vitesse à plat lissée
+var _push := Vector3.ZERO ## m/s², élan ressenti par le corps
 var _center := Node3D.new() ## avance à la vitesse moyenne : les ressorts ne sentent que ses variations
 var _drift := Vector3.ZERO
 var _where: Vector3
@@ -240,6 +270,8 @@ func tune(settings: Settings) -> void:
 	head_follow = settings.head_follow
 	torso_follow = settings.torso_follow
 	foot_lock = settings.foot_lock
+	foot_ground = settings.foot_ground
+	weight = settings.body_weight
 	eyes.follow = settings.eye_follow
 	eyes.blink_every = settings.blink_every
 	var wanted := PackedFloat32Array([settings.head_stiffness, settings.head_drag, settings.head_gravity,
@@ -304,6 +336,15 @@ func _place_feet(delta: float) -> void:
 		_raw_spin = 0.0
 		_drop = 0.0
 		_drop_speed = 0.0
+		_ground = [0.0, 0.0]
+		_floor = [world.origin.y, world.origin.y]
+		_height = world.origin.y
+		_slope = [Vector3.UP, Vector3.UP]
+		_fall = 0.0
+		_was_grounded = grounded
+		_dip = Vector2.ZERO
+		_travel = Vector3.ZERO
+		_push = Vector3.ZERO
 		_torsion = Vector2.ZERO
 		_turned = Vector2.ZERO
 		_lead_left = 0.0
@@ -312,6 +353,7 @@ func _place_feet(delta: float) -> void:
 		head.reset()
 		hands.reset()
 	_speed = lerpf(_speed, ((world.origin - _where) * Vector3(1, 0, 1)).length() / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+	_feel_weight((world.origin - _where) / maxf(delta, 0.001), world.origin, delta)
 	_follow(world.origin, delta)
 	var body_yaw := _flat_angle(world.basis.z)
 	# Lissé deux fois : la physique avance par à-coups de 1/60 s, l'écran non.
@@ -323,6 +365,7 @@ func _place_feet(delta: float) -> void:
 		feet.append(_skeleton.get_bone_global_pose(_legs[k][2]))
 	_face_target()
 	_lean_into_turn()
+	_lean_into_push(world)
 	_follow_way(delta)
 	_twist_to_gaze(body_yaw, delta)
 	var lead := clampf(spin * STANCE / maxf(cadence, 0.5), -deg_to_rad(MAX_LEAD), deg_to_rad(MAX_LEAD))
@@ -343,7 +386,7 @@ func _place_feet(delta: float) -> void:
 		var down: bool = not _steps_alone(k) if still else [left, right][k] > 0.5
 		# Trop loin de sa place : il se lève et se repose, au lieu d'étirer la jambe ou de traîner.
 		if down and not still and _catch[k] <= 0.0 and _catch[1 - k] <= 0.0 and _down[k] \
-				and (_slip[k].length() > MAX_SLIP * 0.97 or absf(_yaw[k]) > deg_to_rad(MAX_YAW) * 0.97):
+				and (_slip[k].length() > MAX_SLIP * 0.97 or _ground[k] < -TOO_LOW or absf(_yaw[k]) > deg_to_rad(MAX_YAW) * 0.97):
 			_catch[k] = CATCH_TIME
 			_catch_from[k] = _ankle[k]
 			_catch_yaw[k] = _heading[k]
@@ -383,6 +426,8 @@ func _place_feet(delta: float) -> void:
 				_slip[k] = ((_catch_from[k].lerp(now + goal, moved) - now) * Vector3(1, 0, 1)).limit_length(MAX_SLIP * 1.25)
 			else:
 				_slip[k] = _slip[k].lerp(goal, 1.0 - exp(-RELEASE * delta))
+		if down and not _down[k] and grounded and not still:
+			stepped.emit(points[1] + _slip[k], _speed)
 		_down[k] = down
 		_last[k] = points
 		if k != _stepping:
@@ -393,7 +438,8 @@ func _place_feet(delta: float) -> void:
 			var room := out * (foot.origin.x + (world.basis.inverse() * _slip[k]).x - beside)
 			_slip[k] += world.basis * Vector3(out * maxf(minf(UNCROSSED, apart - UNCROSSED) - room, 0.0), 0, 0)
 		foot.origin += world.basis.inverse() * _slip[k] + Vector3.UP * _lift[k]
-		_ankle[k] = world * foot.origin
+		foot = _on_ground(k, foot, world, delta)
+		_ankle[k] = world * foot.origin - Vector3.UP * _ground[k]
 		feet[k] = foot
 		_weight[k] = lerpf(_weight[k], 1.0 if down else 0.0, 1.0 - exp(-20.0 * delta))
 		if _weight[k] > 0.01:
@@ -401,17 +447,90 @@ func _place_feet(delta: float) -> void:
 			var far := Vector2(to.x, to.z).length()
 			need = maxf(need, _weight[k] * (-to.y - sqrt(maxf(pow(_leg_length(k) * REACH, 2.0) - far * far, 0.0))))
 	# Ressort sans rebond : le bassin accélère et freine, il ne saute pas.
-	var left_over := _drop - minf(need, MAX_DROP)
-	var push := (_drop_speed + DROP_SPEED * left_over) * delta
-	var fade := exp(-DROP_SPEED * delta)
-	_drop_speed = (_drop_speed - DROP_SPEED * push) * fade
-	_drop = clampf(minf(need, MAX_DROP) + (left_over + push) * fade, 0.0, MAX_DROP)
-	if _drop > 0.0005:
+	var low := maxf(-minf(_ground[0], _ground[1]), 0.0)
+	var most := MAX_DROP + minf(low, SLOPE_DROP)
+	var left_over := _drop - minf(need, most)
+	var pace := lerpf(DROP_SPEED, SLOPE_SPEED, smoothstep(0.02, 0.1, low)) # sur une pente, il suit la jambe la plus basse
+	var push := (_drop_speed + pace * left_over) * delta
+	var fade := exp(-pace * delta)
+	_drop_speed = (_drop_speed - pace * push) * fade
+	_drop = clampf(minf(need, most) + (left_over + push) * fade, 0.0, MAX_DROP + SLOPE_DROP)
+	_height = lerpf(_height, world.origin.y, 1.0 - exp(-RISE_PACE * delta)) if grounded else world.origin.y
+	var late := clampf(world.origin.y - _height, -0.12, 0.2)
+	var down_by := (maxf(_drop, late) if late > 0.0 else _drop + late) + _dip.x
+	if absf(down_by) > 0.0005:
 		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(_hips)).basis
-		_skeleton.set_bone_pose_position(_hips, _skeleton.get_bone_pose_position(_hips) + above.inverse() * (Vector3.DOWN * _drop))
+		_skeleton.set_bone_pose_position(_hips, _skeleton.get_bone_pose_position(_hips) + above.inverse() * (Vector3.DOWN * down_by))
 	for k: int in 2:
 		_bend_leg(k, feet[k], _yaw[k])
 	_aim_gaze(delta)
+
+
+## Pose le pied à la hauteur du sol sous lui, et le couche sur la pente. La hauteur se lisse dans le monde :
+## un pied posé garde la sienne pendant que le corps monte.
+func _on_ground(k: int, foot: Transform3D, world: Transform3D, delta: float) -> Transform3D:
+	var height := world.origin.y
+	var normal := Vector3.UP
+	if grounded and foot_ground > 0.0:
+		var at := world * foot.origin
+		var hit := _floor_under(at, world.origin.y)
+		if not hit.is_empty():
+			normal = Vector3.UP.slerp(hit.normal, foot_ground).normalized()
+			height = hit.position.y + ANKLE * (1.0 / normal.y - 1.0)
+			# La pointe au bord d'une marche : le pied se pose dessus, pas dedans.
+			var toe := world * (foot * (_soles[k][1] as Vector3))
+			var front := _floor_under(toe, world.origin.y)
+			if not front.is_empty():
+				var expected: float = hit.position.y - (hit.normal.x * (toe.x - at.x) + hit.normal.z * (toe.z - at.z)) / hit.normal.y
+				height += maxf(front.position.y - expected, 0.0)
+			height = lerpf(world.origin.y, height, foot_ground)
+	var part := 1.0 - exp(-FEEL_PACE * delta)
+	_floor[k] = move_toward(_floor[k], height, (1.8 + 1.5 * _speed) * delta) if grounded else height # sans retard sur une pente
+	_slope[k] = _slope[k].lerp(normal, part).normalized()
+	_ground[k] = clampf(_floor[k] - world.origin.y, -FEEL_UP, FEEL_UP)
+	if absf(_ground[k]) < 0.0005 and _slope[k].y > 0.99999:
+		return foot
+	foot.origin.y += _ground[k]
+	var tilt := Quaternion(Vector3.UP, (world.basis.inverse() * _slope[k]).normalized())
+	var angle := tilt.get_angle()
+	if angle > 0.001:
+		foot.basis = Basis(Quaternion.IDENTITY.slerp(tilt, minf(1.0, deg_to_rad(MAX_TILT) / angle))) * foot.basis
+	return foot
+
+
+func _floor_under(at: Vector3, level: float) -> Dictionary:
+	at.y = level
+	var hit := _skeleton.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(at + Vector3.UP * FEEL_UP, at + Vector3.DOWN * FEEL_UP, 1))
+	return hit if not hit.is_empty() and hit.normal.y > 0.6 else {}
+
+
+## Mesure l'élan et les réceptions sur le déplacement affiché : juste aussi chez les autres joueurs.
+func _feel_weight(speed: Vector3, at: Vector3, delta: float) -> void:
+	if delta <= 0.0:
+		return
+	if grounded and not _was_grounded and _fall > LAND_FROM:
+		_dip.y += minf((_fall - LAND_FROM) * 1.0, LAND_DIP * LAND_PACE * 2.7) * weight # le ressort en rend 1 / (2,7 vivacité)
+		landed.emit(at, _fall)
+	_was_grounded = grounded
+	_fall = 0.0 if grounded else lerpf(_fall, maxf(-speed.y, 0.0), 1.0 - exp(-30.0 * delta))
+	_dip = _ease(_dip, 0.0, LAND_PACE, delta)
+	_dip.x = clampf(_dip.x, 0.0, LAND_DIP * maxf(weight, 0.01))
+	var before := _travel
+	_travel = _travel.lerp(speed * Vector3(1, 0, 1), 1.0 - exp(-14.0 * delta))
+	_push = _push.lerp((_travel - before) / delta if grounded else Vector3.ZERO, 1.0 - exp(-12.0 * delta))
+
+
+## Penché dans le sens de l'accélération, comme pour garder l'équilibre.
+func _lean_into_push(world: Transform3D) -> void:
+	var push := (world.basis.inverse() * _push).z
+	var angle := deg_to_rad(PUSH_LEAN) * weight * tanh(push * 0.1)
+	if absf(angle) < 0.003:
+		return
+	for bone: String in ["Spine", "Chest"]:
+		var id := _skeleton.find_bone(bone)
+		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(id)).basis.get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(id, above.inverse() * Quaternion(Vector3.RIGHT, angle * 0.5) * above * _skeleton.get_bone_pose_rotation(id))
 
 
 ## L'objet suit les mains avec du retard, surtout s'il est lourd : les bras se tendent vers lui au lieu de se fermer dans le vide.
@@ -583,7 +702,7 @@ func _aim_gaze(delta: float) -> void:
 	if gaze <= 0.0:
 		_turned = Vector2(_wanted_turn(_body_yaw), 0.0)
 		_looking = aim.y
-	_turned = _ease(_turned, _wanted_turn(_body_yaw), GAZE_PACE, delta)
+	_turned = _ease(_turned, _wanted_turn(_body_yaw), LEAD_PACE if leads() else GAZE_PACE, delta)
 	_looking = lerpf(_looking, aim.y, 1.0 - exp(-delta / GAZE_LAG))
 	var flat := Vector3.BACK.rotated(Vector3.UP, _body_yaw + _turned.x) * sqrt(maxf(1.0 - _looking * _looking, 0.0))
 	_target.global_position = where + (flat + Vector3.UP * _looking) * 10.0

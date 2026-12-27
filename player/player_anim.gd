@@ -67,6 +67,9 @@ const ARMS: Array[String] = ["LeftShoulder", "LeftUpperArm", "LeftLowerArm", "Le
 const STILL: Array[StringName] = [&"Idle", &"LookIdle", &"CarryIdle", &"HeavyIdle", &"WolfIdle", &"CrouchIdle"]
 ## LookIdle a ses propres regards : la tête ne suit la caméra que si elle est de côté. Degrés : début, plein effet.
 const GLANCE_FROM := Vector2(10.0, 35.0)
+## Pas debout sur le sol : les pieds ne cherchent pas la pente.
+const AIRBORNE: Array[StringName] = [&"Jump", &"Fall", &"WallJump", &"Climb", &"Hang", &"ClimbUp", &"Vault", &"Roll", &"Slide",
+	&"KnockBack", &"Down", &"GetUp", &"SitDown", &"SitIdle", &"SitTalking"]
 const REST: Array[StringName] = [&"Idle", &"LookIdle"]
 const PACE_LAG: float = 0.07 ## s, retard du mélange des allures sur la vitesse
 const FADE: float = 0.13 ## s
@@ -340,6 +343,7 @@ func show_state(new_state: StringName, new_pace: float, delta: float, since: flo
 		elapsed = since
 	pace = new_pace
 	motion.still = STILL.has(state)
+	motion.grounded = not AIRBORNE.has(state)
 	motion.grip.climbing = state == &"Climb"
 	if not GAITS.has(state):
 		set("parameters/allure/scale", pace)

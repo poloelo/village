@@ -81,6 +81,15 @@ func press_jump() -> void:
 	_buffer = JUMP_BUFFER
 
 
+## Gravité pendant un saut : plus forte si l'on a relâché Espace en montant, et en retombant.
+func weight() -> float:
+	if _p.is_on_floor() or _p.is_down() or _off_floor != INF:
+		return 1.0
+	if _p.velocity.y > 0.0:
+		return _p.settings.jump_cut if pose == &"Jump" and _p.intent.short_jump else 1.0
+	return _p.settings.fall_factor
+
+
 ## Clip du mouvement en cours, vide en mouvement libre.
 func clip() -> StringName:
 	match kind:
