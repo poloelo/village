@@ -67,6 +67,13 @@ const PUSH_LEAN: float = 9.0 ## degrés au plus
 const LAND_DIP: float = 0.16 ## m, descente du bassin au plus
 const LAND_FROM: float = 1.5 ## m/s, chute à partir de laquelle il plie les genoux
 const LAND_PACE: float = 13.0 ## par s, vivacité de la descente et de la remontée
+## Dos : rond quand le corps se tasse sur sa jambe, il se déplie en poussant. [à l'arrêt, marche, course, sprint] à [0, 1,4, 3,5, 5,6] m/s
+const CURVE_SPEEDS: Array[float] = [0.0, 1.4, 3.5, 5.6]
+const CURVE_BASE: Array[float] = [7.0, 8.0, 12.0, 15.0] ## degrés, toujours là
+const CURVE_BEAT: Array[float] = [0.0, 4.0, 10.0, 12.0] ## degrés, ajoutés ou retirés à chaque pas
+const CURVE_SIDE: Array[float] = [0.0, 3.0, 5.0, 5.0] ## degrés, vers la jambe qui porte
+const CURVE_SHARE: Dictionary[String, float] = {"Spine": 0.3, "Chest": 0.7, "Neck": 0.25, "Head": -0.55}
+const CURVE_LAG: float = 0.045 ## s, retard du haut du dos sur le bas
 const HEAD_LENGTH: float = 0.2
 const HAND_LENGTH: float = 0.12
 const MAX_WRIST: float = 60.0 ## degrés, pli du poignet ajouté au plus pour tenir un objet
@@ -101,6 +108,7 @@ signal landed(at: Vector3, speed: float) ## il touche le sol ; vitesse de chute,
 var grounded: bool = true ## debout sur le sol : les pieds en suivent la forme
 var foot_ground: float = 1.0
 var weight: float = 1.0
+var curve: float = 1.0
 var foot_lock: float = 1.0 ## 1 : un pied posé ne glisse pas du tout ; 0 : il suit l'animation
 var aim := Vector3.BACK ## direction de la cible, dans le monde
 var hands_free: bool = true ## faux quand elles portent, grimpent ou se battent
@@ -152,6 +160,11 @@ var _was_grounded: bool = true
 var _dip := Vector2.ZERO ## m et m/s, genoux pliés à la réception
 var _travel := Vector3.ZERO ## m/s, vitesse à plat lissée
 var _push := Vector3.ZERO ## m/s², élan ressenti par le corps
+var _mean: float = 0.0 ## m, hauteur moyenne du bassin animé
+var _swing: float = 0.01 ## m, de combien il monte et descend
+var _squash := Vector2.ZERO ## 1 : le corps se tasse, -1 : il se déplie ; bas du dos puis haut du dos, en retard
+var _hang: float = 0.0 ## -1 à 1, jambe qui porte, lissé
+var _curve: float = 0.0
 var _center := Node3D.new() ## avance à la vitesse moyenne : les ressorts ne sentent que ses variations
 var _drift := Vector3.ZERO
 var _where: Vector3
@@ -272,6 +285,7 @@ func tune(settings: Settings) -> void:
 	foot_lock = settings.foot_lock
 	foot_ground = settings.foot_ground
 	weight = settings.body_weight
+	curve = settings.back_curve
 	eyes.follow = settings.eye_follow
 	eyes.blink_every = settings.blink_every
 	var wanted := PackedFloat32Array([settings.head_stiffness, settings.head_drag, settings.head_gravity,
@@ -366,6 +380,7 @@ func _place_feet(delta: float) -> void:
 	_face_target()
 	_lean_into_turn()
 	_lean_into_push(world)
+	_curve_back(delta)
 	_follow_way(delta)
 	_twist_to_gaze(body_yaw, delta)
 	var lead := clampf(spin * STANCE / maxf(cadence, 0.5), -deg_to_rad(MAX_LEAD), deg_to_rad(MAX_LEAD))
@@ -531,6 +546,36 @@ func _lean_into_push(world: Transform3D) -> void:
 		var id := _skeleton.find_bone(bone)
 		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(id)).basis.get_rotation_quaternion()
 		_skeleton.set_bone_pose_rotation(id, above.inverse() * Quaternion(Vector3.RIGHT, angle * 0.5) * above * _skeleton.get_bone_pose_rotation(id))
+
+
+## Le dos se courbe os par os, vers l'avant et vers la jambe d'appui, au lieu de pencher d'un bloc.
+func _curve_back(delta: float) -> void:
+	var high := _skeleton.get_bone_global_pose(_hips).origin.y
+	_mean = high if _mean == 0.0 else lerpf(_mean, high, 1.0 - exp(-2.5 * delta))
+	_swing = maxf(lerpf(_swing, absf(high - _mean) * 1.4, 1.0 - exp(-4.0 * delta)), 0.008)
+	var low := clampf((_mean - high) / _swing, -1.0, 1.0) if not still and grounded else 0.0
+	_squash.x = lerpf(_squash.x, low, 1.0 - exp(-40.0 * delta))
+	_squash.y = lerpf(_squash.y, _squash.x, 1.0 - exp(-delta / CURVE_LAG))
+	_hang = lerpf(_hang, _weight[0] - _weight[1] if not still else 0.0, 1.0 - exp(-12.0 * delta))
+	_curve = move_toward(_curve, curve * (1.0 - untwist) if grounded and not aiming else 0.0, delta * 5.0)
+	if _curve <= 0.001:
+		return
+	var base := _by_speed(CURVE_BASE)
+	var beat := _by_speed(CURVE_BEAT)
+	var side := _by_speed(CURVE_SIDE)
+	for bone: String in CURVE_SHARE:
+		var id := _skeleton.find_bone(bone)
+		var ahead := deg_to_rad(base + beat * (_squash.x if bone == "Spine" else _squash.y)) * CURVE_SHARE[bone] * _curve
+		var aside := -deg_to_rad(side) * _hang * CURVE_SHARE[bone] * _curve
+		var above := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(id)).basis.get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(id, above.inverse() * Quaternion(Vector3.RIGHT, ahead) * Quaternion(Vector3.BACK, aside) * above * _skeleton.get_bone_pose_rotation(id))
+
+
+func _by_speed(values: Array[float]) -> float:
+	for k: int in range(1, CURVE_SPEEDS.size()):
+		if _speed < CURVE_SPEEDS[k]:
+			return lerpf(values[k - 1], values[k], inverse_lerp(CURVE_SPEEDS[k - 1], CURVE_SPEEDS[k], _speed))
+	return values[-1]
 
 
 ## L'objet suit les mains avec du retard, surtout s'il est lourd : les bras se tendent vers lui au lieu de se fermer dans le vide.

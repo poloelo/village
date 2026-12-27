@@ -170,5 +170,6 @@ Calculés par-dessus les clips dans `player/body_motion.gd`, donc aussi chez les
 - Pente et marches : un rayon sous la cheville et un sous la pointe donnent la hauteur de chaque pied ; le bassin descend vers le plus bas (`SLOPE_DROP`).
   Un pied resté plus de 27 cm plus bas (`TOO_LOW`) se lève. Hors sol (`PlayerAnim.AIRBORNE`), rien n'est cherché.
 - Poids : penché au départ et au freinage (`PUSH_LEAN`), genoux pliés à la réception (`LAND_DIP`), marches avalées par le bassin (`RISE_PACE`).
+- Dos (essai) : courbe ajoutée os par os sur Spine, Chest, Neck et Head (`CURVE_*`), plus ronde quand le bassin descend, dépliée quand il monte. F1 : « Dos : courbe », 0 pour revoir les clips seuls.
 - Signaux `stepped` et `landed` : `player/step_dust.gd` en fait de la poussière ; des bruits de pas peuvent s'y brancher.
 - À faire dans Cascadeur : voir `docs/prompt-animations.md`.

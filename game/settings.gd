@@ -34,6 +34,7 @@ const SLIDERS: Array[Array] = [
 	[&"foot_lock", "Pieds : collés au sol", 0.0, 1.0, 0.05],
 	[&"foot_ground", "Pieds : suivent la pente", 0.0, 1.0, 0.05],
 	[&"body_weight", "Corps : poids (élan, réception)", 0.0, 2.0, 0.05],
+	[&"back_curve", "Dos : courbe", 0.0, 2.0, 0.05],
 	[&"camera_lag", "Caméra : souplesse (s)", 0.0, 0.3, 0.01],
 	[&"camera_speed", "Caméra : recul au sprint (°)", 0.0, 20.0, 1.0],
 	[&"dust", "Poussière sous les pieds", 0.0, 1.0, 0.1],
@@ -79,6 +80,7 @@ const SPRINGS: Array[Array] = [
 @export var foot_lock: float = 1.0 ## 1 : ils ne glissent jamais mais tirent sur les jambes ; 0 : ils suivent l'animation
 @export var foot_ground: float = 1.0 ## part de la pente et des marches suivie par les pieds
 @export var body_weight: float = 1.0 ## penché au départ et au freinage, genoux qui plient à la réception
+@export var back_curve: float = 1.0 ## dos rond qui se tasse et se déplie à chaque pas ; 0 : celui des clips
 @export var camera_lag: float = 0.07 ## retard de la caméra sur le personnage ; nul en visant
 @export var camera_speed: float = 7.0 ## degrés de champ ajoutés en sprintant
 @export var dust: float = 1.0 ## 0 : aucune
